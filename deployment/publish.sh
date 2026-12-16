@@ -17,9 +17,9 @@ if [[ -n "$current" ]] && (( GITHUB_RUN_NUMBER < $(cat "$site/current/run") )); 
 fi
 
 test -s dist/index.html
-test -s dist/lighting/irradiance.bin
+lighting=(dist/lighting/irradiance.bin dist/mobile/lighting/rooms.bin dist/mobile/lighting/glass-day.webp)
 bundles=(dist/assets/*.js dist/assets/*.css)
-for file in "${bundles[@]}"; do test -s "$file"; done
+for file in "${bundles[@]}" "${lighting[@]}"; do test -s "$file"; done
 
 mkdir -p "$site/$next/dist"
 rsync -rc --delete --chmod=D755,F644 --perms dist/ "$site/$next/dist/"
@@ -34,7 +34,7 @@ activate() {
 check_origin() {
   local file
   curl -fsS --max-time 10 "$origin/" | cmp - dist/index.html || return 1
-  for file in "${bundles[@]}" dist/lighting/irradiance.bin; do
+  for file in "${bundles[@]}" "${lighting[@]}"; do
     curl -fsS --max-time 10 "$origin/${file#dist/}" | cmp - "$file" || return 1
   done
 }

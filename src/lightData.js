@@ -1,6 +1,6 @@
 // Both decoders also run on the main thread in browsers without workers.
 import {decodeVolume} from './lightCodec.js'
-import {rooms,street,atlasSize,placeVolume,length} from './lightVolumes.js'
+import {rooms,street,atlasSize,mobileAtlasSize,placeVolume,length} from './lightVolumes.js'
 
 export async function fields(urls){
   async function read(name,bytes){
@@ -9,6 +9,12 @@ export async function fields(urls){
     const source=response.body||(await response.blob()).stream()
     const stream=source.pipeThrough(new DecompressionStream('gzip'))
     return decodeVolume(new Uint8Array(await new Response(stream).arrayBuffer()),bytes)
+  }
+  if(urls.atlas){
+    const [outside,atlas]=await Promise.all([
+      read('irradiance',length(street.size)),read('atlas',2*length(mobileAtlasSize))
+    ])
+    return {outside,atlas}
   }
   const atlas=new Uint8Array(2*length(atlasSize))
   const [outside]=await Promise.all([

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {loadFields} from './loadLighting.js'
-import {street,atlasSize,roomUV} from './lightVolumes.js'
+import {street,atlasSize,mobileAtlasSize,roomUV} from './lightVolumes.js'
+import {mobileAssets,mobile} from './mobile.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
@@ -56,7 +57,7 @@ function lightTexture(data,x,y,z){
 }
 async function loadField(){
   if(!('DecompressionStream' in window))return false
-  const [w,h,d]=atlasSize
+  const [w,h,d]=mobileAssets?mobileAtlasSize:atlasSize
   const {outside,atlas}=await loadFields()
   fieldUniforms.lightField.value=lightTexture(outside,...street.size)
   fieldUniforms.roomField.value=lightTexture(atlas,w,h,2*d)
@@ -68,8 +69,10 @@ const fieldShader=`
 #define LIGHT_FIELD
 uniform highp sampler3D lightField,roomField;
 vec3 roomCoord(vec3 p,vec3 origin,vec3 size,vec3 corner){
-  vec3 texel=clamp((p-origin)*8.,vec3(0.),size-1.);
-  return (texel+.5+corner)/vec3(textureSize(roomField,0));
+  // The smaller atlas averages pairs of samples centred at 0.5, 2.5, ...
+  float stride=${mobileAssets?'2.':'1.'};
+  vec3 texel=clamp((p-origin)*8.+.5,vec3(.5*stride),size-.5*stride);
+  return (texel+corner)/(stride*vec3(textureSize(roomField,0)));
 }
 uniform vec3 skyFactor,solarFactor;
 uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse,moon;
@@ -378,7 +381,7 @@ export async function daylight(renderer,scene,compact,initial){
   sun.layers.enable(1)
   sun.shadow.camera.layers.enable(1)
   function shadows(low){
-    const size=Math.min(renderer.capabilities.maxTextureSize,low?3584:8192)
+    const size=Math.min(renderer.capabilities.maxTextureSize,mobile?2048:low?3584:8192)
     const height=Math.round(size*(low?.625:.75))
     if(sun.shadow.mapSize.x===size&&sun.shadow.mapSize.y===height)return
     sun.shadow.map?.dispose()

@@ -13,6 +13,7 @@ import {mottramFloor} from './mottramFloor.js'
 import {cameraFloor} from './camerasFloor.js'
 import {navigation as makeRoute} from './navigation.js'
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clamp,round,max,min,cos,sin} from './core.js'
 import {pavement,pavingUniforms} from './paving.js'
 import {railing} from './furniture.js'
@@ -422,8 +423,7 @@ export function terrain(){
 // Bake the diffuse contact term at the same resolution as the plan. Narrow legs
 // and the edges of steps get a second, depth-based term in finish.js.
 export function contacts(){
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
-  canvas.width=4096;canvas.height=2048
+  const canvas=artCanvas(4096,2048),ctx=canvas.getContext('2d')
   ctx.fillStyle='#fff';ctx.fillRect(0,0,4096,2048)
   ctx.scale(20,20);ctx.translate(90,16)
   for(const {x,z,r} of planes){

@@ -1,6 +1,7 @@
 // Pub coordinates: facing the room from the terrace, +x is right and
 // -z leads to the fire. Work before the inn is placed in Sussex Mews.
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {PI,sin,cos,clamp,textureFile,group,place,mesh,box,cyl,bar,paint} from './core.js'
 import {disc,hit} from './ground.js'
 
@@ -115,8 +116,7 @@ export function art(id,w,h,draw){
   const size=2048,pad=6
   if(cursor+w+pad*2>size){cursor=0;row+=line;line=0}
   if(!sheet||row+h+pad*2>size){
-    const el=document.createElement('canvas')
-    el.width=el.height=size
+    const el=artCanvas(size,size)
     ctx=el.getContext('2d')
     const map=new T.CanvasTexture(el)
     map.colorSpace=T.SRGBColorSpace

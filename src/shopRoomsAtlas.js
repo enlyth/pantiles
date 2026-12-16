@@ -2,11 +2,11 @@
 // shop rooms. Each material samples the same canvas. Leave a gutter around
 // each tile so that filtering won't pick up text from the adjoining one.
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {random} from './core.js'
 
 const S=144,N=10,pad=5
-const sheet=document.createElement('canvas')
-sheet.width=sheet.height=S*N
+const sheet=artCanvas(S*N,S*N)
 const brush=sheet.getContext('2d')
 brush.fillStyle='#fff'
 brush.fillRect(0,0,S*N,S*N)

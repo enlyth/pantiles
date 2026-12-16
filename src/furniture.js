@@ -1,5 +1,6 @@
 // Upper and Lower Walk street furniture. Local front is +Z. All dimensions in metres.
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 
 const PI=Math.PI, TAU=2*PI
 const cache=new Map()
@@ -18,8 +19,7 @@ function mat(color,roughness=.7,metalness=0) {
 function painted(name,w,h,draw,roughness=.78,options={}) {
   return get(name,()=>{
     if(typeof document==='undefined')return mat(0x666666)
-    const canvas=document.createElement('canvas')
-    canvas.width=w; canvas.height=h
+    const canvas=artCanvas(w,h)
     draw(canvas.getContext('2d'),random(7))
     const map=new T.CanvasTexture(canvas)
     map.colorSpace=T.SRGBColorSpace

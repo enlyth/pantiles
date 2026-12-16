@@ -2,10 +2,12 @@ import {DefaultLoadingManager,ImageLoader} from 'three'
 import LightWorker from './lightWorker.js?worker&inline'
 import {fields,tiles} from './lightData.js'
 import {rooms} from './lightVolumes.js'
+import {mobileAssets} from './mobile.js'
 
 // Resolve against the page, including the portable file's blob table.
 // The worker itself may be running from a blob with no relative URLs.
-const resolve=name=>new URL(DefaultLoadingManager.resolveURL('./lighting/'+name),document.baseURI).href
+const resolve=(name,small=false)=>new URL(DefaultLoadingManager.resolveURL(
+  (small?'./mobile/lighting/':'./lighting/')+name),document.baseURI).href
 
 // A short-lived worker releases its decode buffers between changes of
 // light. The transferred arrays stay resident for graphics recovery.
@@ -31,13 +33,14 @@ async function background(request,signal){
 }
 
 export async function loadFields(){
-  const names=['irradiance',...Object.keys(rooms)]
-  const urls=Object.fromEntries(names.map(n=>[n,resolve(n+'.bin')]))
+  const urls={irradiance:resolve('irradiance.bin')}
+  if(mobileAssets)urls.atlas=resolve('rooms.bin',true)
+  else for(const name of Object.keys(rooms))urls[name]=resolve(name+'.bin')
   return await background({urls})??fields(urls)
 }
 
 export async function loadTiles(mode,columns,count,signal){
-  const url=resolve('glass-'+mode+'.webp')
+  const url=resolve('glass-'+mode+'.webp',mobileAssets)
   if(window.OffscreenCanvas&&window.createImageBitmap){
     const data=await background({url,columns,count},signal)
     if(signal?.aborted)return

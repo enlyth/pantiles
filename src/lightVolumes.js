@@ -17,12 +17,12 @@ export const rooms={
   cellar:{origin:[1.75,-1.25,10.5],size:[104,32,56],slot:[112,208,0]}
 }
 export const atlasSize=[0,1,2].map(i=>Math.max(...Object.values(rooms).map(r=>r.slot[i]+r.size[i])))
+export const mobileAtlasSize=atlasSize.map(n=>n/2)
 export const length=([x,y,z])=>x*y*z*4
 
 // Keep the same source row order as the baker and copy each slab without
 // transposing. A one-texel strip at an edge must never sample the next room.
-export function placeVolume(atlas,data,{size:[w,h,d],slot:[u,v,t]}){
-  const [W,H,D]=atlasSize
+export function placeVolume(atlas,data,{size:[w,h,d],slot:[u,v,t]},[W,H,D]=atlasSize){
   for(let k=0;k<2*d;k++){
     const z=t+(k>=d?D-d:0)+k
     let dst=((z*H+v)*W+u)*4

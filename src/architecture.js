@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {framptons} from './framptons.js'
 import {dukeRoom,dukeDoor} from './dukeRooms.js'
 import {opening,clearPane} from './dukeEntry.js'
@@ -33,9 +34,7 @@ function stone(name,color=0xffffff) {
   }))
 }
 function canvas(w,h,draw) {
-  const el = document.createElement('canvas')
-  el.width = w
-  el.height = h
+  const el = artCanvas(w,h)
   draw(el.getContext('2d'),w,h)
   const map = new T.CanvasTexture(el)
   map.colorSpace=T.SRGBColorSpace

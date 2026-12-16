@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mobile,mobileAssets} from './mobile.js'
 import {graphicsBudget} from './textures.js'
 import {enablePredecode} from './images.js'
 import {pavingUniforms} from './paving.js'
@@ -41,20 +42,15 @@ renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
 let staticScene,lighting,filterScene,reflect,budget
-const economy=()=>quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
+const economy=()=>mobile||quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
 export async function setTime(time){
   await lighting.set(time)
   if(lighting.current===time)draw()
   return lighting.current
 }
 export const getTime=()=>lighting.current
-export async function prepare(ready,initial='day'){
-  // Compact mode resizes the source images once. Preparing full-size
-  // copies as well would only add to the peak memory on small devices.
-  enablePredecode(!economy()&&!window.pantilesCapture)
-  const illumination=daylight(renderer,scene,economy(),initial)
-  ready('Building the promenade')
-  await new Promise(r=>setTimeout(r,45))
+// Keep the unbatched scene out of the async frame while images decode.
+function buildScene(){
   const {model,route}=walkableWorld()
   staticScene=batch(model)
   for(const {material} of staticScene.children){
@@ -63,8 +59,16 @@ export async function prepare(ready,initial='day'){
   }
   scene.add(staticScene)
   filterScene=visibility(staticScene,{trim:!window.pantilesCapture,
-    multi:!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
+    multi:!mobile&&!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
   reflect=reflections(renderer,scene,staticScene,filterScene)
+  return route
+}
+export async function prepare(ready,initial='day'){
+  enablePredecode(!economy()&&!window.pantilesCapture)
+  const illumination=daylight(renderer,scene,economy(),initial)
+  ready('Building the promenade')
+  await new Promise(r=>setTimeout(r,45))
+  const route=buildScene()
   const deadline=performance.now()+25000
   const maps=new Set()
   for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap,o.material.roughnessMap,pavingUniforms.wearMap.value])if(t&&!t.image)maps.add(t)
@@ -74,8 +78,10 @@ export async function prepare(ready,initial='day'){
   }
   ready('Setting the light')
   await new Promise(r=>setTimeout(r,45))
-  budget=graphicsBudget(staticScene)
-  budget(economy())
+  if(!mobileAssets){
+    budget=graphicsBudget(staticScene)
+    budget(economy())
+  }
   lighting=await illumination
   lighting.attach(staticScene)
   if(!window.pantilesCapture){
@@ -94,7 +100,7 @@ async function warmScene(){
     type:T.HalfFloatType,samples:economy()?0:4,
     depthTexture:new T.DepthTexture(4,4,renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType)
   }):null
-  const culled=staticScene.children.filter(o=>o.frustumCulled)
+  const culled=mobile?[]:staticScene.children.filter(o=>o.frustumCulled)
   const previous=renderer.getRenderTarget()
   filterScene.reveal()
   try{
@@ -102,6 +108,9 @@ async function warmScene(){
     lighting.renderShadows()
     renderer.setRenderTarget(target)
     await renderer.compileAsync(scene,camera)
+    // Keep parallel shader compilation, but don't force all the hidden
+    // shop interiors and their artwork onto a phone's GPU at startup.
+    if(mobile)return
     renderer.render(scene,camera)
   }finally{
     for(const o of culled)o.frustumCulled=true

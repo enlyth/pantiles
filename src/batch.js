@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mobile} from './mobile.js'
 
 // Preserve a few local bounds inside larger material batches. An object
 // stays intact, including its normals and UVs, and the original order is
@@ -110,7 +111,11 @@ export function batch(root){
       }
     }
     if(!nv)continue
-    const v=new Float32Array(nv*3),norm=new Float32Array(nv*3),uv=new Float32Array(nv*2),c=new Float32Array(nv*3)
+    const v=new Float32Array(nv*3),uv=new Float32Array(nv*2)
+    // Keep positions and repeating UVs at full precision. Normals have
+    // unit length, while material tints may exceed one in bright signs.
+    const norm=mobile?new Int8Array(nv*3):new Float32Array(nv*3)
+    const colors=mobile?new T.Float16BufferAttribute(nv*3,3):new T.BufferAttribute(new Float32Array(nv*3),3)
     const sash=m.userData.sash?new Float32Array(nv*3):null
     const ix=nv>65534?new Uint32Array(ni):new Uint16Array(ni)
     let i=0,k=0
@@ -139,14 +144,19 @@ export function batch(root){
         v[a]=p.x;v[a+1]=p.y;v[a+2]=p.z
         if(normal){
           n.fromBufferAttribute(normal,j).applyNormalMatrix(nm)
-          norm[a]=n.x;norm[a+1]=n.y;norm[a+2]=n.z
+          if(mobile){
+            norm[a]=Math.round(n.x*127);norm[a+1]=Math.round(n.y*127);norm[a+2]=Math.round(n.z*127)
+          }else{norm[a]=n.x;norm[a+1]=n.y;norm[a+2]=n.z}
         }
         if(t){uv[i*2]=t.getX(j);uv[i*2+1]=t.getY(j)}
-        c[a]=rgb.r*(color?color.getX(j):1);c[a+1]=rgb.g*(color?color.getY(j):1);c[a+2]=rgb.b*(color?color.getZ(j):1)
+        colors.setXYZ(i,rgb.r*(color?color.getX(j):1),rgb.g*(color?color.getY(j):1),rgb.b*(color?color.getZ(j):1))
       }
     }
     const b=new T.BufferGeometry()
-    for(const [name,arr] of Object.entries({position:v,normal:norm,uv,color:c}))b.setAttribute(name,new T.BufferAttribute(arr,name==='uv'?2:3))
+    b.setAttribute('position',new T.BufferAttribute(v,3))
+    b.setAttribute('uv',new T.BufferAttribute(uv,2))
+    b.setAttribute('normal',new T.BufferAttribute(norm,3,mobile))
+    b.setAttribute('color',colors)
     if(sash)b.setAttribute('sash',new T.BufferAttribute(sash,3))
     b.setIndex(new T.BufferAttribute(ix,1))
     emit(new T.Mesh(b,m),detail,rest)

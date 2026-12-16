@@ -78,9 +78,11 @@ export const stone=artwork(512,512,(c,w,h)=>{
     c.strokeStyle=r()<.59?'#726b6411':'#fffef917'
     c.lineWidth=.71+13*r()**3;c.stroke()
   }
+  // Pixel reads use backing-store coordinates even when the drawing is scaled.
+  w=c.canvas.width;h=c.canvas.height
   const pixels=c.getImageData(0,0,w,h),a=pixels.data
   for(let i=0;i<w*h;i++){
-    const x=i%w,y=i>>9,v=sin(x*.09+y*.02)+cos(x*.173+sin(y*.062)*4)+cos(y*.031-x*.071)
+    const x=i%w,y=Math.floor(i/w),v=sin(x*.09+y*.02)+cos(x*.173+sin(y*.062)*4)+cos(y*.031-x*.071)
     const t=(r()-.5)*23-(r()<.074?r()*74:0)+v*4.4
     for(let k=0;k<3;k++)a[i*4+k]+=t
   }

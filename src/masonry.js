@@ -1,6 +1,7 @@
 // Facade components for the mews. Each elevation uses metres from its left
 // jamb, real world heights and the street-facing normal as positive local Z.
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {textureFile,group,box,cyl,mesh,place,paint,bar,buffers,pbr,PI,sin,cos,lerp,clamp,random} from './core.js'
 import {hit} from './ground.js'
 
@@ -27,8 +28,7 @@ export const plate=(g,mat,x,y,z,w,h)=> {
   return o
 }
 export function artwork(width,height,draw){
-  const canvas=document.createElement('canvas')
-  canvas.width=width;canvas.height=height
+  const canvas=artCanvas(width,height)
   draw(canvas.getContext('2d'),width,height)
   const tex=new T.CanvasTexture(canvas)
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8

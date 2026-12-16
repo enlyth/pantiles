@@ -2,6 +2,7 @@
 // centre of the east-facing wall, immediately behind the white entrance lobby.
 // See data/sussex for the survey, photographs and choices behind this model.
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {patio} from './grades.js'
 import {pubRooms} from './pubRooms.js'
 import {textureFile, PI, sin, cos, random, group, place, mesh, box, paint, cyl, bar as rod, buffers, pbr} from './core.js'
@@ -34,9 +35,7 @@ function face(p,m,x,y,z,w,h){
 }
 
 function drawing(w,h,draw,options={}){
-  const el=document.createElement('canvas')
-  el.width=w
-  el.height=h
+  const el=artCanvas(w,h)
   draw(el.getContext('2d'),w,h)
   const map=new T.CanvasTexture(el)
   map.colorSpace=T.SRGBColorSpace

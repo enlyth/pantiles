@@ -1,6 +1,7 @@
 // Small typography, lens coatings and artwork for the photographic shop.
 // All the tickets, packaging and decals share one or two sheets of artwork.
 import * as T from 'three'
+import {artCanvas} from './mobile.js'
 import {mesh,box,textureFile,PI} from './core.js'
 
 const graphics=new Map(),edge=2048,gap=5
@@ -12,8 +13,7 @@ function region(key,w,h,draw){
   for(const r of rows)if(r.x+W<=edge&&r.h>=H&&(!row||r.h<row.h))row=r
   if(!row){
     if(!sheet||bottom+H>edge){
-      const canvas=document.createElement('canvas')
-      canvas.width=canvas.height=edge
+      const canvas=artCanvas(edge,edge)
       sheet=new T.CanvasTexture(canvas)
       sheet.colorSpace=T.SRGBColorSpace;sheet.anisotropy=6
       surface=new T.MeshStandardMaterial({map:sheet,alphaTest:.37,roughness:.59})

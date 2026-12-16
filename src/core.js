@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {loadTexture} from './images.js'
+import {mobileAssets} from './mobile.js'
 // Only the portable build supplies an in-memory asset table.
 if(window.pantilesAssets){
   T.DefaultLoadingManager.setURLModifier(url=>{
@@ -48,7 +49,7 @@ export function paint(color,roughness=.78,metalness=0){
 export function textureFile(path,srgb=true,anisotropy=6){
   const id=(srgb?'color/':'data/')+path
   if(!textures.has(id)){
-    const t=loadTexture('./'+path)
+    const t=loadTexture((mobileAssets&&path.endsWith('.webp')?'./mobile/':'./')+path)
     t.name=path
     if(srgb)t.colorSpace=T.SRGBColorSpace
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
