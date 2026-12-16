@@ -267,6 +267,13 @@ export function terrain(){
     mat.side=T.DoubleSide
     mesh(g,buffers(v,i,u,null,c),mat)
   }
+  // At the ends of the stable steps, sloping pavers rise above the flat
+  // treads. Return the stone vertically between each matching pair of
+  // paving vertices, including the last half-tread on the top landing.
+  const apron=zs.filter(z=>z>=72.14&&z<=73.4)
+  for(const x of [.45,11.2])for(let i=1;i<apron.length;i++){
+    wall(x,apron[i-1],x,apron[i],lower)
+  }
   wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper)
   wall(-12,10.5,-12,edge,upper)
   wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)

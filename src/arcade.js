@@ -54,7 +54,7 @@ export function arcade(g,x1,z1,x2,z2,bays,type=0,project=false,depth=3.3){
   const y=upper((x1+x2)/2),o=place(g,group(),(x1+x2)/2,y,(z1+z2)/2,angle)
   const fascia=depth+.22
   box(o,trim,0,3.764,(depth-.12)/2,w,.36,depth+.56)
-  box(o,0x958d7e,0,3.956,depth/2,w,.045,depth+.24)
+  box(o,0x958d7e,0,3.956,depth/2,w+.028,.045,depth+.24)
   for(const [h,d,size,c] of [[3.57,.08,.06,porcelain],[3.633,.044,.04,trim],[3.766,.012,.18,porcelain],[3.87,.054,.036,trim],[3.909,.112,.042,porcelain],[3.96,.158,.052,trim],[3.998,.186,.027,iron]]){
     box(o,c,0,h,fascia,w,size,d*2)
   }

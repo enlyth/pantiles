@@ -165,6 +165,8 @@ export function makePlan(camera,route,travel){
     const kind=tab.dataset.kind
     const photos=kind==='shop'||kind==='pub'
     $('places').classList.toggle('photos',photos)
+    const count=category.filter(c=>c===kind).length
+    $('places').classList.toggle('paired',photos&&count>=4&&count%3===1)
     for(const t of tabs)t.setAttribute('aria-pressed',String(tab===t))
     buttons.forEach((b,i)=>{
       b.hidden=kind!=='all'&&category[i]!==kind

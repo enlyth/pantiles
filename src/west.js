@@ -417,14 +417,14 @@ function woodedRise(g,rng,leaf,core){
   // The hedge by Linden Close has open gaps between the leaves. Carry the
   // sloping ground behind it all the way to the trees beyond the road.
   const slope=[],map=[],tint=[],faces=[]
-  for(let j=0;j<=16;j++)for(let i=0;i<=6;i++){
-    // The lower end is behind the Potteries. Starting the bank on the
-    // plaza side sends the earth straight through the corner premises.
+  for(let j=-1;j<=16;j++)for(let i=0;i<=6;i++){
+    // Tuck the lowest strip beneath the Potteries paving. It closes
+    // the oblique view through the trees from the Upper Walk.
     const x=-122+i*5,z=16.8+j*4.6,k=slope.length/3
     const h=ground(-94,z)-.44+(6-i)*(.76+.056*sin(z))+.28*cos(.45*z+.7*i)
-    slope.push(x,h,z);map.push(x*.32,z*.32)
+    slope.push(x,j<0?Math.min(h,ground(-94,z)-.5):h,z);map.push(x*.32,z*.32)
     tint.push(.44+.061*i,.51+.063*i,.39+.04*i)
-    if(i&&j)faces.push(k-8,k-1,k,k-8,k,k-7)
+    if(i&&j>=0)faces.push(k-8,k-1,k,k-8,k,k-7)
   }
   mesh(g,buffers(slope,faces,map,null,tint),core)
   const positions=[],uv=[],colors=[],index=[]

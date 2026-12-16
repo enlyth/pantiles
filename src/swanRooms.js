@@ -204,9 +204,9 @@ function buzz(left){
   // A panelled apron and counter cover the step up to the floorboards.
   const front=room(left,2.471,{name:'The Buzz • window',level:1.519,height:4.438,
     depth:2.1,width:4.944,seed:451})
-  front.box(0,-.445,-.214,4.941,.886,.491,green,'grain')
+  front.box(0,-.445,-.214,4.916,.886,.491,green,'grain')
   for(let i=-8;i<=8;i++)front.box(i*.276,-.404,.043,.026,.809,.042,0x446757)
-  front.box(0,.011,-.154,4.942,.056,.429,oak,'grain')
+  front.box(0,.011,-.154,4.918,.056,.429,oak,'grain')
   for(const x of [-1.212,1.059]){
     if(x>0){
       front.box(x,.066,-.111,1.761,.145,.454,oak,'grain')

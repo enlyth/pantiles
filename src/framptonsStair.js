@@ -84,7 +84,7 @@ function flight(g,y,a,b,exposed){
 function landing(g,x,X,z,Z,y,dir){
   const n=7,w=X-x,d=Z-z
   const centre=(x+X)/2
-  box(g,wood,centre,y-.126,(z+Z)/2,w,.148,d)
+  box(g,wood,centre,y-.126,(z+Z)/2,w-.026,.148,d)
   for(let i=0;i<n;i++)timber(g,elm,centre,y-.029,z+d*(i+.5)/n,w,.058,d/n-.003,0,i+2)
   const edge=(dir>0?x:X)
   timber(g,honey,edge,y-.022,(z+Z)/2,.036,.045,d-.003,0,4)
@@ -218,7 +218,7 @@ function handrails(g){
     bar(g,brass,[x,h-.159,v],[x,h-.019,v],.014)
   }
   // Solid timber infill behind the shelves underneath the letter F.
-  timber(g,elm,(turn-1.871)/2,h-.533,z+.039,-1.871-turn,1.071,.067)
+  timber(g,elm,(turn-1.871)/2,h-.464,z+.039,-1.871-turn-.019,.934,.067)
   for(const a of [turn+.134,-2.104])bar(g,brass,[a,h-.138,z+.04],[a,h-.034,z],.016)
 }
 

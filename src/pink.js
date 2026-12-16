@@ -519,7 +519,7 @@ function officeSash(q,x,y,w,h,id,arch){
 function footprint(g,map,edge,rear,h){
   const path=edge.concat(rear)
   map.push(path)
-  slabRoof(g,roofTile,path,h-.156,.176)
+  slabRoof(g,roofTile,path,h-.156,.176,.026)
 }
 function verticalDuct(q,x,y,H){
   const steel=paint(0xa4a5a2,.523,.506)

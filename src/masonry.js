@@ -78,8 +78,23 @@ export function masonry(g,mat,x,y,z,w,h,d,repeat=scales.get(mat)||2.6){
   }
   return mesh(g,b,mat,x,y,z)
 }
-export function slabRoof(g,mat,pts,y,thickness=.18){
-  const shape=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,-z)))
+export function slabRoof(g,mat,pts,y,thickness=.18,overhang=0){
+  const edge=pts.map(([x,z])=>new T.Vector2(x,-z))
+  if(overhang){
+    // Keep the exposed flashing clear of the wall face even at an
+    // angled corner. Offset the outline, leaving the footprint alone.
+    const sign=T.ShapeUtils.isClockWise(edge)?1:-1
+    const normals=edge.map((p,i)=>{
+      const d=edge[(i+1)%edge.length].clone().sub(p)
+      return d.set(-d.y,d.x).normalize().multiplyScalar(sign)
+    })
+    edge.forEach((p,i)=>{
+      const a=normals[(i+edge.length-1)%edge.length],b=normals[i]
+      const step=overhang/Math.max(.35,1+a.dot(b))
+      p.addScaledVector(a,step).addScaledVector(b,step)
+    })
+  }
+  const shape=new T.Shape(edge)
   const geometry=new T.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:false})
   const uv=geometry.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3)

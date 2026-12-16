@@ -20,7 +20,7 @@ function banquette({g,solid},x,z,w,yaw){
   timber(q,pine,0,.367,.202,w,.04,.073)
   box(q,spruce,0,.654,-.236,w,.813,.111)
   timber(q,wax,0,1.068,-.185,w,.026,.166)
-  for(const s of [-1,1])timber(q,wax,s*(w/2-.017),.224,-.018,.034,.31,.578)
+  for(const s of [-1,1])timber(q,wax,s*(w/2-.011),.224,-.018,.034,.31,.578)
   const n=Math.round(w/.579)
   for(let k=0;k<n;k++){
     const u=(k-(n-1)/2)*(w/n)

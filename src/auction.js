@@ -793,7 +793,7 @@ function roadClosure(g,{brand,barrier,metal}){
     box(panel,red,0,.883,0,step-.04,.236,.087)
     for(let k=-2;k<=2;k++){
       const xx=k*step*.18
-      const strip=box(panel,k%2?0xb52d1e:white,xx,.883,-.048,step*.182,.147,.014)
+      const strip=box(panel,k%2?0xb52d1e:white,xx,.883,-.048,step*.177,.147,.014)
       strip.rotation.z=.023*cos(k)
     }
     if(j===1||j===5){

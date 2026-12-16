@@ -229,6 +229,13 @@ body.quiet #aim{display:none}
 #places.photos b{position:absolute;top:6px;left:6px;border:1px solid #fff9e2da;box-shadow:0 1px 6px #1e17104d}
 #places.photos button.over{color:var(--pin)}
 #places.photos button.over img{outline:2px solid var(--pin);outline-offset:1px}
+/* In a list of ten, finish with two pairs instead of one orphan. */
+@media(min-width:541px){
+ #places.photos.paired{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #places.photos.paired button{grid-column:span 2}
+ #places.photos.paired button:nth-last-child(-n+4 of :not([hidden])){grid-column:span 3}
+ #places.photos.paired button:nth-last-child(-n+4 of :not([hidden])) img{aspect-ratio:2.68}
+}
 @media(max-width:540px){
  #places.photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}
  #places.photos button{font-size:12.5px}

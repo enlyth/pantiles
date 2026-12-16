@@ -1860,9 +1860,11 @@ export function building({
   // the first storey only and host roof extends just to the old building line.
   const eave=veranda?0:P
   const over=roofParapet?.06:.18
-  box(0,H-.13,eave+.046,w,.132,.229,cream)
-  box(0,H-.045,eave+.077,w,.054,.282,stoneGrey)
-  box(0,H+.013,eave+.086,w,.103,.306,cream)
+  // The bank has a visible return to the cornice at its freestanding end.
+  const endLip=name==='Framptons'?.026:0
+  box(0,H-.13,eave+.046,w+endLip,.132,.229,cream)
+  box(0,H-.045,eave+.077,w+endLip*2,.054,.282,stoneGrey)
+  box(0,H+.013,eave+.086,w+endLip*3,.103,.306,cream)
   if(!roofParapet) box(0,H-.01,eave+.193,w+.08,.112,.134,iron)
   if(!clapboard&&floors>=3){
     const count=Math.round(w/.48)

@@ -22,7 +22,8 @@ try{
   pg.on('console',m=>console.log(m.text().slice(0,350)))
   await pg.route('**/measure.html',r=>r.fulfill({contentType:'text/html',body:'<html><canvas id="scene"></canvas></html>'}))
   await pg.goto(server.resolvedUrls.local[0]+'measure.html')
-  const {frames,rows}=await pg.evaluate(scan,{extra:+process.env.EXTRA||0,save:!!process.env.SAVE,mode:process.env.LIGHT||'day'})
+  const {frames,rows}=await pg.evaluate(scan,{extra:+process.env.EXTRA||0,save:!!process.env.SAVE,mode:process.env.LIGHT||'day',
+    poses:JSON.parse(process.env.POSES||'[]')})
   for(const [name,frame] of Object.entries(frames))writeFileSync(folder+'/'+name+'.jpg',Buffer.from(frame.split(',')[1],'base64'))
   writeFileSync(folder+'/scan.json',JSON.stringify(rows))
   console.log('Views',rows.length,'unstable pixels',rows.reduce((n,r)=>n+r.changed,0))
@@ -32,7 +33,7 @@ try{
   if(rows[0].changed>24)throw Error('Inspect the depth conflicts in view '+rows[0].id)
 }finally{await browser.close();await server.close()}
 
-async function scan({extra,save,mode}){
+async function scan({extra,save,mode,poses}){
   const T=await import('/node_modules/three/build/three.module.js')
   const {renderer,prepare,draw,camera,scene}=await import('/src/render.js')
   const {ground}=await import('/src/ground.js')
@@ -66,7 +67,16 @@ async function scan({extra,save,mode}){
     [47.08809,9.80871,.14459,-.293],[10.184,14.237,2.44,-.163],
     [-78.035,-9.937,1.594,.306],[-78.12,-13.756,-1.544,-.605],[-81.56,-14.752,1.58,-.18],
     [-80.424,-12.493,3.522,-.14],[-80.2,-.883,1.56,.171],[-77.936,-6.19,1.594,.452],
+    // Door thresholds, the wall beyond the bar, both landings at the old
+    // bank and the two flights in the Sussex Arms.
+    [-7.131,65.293,2.636,-.21],[-8.2244,62.323,3.4935,-.342],[-33.458,47.76,3.112,-.58],
+    [103.46807,8.01047,-.40564,.183],[107.08955,7.87687,2.57403,.094],
+    [104.56975,6.12715,-2.11302,-.28],[105.90582,6.8969,2.97433,.011],
+    [-19.41,67.754,1.643,-.254],[-28.58,66.19,1.152,-.078],[-27.4,63.691,-.008,-.55],
+    [-25.291,63.748,.08,-.496],[-23.287,63.729,3.142,.522],[-26.163,63.693,3.123,.397],
+    [-31.858,65.233,1.408,-.634],[-31.624,64.715,1.763,-.991],
     [-33,67,2.8,.04],[-27.31,68.62,3.177,-.189],[-23.708,68.795,1.426,-.042],[80.27,1.62,.14,.166]]
+  views.push(...poses)
   let seed=665
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let i=0;i<extra;){

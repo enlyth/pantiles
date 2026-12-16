@@ -25,7 +25,8 @@ try{
   pg.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,250))})
   await pg.goto(server.resolvedUrls.local[0])
   await pg.waitForFunction(()=>window.pantiles&&window.basePlane,null,{timeout:90000})
-  const {shot,...report}=await pg.evaluate(measure,Number(process.env.EXTRA||0))
+  const {shot,...report}=await pg.evaluate(measure,{
+    extra:Number(process.env.EXTRA||0),cull:!process.env.FULL,poses:JSON.parse(process.env.POSES||'[]')})
   console.log('Perimeter views',report.views,'control pixels',report.control,'exposed views',report.issues.length)
   mkdirSync('screenshots',{recursive:true})
   if(shot)writeFileSync('screenshots/edge.png',Buffer.from(shot.split(',')[1],'base64'))
@@ -35,14 +36,14 @@ try{
   assert.equal(report.issues.length,0)
 }finally{await browser.close();await server.close()}
 
-async function measure(extra){
+async function measure({extra,cull,poses}){
   const {renderer,route,view,draw}=pantiles
   renderer.setAnimationLoop(null)
   const g=renderer.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight
   const a=new Uint8Array(w*h*4),b=new Uint8Array(a.length)
   const read=(color,array)=>{
     window.basePlane.color.set(color)
-    draw()
+    draw(cull)
     g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,array)
   }
   let point
@@ -74,9 +75,12 @@ async function measure(extra){
       issues.push({pixels:n,pose,point})
     }
   }
+  for(const pose of poses)check(...pose)
   // Known sightlines from the raised landings and lanes, including the
   // diagonal across the Duke of York terrace towards Market Street.
-  for(const p of [[42.82,18.03,.11,.04],[-41.58,75.57,-1.39,-.34],[-44.1,77.35,-.19,-.19],
+  for(const p of [[5.528995,69.538185,2.941662,-.124796],[7.418672,73.10435,2.38917,.04266],
+    [-78.19,8.06,3.42,-.07],[-70.66,3.63,3.77,-.11],
+    [42.82,18.03,.11,.04],[-41.58,75.57,-1.39,-.34],[-44.1,77.35,-.19,-.19],
     [24.3,76.1,-.15,.04],[-2.69,13.48,.38,.04],[106.97,20.89,.22,.04],[106.93,25.97,-.34,-.18],
     [-43.12,77.63,-1.09,.04],[52.74,35.66,-1.48,.04],[51.15,24.23,-.43,-.219],[49.67,19.56,-3.05,-.219],
     [69.28,26.39,-.43,-.219],[18.362,76.24,3.77,-.54],

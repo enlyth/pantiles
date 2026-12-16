@@ -16,11 +16,11 @@ try{
   const page=await browser.newPage()
   await page.route('**/trace.html',r=>r.fulfill({contentType:'text/html',body:'<html></html>'}))
   await page.goto(server.resolvedUrls.local[0]+'trace.html')
-  const results=await page.evaluate(trace,suspect)
+  const results=await page.evaluate(trace,{rows:suspect,detail:!!process.env.DETAIL})
   for(const [id,...rows] of results)console.log(id,rows.sort((a,b)=>b[0]-a[0]).slice(0,4))
 }finally{await browser.close();await server.close()}
 
-async function trace(rows){
+async function trace({rows,detail}){
   const T=await import('/node_modules/three/build/three.module.js')
   const {world}=await import('/src/world.js')
   const {ground}=await import('/src/ground.js')
@@ -36,10 +36,13 @@ async function trace(rows){
   const ray=new T.Raycaster()
   const round=n=>+n.toFixed(4)
   const xyz=p=>p.toArray().map(round).join(',')
-  function describe(o){
+  function describe({object:o,point,face}){
     const up=[]
     for(let p=o.parent;p;p=p.parent)if(p.name)up.unshift(p.name)
-    return [up.join('/'),o.name,o.material.map?.name||'#'+o.material.color?.getHexString(),xyz(o.position),xyz(o.scale)].filter(Boolean).join(' ')
+    return [up.join('/'),o.name,o.material.map?.name||'#'+o.material.color?.getHexString(),xyz(o.position),xyz(o.scale),
+      detail&&('local '+xyz(o.worldToLocal(point.clone()))+' normal '+xyz(face.normal)+
+        ' tri '+xyz(new T.Vector3().fromBufferAttribute(o.geometry.attributes.position,face.a)))
+    ].filter(Boolean).join(' ')
   }
   return rows.map(({pose:[x,z,yaw,pitch],sites,id})=>{
     camera.position.set(x,ground(x,z)+1.63,z)
@@ -57,7 +60,7 @@ async function trace(rows){
         if(!q||q.distance-p.distance>.003)continue
         const key=p.object.material.id+':'+q.object.material.id
         if(hit.has(key)){hit.get(key)[0]++;continue}
-        hit.set(key,[1,xyz(p.point),describe(p.object),describe(q.object)])
+        hit.set(key,[1,xyz(p.point),describe(p),describe(q)])
       }
     }
     return [id,...hit.values()]

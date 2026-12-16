@@ -177,8 +177,8 @@ function hearth(g,x,z,w,a,lit=false){
   for(const s of [-1,1]){
     timber(frame,elm,s*width*.5,0,.034,.062,height+.069,.056)
     timber(frame,elm,0,s*height*.5,.033,width,.063,.054)
-    box(frame,brass,s*(width/2-.023),0,.058,.016,height,.019)
-    box(frame,brass,0,s*(height/2-.023),.058,width,.014,.018)
+    box(frame,brass,s*(width/2-.028),0,.058,.016,height-.048,.019)
+    box(frame,brass,0,s*(height/2-.028),.058,width-.038,.014,.018)
   }
   for(const s of [-1,1])turned(p,brass,s*(w/2-.106),top+.075,.439,[[.047,0],[.041,.061],[.021,.074],[.022,.096],[.035,.11]])
   if(lit){

@@ -713,7 +713,7 @@ function boards(q,cuts){
   for(const [i,v] of cuts.entries())sash(q,v,2*i+1,'board')
   for(const s of [-1,1])box(q,ivory,q.len/2+s*(q.len/2-.048),6.935,.073,.108,6.392,.078)
   for(const [y,h,d,m] of [[9.965,.177,.215,ivory],[10.095,.134,.37,ivory],[10.172,.06,.49,lead]]){
-    centre(q,y,.046,q.len,h,d,m)
+    centre(q,y,.046,q.len+(m===lead?.041:0),h,d,m)
   }
 }
 function privateRoom(q){
@@ -874,7 +874,7 @@ function terrace(g,footprints){
     [9.078,[tip,frontage,backA,side,door]]
   ]
   for(const [h,points] of roofs){
-    slabRoof(g,lead,points,h,.102)
+    slabRoof(g,lead,points,h,.102,.029)
     footprints.push(points)
   }
   attic(t,backA)

@@ -33,8 +33,8 @@ function landingDoor(q,width){
         box(a,bead,x,y+side*h*.5,.036,w,.022,.018)
       }
     }
-    for(const y of [.414,1.812])cyl(a,brass,-width*.438,y,.045,.014,.014,.114,8)
   }
+  for(const y of [.414,1.812])cyl(a,brass,-width*.438,y,.045,.014,.014,.114,8)
   timber(a,mahogany,0,2.089,.036,width,.073,.148)
   box(a,brass,width*.373,.992,.048,.065,.192,.016)
   bar(a,brass,[width*.373,1.035,.061],[width*.373,1.035,.119],.017)
@@ -123,6 +123,11 @@ export function wcStair(g){
   box(q,plaster,0,2.429-drop,(length+flight)/2,width+.041,.148,length-flight+.108)
   box(q,0x374042,0,2.614,-.008,width,.424,.069)
   bulkhead(g,centre,2.743,top-.675,.49)
+  // The sloping ceiling screens both landing lights at mid-flight.
+  // Set the cage flush with the underside and centre it over the treads.
+  const middle=part(q,0,roof.position.y,flight/2)
+  middle.rotation.x=roof.rotation.x
+  bulkhead(middle,0,-.081,0,.274)
   bulkhead(q,0,2.35-drop,flight+.447,.598)
   // Small shielded lights reveal the edge of the oak in the dim flight.
   for(const i of [2,7,11]){
@@ -193,8 +198,12 @@ export function forumStair(g){
     bar(g,brass,[x,y,w],[x*1.105,y-.099,z+(w-z)*1.102],.014,7)
   }
   timber(g,elm,.009,-(drop+.166)/2,(z+front)/2,.103,drop-.01,front-z)
+  const x=.016,u=z+.066,w=front+.069
+  // The inner rail terminates on the timber lip of the landing.
+  timber(g,fumed,x,.434,w,.107,.883,.107)
+  cyl(g,brass,x,.883,w,.082,.078,.025,12)
+  cyl(g,mahogany,x,.918,w,.067,.086,.054,12)
   for(const s of [0,1]){
-    const x=.016,u=z+.066,w=front+.069
     timber(g,mahogany,x,s?.827:.067,(u+w)*.5,.064,.059,w-u+.052)
     if(s)for(let i=1;i<8;i++)cyl(g,fumed,x,.451,u+i*(w-u)/8,.022,.022,.735,8)
   }
