@@ -88,7 +88,9 @@ function walls(g,{slab,barrier,brick,stone}){
       const u=(j+.5)/count,a=lerp(x,X,u),b=lerp(z,Z,u)
       const h=typeof top==='function'?top(a,b):top
       const base=typeof foot==='function'?foot(a,b):foot
-      slab(g,brick,a,(base+h)/2,b,len/count+.004,h-base,depth,yaw)
+      // Sharing an endpoint keeps the stepped brick faces flush. An
+      // overlap here makes the two texture origins fight on the verge.
+      slab(g,brick,a,(base+h)/2,b,len/count,h-base,depth,yaw)
       slab(g,stone,a,h+.025,b,len/count-.014,.091,depth+.069,yaw,1.9)
     }
     barrier(x,z,X,Z,depth+.06)

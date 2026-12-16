@@ -40,7 +40,17 @@ function room(inside,corners,lo,hi,sides,convex=true){
     }
     return true
   }
-  return {inside,encloses,shell:shell.expandByScalar(.62),faces:sides.map(([a,b])=>aperture(a,b))}
+  // Project the opaque party walls as well. Stop well short of the
+  // corner posts, thresholds and ceiling where the neighbouring grades
+  // and shopfront depths differ. The open sides are never occluders.
+  const solid=[]
+  if(convex&&corners.length===4)for(const [i,{a,b,x,z}] of edges.entries()){
+    if(!i||sides.some(([side])=>side===i))continue
+    const [X,Z]=corners[(i+1)%corners.length]
+    const trim=.32
+    solid.push([x+b*trim,z-a*trim,X-b*trim,Z+a*trim,lo+.34,hi-.37])
+  }
+  return {inside,encloses,shell:shell.expandByScalar(.62),faces:sides.map(([a,b])=>aperture(a,b)),solid}
 }
 function bay(inside,point,left,right,depth,lo,hi,sides=[[0,1]]){
   return room(inside,[point(left,0),point(right,0),point(right,-depth),point(left,-depth)],lo,hi,sides)

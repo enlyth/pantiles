@@ -4,20 +4,22 @@ import {chromium} from 'playwright'
 import {preview} from 'vite'
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-const server=process.env.URL?null:await preview({preview:{host:'127.0.0.1',port:4195}})
+const width=+process.env.W||584,height=+process.env.H||346
+const build=process.env.DIST?{outDir:process.env.DIST}:{}
+const server=process.env.URL?null:await preview({build,preview:{host:'127.0.0.1',port:4195}})
 const url=process.env.URL||server.resolvedUrls.local[0]
 const browser=await chromium.launch({channel:'chromium',args:['--enable-unsafe-swiftshader']})
 try{
-  const pg=await browser.newPage({viewport:{width:880,height:522}})
+  const pg=await browser.newPage({viewport:{width:+process.env.W||880,height:+process.env.H||522}})
   pg.on('pageerror',e=>console.error(e.message))
   pg.on('console',m=>console.log(m.text().slice(0,150)))
   await pg.goto(url)
   await pg.waitForFunction(()=>window.pantiles,null,{timeout:90000})
-  const result=await pg.evaluate(async({n,mode,seed,extra,indoors})=>{
+  const result=await pg.evaluate(async({n,mode,seed,extra,indoors,width,height})=>{
     const {camera,renderer,view,draw,places,route}=pantiles
     renderer.setAnimationLoop(null)
     if(mode)await pantiles.setTime(mode)
-    renderer.setDrawingBufferSize(584,346,1)
+    renderer.setDrawingBufferSize(width,height,1)
     const g=renderer.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight
     const a=new Uint8Array(w*h*4),b=new Uint8Array(a.length)
     const read=arr=>g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,arr)
@@ -37,7 +39,12 @@ try{
       if(!route.inside(x,z))continue
       poses.push([x,z,random()*6.283,indoors?1.74*random()-.89:.87*random()-.23])
     }
-    poses.push(...extra)
+    // At these angles a far roof and a second shop window can be
+    // seen through transparent glass in two different buildings.
+    poses.push([-21.81997,68.85003,.823136,.379141],
+      [7.807195,-.007676,3.250636,.270775],[-9.227694,-7.376021,2.672627,-.195124],
+      [-76.20178,71.05917,2.14231,-.372535],...extra)
+    if(n===0)poses.splice(0,poses.length-4-extra.length)
     let total=0,peak=0,reference,img,index=-1
     const issues=[]
     for(const [i,pose] of poses.entries()){
@@ -59,7 +66,7 @@ try{
       if(i%80===79)console.log((i+1)+' views, '+total+' pixels changed')
     }
     return {views:poses.length,total,peak,index,issues,reference,img}
-  },{mode:process.env.LIGHT,n:Number(process.env.COUNT||250),seed:Number(process.env.SEED||1435),
+  },{width,height,mode:process.env.LIGHT,n:Number(process.env.COUNT||250),seed:Number(process.env.SEED||1435),
     extra:JSON.parse(process.env.POSES||'[]'),indoors:!!process.env.INDOORS})
   const {reference,img,...report}=result
   mkdirSync('screenshots',{recursive:true})

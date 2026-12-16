@@ -38,7 +38,7 @@ try{
       }
       for(const o of mesh.children)if(o.visible){
         const g=o.geometry,m=o.material
-        const n=(o.count||1)*(g.index?.count??g.attributes.position.count)/3
+        const n=(o.count??1)*Math.min(g.drawRange.count,g.index?.count??g.attributes.position.count)/3
         const box=(o.isInstancedMesh?o:g).boundingBox.clone().applyMatrix4(o.matrixWorld)
         const p=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3())
         const type=m.userData.shopRoom?'display':m.isMeshLambertMaterial?'tree':m.transparent?'transparent':

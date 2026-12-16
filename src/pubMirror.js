@@ -80,7 +80,7 @@ export function reflections(renderer,scene,world,filterScene){
     }else if(target.width!==w)target.setSize(w,h)
     const old=renderer.getRenderTarget()
     if(renderer.shadowMap.needsUpdate){
-      for(const o of world.children)o.visible=true
+      filterScene.reveal()
     }else filterScene(through,true)
     panel.visible=false
     try{

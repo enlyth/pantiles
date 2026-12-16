@@ -35,8 +35,14 @@ const walls=[
   [7.48,-11.48,19.61,-11.36,6.18,8.29],
   [26.53,-11.27,52.5,-10.937,2.66,8.29],
   [52.5,-10.937,62.8,-10.81,6.2,8.29],
-  [76.71,-9.17,82.41,-7.13,1.45,7.04]
+  [76.71,-9.17,82.41,-7.13,1.45,7.04],
+  ...interiors.flatMap(r=>r.solid)
 ]
+const occluders=walls.map(points=>{
+  const [x,z,X,Z,lo,hi]=points
+  const bounds=new T.Box3().setFromPoints([new T.Vector3(x,lo,z),new T.Vector3(X,hi,Z)])
+  return {points,bounds:bounds.expandByScalar(.035)}
+})
 
 // Project the five half-spaces of the shadow of a wall from the eye. The
 // support point of an axis-aligned box gives its minimum distance to a plane.
@@ -84,12 +90,13 @@ function throughOpening(box,planes,count){
   return false
 }
 
-export function visibility(world){
+export function visibility(world,{trim=true}={}){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   const planes=new Float64Array(walls.length*20)
   const openings=new Float64Array(20*Math.max(...interiors.map(r=>r.faces.length)))
   const rooms=interiors.map(room=>({...room,planes:new Float64Array(room.faces.length*20),count:0}))
   world.updateMatrixWorld(true)
+  const holder=box=>rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
   const items=world.children.map(o=>{
     const shape=o.isInstancedMesh?o:o.geometry
     if(!shape.boundingSphere)shape.computeBoundingSphere()
@@ -97,22 +104,38 @@ export function visibility(world){
     const sphere=shape.boundingSphere.clone().applyMatrix4(o.matrixWorld)
     const box=shape.boundingBox.clone().applyMatrix4(o.matrixWorld)
     box.expandByScalar(o.material.isMeshLambertMaterial?.45:.085)
-    const owner=rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
+    const owner=holder(box)
+    const children=trim?o.userData.sections:null
+    let length=0
+    if(children)for(const child of children){
+      child.owner=owner||holder(child.box)
+      child.start=length
+      length+=child.count
+    }
     const far=(o.userData.detail?40:162)+sphere.radius
     const range=o.matrixAutoUpdate?far*far:Infinity
     // All transforms are in world space after batching. Animated leaves,
     // water, lights and fire are driven by shader uniforms.
     o.matrixAutoUpdate=false
     o.matrixWorldAutoUpdate=false
-    return {o,sphere,box,owner,range}
+    return {o,sphere,box,owner,range,length,children}
   })
-  return (camera,enable)=>{
+  // Skip a prefix and suffix without uploading any data. Gaps in the
+  // middle remain covered by the same opaque surfaces as before.
+  function span({o,length},start=0,end=length){
+    if(o.isInstancedMesh)o.count=end
+    else o.geometry.setDrawRange(start,end-start)
+  }
+  const filter=(camera,enable)=>{
     const p=camera.position
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
     let count=0,portals=0,room
     if(enable){
-      for(const w of walls)count=prepareWall(planes,count,p,w)
+      for(const {points,bounds} of occluders){
+        if(frustum.intersectsBox(bounds)&&!concealed(bounds,planes,count))
+          count=prepareWall(planes,count,p,points)
+      }
       room=rooms.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
       // Project each glazed wall both ways. A passer-by sees the back
       // of a deep shop only in a narrow cone through its frontage.
@@ -138,12 +161,30 @@ export function visibility(world){
         portals=end
       }
     }
-    for(const {o,sphere,box,owner,range} of items){
-      o.visible=sphere.center.distanceToSquared(p)<range&&
-        (!enable||frustum.intersectsBox(box)&&
-          (!owner||owner.count<0||throughOpening(box,owner.planes,owner.count))&&
-          (!room||room.shell.intersectsBox(box)||throughOpening(box,openings,portals))&&
-          !concealed(box,planes,count))
+    function shown({box,owner}){
+      return !enable||frustum.intersectsBox(box)&&
+        (!owner||owner.count<0||throughOpening(box,owner.planes,owner.count))&&
+        (!room||room.shell.intersectsBox(box)||throughOpening(box,openings,portals))&&
+        !concealed(box,planes,count)
+    }
+    for(const item of items){
+      const {o,sphere,range,children}=item
+      o.visible=sphere.center.distanceToSquared(p)<range&&shown(item)
+      if(!o.visible||!children)continue
+      if(!enable){span(item);continue}
+      let last=children.length-1
+      while(last>=0&&!shown(children[last]))last--
+      if(last<0){o.visible=false;continue}
+      let first=0
+      if(!o.isInstancedMesh)while(first<last&&!shown(children[first]))first++
+      span(item,children[first].start,children[last].start+children[last].count)
     }
   }
+  filter.reveal=()=>{
+    for(const item of items){
+      if(item.children)span(item)
+      item.o.visible=true
+    }
+  }
+  return filter
 }

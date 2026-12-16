@@ -58,7 +58,7 @@ export async function prepare(ready,initial='day'){
     if(material.userData.sash)upperRoom(material)
   }
   scene.add(staticScene)
-  filterScene=visibility(staticScene)
+  filterScene=visibility(staticScene,{trim:!window.pantilesCapture})
   reflect=reflections(renderer,scene,staticScene,filterScene)
   const deadline=performance.now()+25000
   const maps=new Set()
@@ -116,7 +116,7 @@ export function draw(occlusion=true,temporal=false){
   reflect(camera,economy())
   // Shadows are cached across the precinct. Rebuild from all casters, even
   // at a corner where the eye and the sun see entirely different blocks.
-  if(renderer.shadowMap.needsUpdate)for(const o of staticScene.children)o.visible=true
+  if(renderer.shadowMap.needsUpdate)filterScene.reveal()
   else filterScene(camera,occlusion)
   composite(scene,lighting.expose(camera.position),economy(),temporal)
 }

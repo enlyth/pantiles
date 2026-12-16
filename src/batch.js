@@ -1,5 +1,40 @@
 import * as T from 'three'
 
+// Preserve a few local bounds inside larger material batches. An object
+// stays intact, including its normals and UVs, and the original order is
+// unchanged. A shop doorway and the street beyond can then be clipped
+// independently, even if they share the same brick or timber material.
+function sections(obj,parts){
+  if(parts.length<2)return
+  const repeated=obj.isInstancedMesh
+  const weight=repeated?(obj.geometry.index?.count??obj.geometry.attributes.position.count):1
+  const n=repeated?obj.count:obj.geometry.index.count
+  const shape=repeated?obj:obj.geometry
+  if(n*weight<4500||shape.boundingSphere.radius<3.5)return
+  const runs=[],bounds=new T.Box3(),block=new T.Box3(),span=new T.Vector3()
+  let count=0
+  for(const part of parts){
+    const g=part.geometry
+    bounds.copy(g.boundingBox).applyMatrix4(part.matrixWorld)
+    if(count*weight>=1128){
+      const size=bounds.getCenter(span)
+      const dx=Math.max(block.min.x-size.x,size.x-block.max.x,0)
+      const dz=Math.max(block.min.z-size.z,size.z-block.max.z,0)
+      if(dx*dx+dz*dz>6.25||count*weight>=5256){
+        runs.push({box:block.clone().expandByScalar(.085),count})
+        block.makeEmpty()
+        count=0
+      }
+    }
+    block.union(bounds)
+    count+=repeated?1:g.index?.count??g.attributes.position.count
+  }
+  if(runs.length){
+    runs.push({box:block.expandByScalar(.085),count})
+    obj.userData.sections=runs
+  }
+}
+
 // Retain UVs, per-vertex tint and material properties while combining geometry by street
 // section. Repeated parts (window bars, ironwork, chair legs) use one instance buffer.
 export function batch(root){
@@ -50,11 +85,12 @@ export function batch(root){
     lights.computeBoundingSphere()
     result.add(lights)
   }
-  function emit(obj,d){
+  function emit(obj,d,parts){
     obj.castShadow=obj.receiveShadow=true
     obj.userData.detail=d
     obj.computeBoundingSphere?.()
     if(!obj.isInstancedMesh)obj.geometry.computeBoundingSphere()
+    sections(obj,parts)
     result.add(obj)
   }
   const p=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3()
@@ -67,7 +103,7 @@ export function batch(root){
         if(!imats.has(m)){const mat=m.clone();mat.vertexColors=false;imats.set(m,mat)}
         const obj=new T.InstancedMesh(geo,imats.get(m),items.length)
         items.forEach((o,i)=>{obj.setMatrixAt(i,o.matrixWorld);obj.setColorAt(i,o.material.color)})
-        emit(obj,detail)
+        emit(obj,detail,items)
       }else{
         const count=geo.attributes.position.count
         for(const o of items){rest.push(o);nv+=count;ni+=geo.index?.count??count}
@@ -106,7 +142,7 @@ export function batch(root){
     for(const [name,arr] of Object.entries({position:v,normal:norm,uv,color:c}))b.setAttribute(name,new T.BufferAttribute(arr,name==='uv'?2:3))
     if(sash)b.setAttribute('sash',new T.BufferAttribute(sash,3))
     b.setIndex(new T.BufferAttribute(ix,1))
-    emit(new T.Mesh(b,m),detail)
+    emit(new T.Mesh(b,m),detail,rest)
   }
   console.info('Static scene',count,'parts in',result.children.length,'batches')
   return result
