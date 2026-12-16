@@ -17,7 +17,7 @@ export const patioHeight=x=>-.38+.55*ramp(x,-12.05,-10.95)
 // Linden Park car park has two levels, with Sussex Mews between them.
 // Profile the visible ramps separately. Walls conceal the transitions between
 // the two parking floors. See data/geo/auction.md for the source sections.
-const uphill=[[46,-1.12],[54,-.98],[60,-.80],[65,-.59],[70,-.32],[75,-.06],[80,.27],[90,1.85]]
+const uphill=[[46,-1.12],[54,-.98],[60,-.80],[65,-.59],[70,-.32],[75,-.06],[80,.27],[90,1.85],[96,2.88],[104,4.11]]
 const apron=[[46,-1.02],[54,-.85],[60,-.62],[65,-.28],[68,-.06],[71,.40],[73.4,.7],[76,.72],[80,.81],[90,1.94]]
 export const auctionSteps={x:-41.44,start:70.22,count:10,run:.373,foot:-.94,top:.70}
 function auctionLevel(x,z,low){

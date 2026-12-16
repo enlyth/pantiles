@@ -166,7 +166,7 @@ function auctionHouse(g,footprints,kit){
 
 // Small broadleaf sprays share the plane-tree atlas. Mottled, rounded cores
 // hold the silhouette at a distance while the leaves break up the clipped edge.
-function hedgeBuilder(g,rng,leaf,core){
+export function hedgeBuilder(g,rng,leaf,core){
   return function hedge(x,z,X,Z,width,height,base=.2){
     const length=hypot(X-x,Z-z),a=(X-x)/length,b=(Z-z)/length
     const pos=[],norm=[],uv=[],ix=[],col=[]
@@ -387,7 +387,9 @@ function approaches(g,{brick,stone,sign,hedge}){
 
 // A small seamless understorey material keeps holes in the leaf sprays from
 // exposing a uniform coloured wall between the branches.
-function leafLitter(){
+let litter
+export function leafLitter(){
+  if(litter)return litter
   const c=document.createElement('canvas'),ctx=c.getContext('2d'),rand=random(2288)
   c.width=c.height=512
   ctx.fillStyle='#303e29';ctx.fillRect(0,0,512,512)
@@ -404,7 +406,8 @@ function leafLitter(){
   const map=new T.CanvasTexture(c)
   map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
   map.anisotropy=4
-  return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.94,side:T.DoubleSide})
+  litter=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.94,side:T.DoubleSide})
+  return litter
 }
 
 function woodedRise(g,rng,leaf,core){
@@ -413,7 +416,9 @@ function woodedRise(g,rng,leaf,core){
   const positions=[],uv=[],colors=[],index=[]
   for(let j=0;j<=14;j++)for(let i=0;i<=22;i++){
     const x=-123+4*i,z=79+4*j
-    const h=-1.77+Math.max(0,z-73)*.204+Math.max(0,z-98)*.057+Math.sin(x*.46+z*.22)*.68
+    // Leave a shallow cutting under the receding bend of Linden Park Road.
+    const cutting=x< -71&&x> -104&&z<104?1.61:0
+    const h=-1.77+Math.max(0,z-73)*.204+Math.max(0,z-98)*.057+Math.sin(x*.46+z*.22)*.68-cutting
     positions.push(x,h,z);uv.push(i*.4,j*.4)
     colors.push(.62,.72,.54)
     const n=i+j*23
@@ -454,7 +459,7 @@ function woodedRise(g,rng,leaf,core){
     }
   }
   for(let x=-108;x< -33;x+=4.4){
-    const z=89+3*cos(x*.25)
+    const z=89+3*cos(x*.25)+(x> -98&&x< -75?18:0)
     crown(x,3.2+rng()*1.9,z,4.6+rng(),4.3+rng()*1.6)
     crown(x,9+3*cos(x*.14)+3*rng(),z+13,6+rng()*2,6+rng()*3)
   }

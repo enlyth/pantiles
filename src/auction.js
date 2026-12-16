@@ -141,7 +141,7 @@ export function auctionFront(side,i,{brand,slab,brick,metal,steel,sign}){
     }
     slab(side,wood,0,base+2.61,.146,1.965,.136,.138,0,1.5)
     brand(side,'rust',-2.31,2.67,.086,1.42)
-    brand(side,'menu',-1.577,1.988,.173,.477)
+    brand(side,'menu',-1.536,1.875,.173,.457)
     for(const x of [-2.38,0])gooseneck(side,x,3.63)
   }else if(i===1){
     for(let j=0;j<2;j++){
@@ -239,8 +239,8 @@ function terrace(g,{slab,stone,brand,metal,core,barrier}){
     place(g,planter({seed:6+2*i}),x,ground(x,z),z)
     disc(x,z,.39)
   }
-  place(g,menu({seed:18}),-56.75,.7,73.18,.22)
-  hit(-56.75,73.18,.74,.61,.22)
+  place(g,menu({seed:18}),-56.137,.7,73.14,.22)
+  hit(-56.137,73.14,.74,.61,.22)
 }
 
 function globe(g,x,z){
@@ -347,6 +347,12 @@ export function auctionYard(g,kit){
   wall(-43.79,67.46,-44.93,68.67,-.27,.377)
   hedge(-71.64,49.76,-63.82,49.76,1.34,1.46,()=>-.23)
   hedge(-62.89,49.92,-45.72,49.92,1.28,1.21,()=>-.22)
+  for(const [z,end] of [[49.94,56.41],[62.08,67.34]]){
+    const depth=end-z
+    slab(g,brick,-44.53,-1.27,(end+z)/2,1.131,1.657,depth)
+    slab(g,kit.stone,-44.53,-.429,(end+z)/2,1.17,.068,depth+.036,0,1.81)
+    box(g,0x443c34,-44.53,-.388,(end+z)/2,1.016,.025,depth-.18)
+  }
   hedge(-44.58,50.3,-44.58,56.01,1.39,1.14,()=>-.54)
   hedge(-44.58,62.47,-44.49,66.97,1.18,1.03,()=>-.52)
   // Paired rails fence off the drop beside the exit ramp.
@@ -424,6 +430,15 @@ function timberGate(g,x,z,w,yaw,{metal,barrier,slab}){
 }
 
 function roadClosure(g,{brand,barrier,metal}){
+  // The crown and crossfall are apparent under the outer supports.
+  function setOnRoad(x,z,r){
+    const obj=place(g,group(),x,ground(x,z)-.009,z,r)
+    const grade=(dx,dz)=>Math.atan(ground(x+.5*dx,z+.5*dz)-ground(x-.5*dx,z-.5*dz))
+    obj.rotation.order='YXZ'
+    obj.rotation.z=grade(cos(r),-sin(r))
+    obj.rotation.x=-grade(sin(r),cos(r))
+    return obj
+  }
   // Linden Park continues up the hill. A short line of interlocked highway
   // barriers turns walkers onto the upper car park entrance before the bend.
   const x=-85.1,z=78.63,X=-71.83,Z=77.66,n=7
@@ -431,7 +446,7 @@ function roadClosure(g,{brand,barrier,metal}){
   const red=paint(0xd74f18,.52),white=paint(0xe8e0d4,.45,.12)
   for(let j=0;j<n;j++){
     const t=(j+.5)/n,a=lerp(x,X,t),b=lerp(z,Z,t)
-    const panel=place(g,group(),a,ground(a,b),b,yaw+.04*sin(j*2))
+    const panel=setOnRoad(a,b,yaw+.04*sin(j*2))
     for(const side of [-1,1]){
       const u=side*(step/2-.093)
       box(panel,black,u,.046,0,.19,.092,.628)
@@ -454,7 +469,7 @@ function roadClosure(g,{brand,barrier,metal}){
   }
   barrier(x,z,X,Z,.613)
   const sx=-79.46,sz=76.64
-  const board=place(g,group(),sx,ground(sx,sz),sz,PI+.123)
+  const board=setOnRoad(sx,sz,PI+.123)
   for(const side of [-1,1]){
     const q=.594*side
     bar(board,metal,[q,0,-.401],[q,1.131,.029],.024)
@@ -465,7 +480,7 @@ function roadClosure(g,{brand,barrier,metal}){
   brand(board,'road',0,.929,.126,1.51)
   hit(sx,sz,1.57,.91,.123)
   for(const [a,b] of [[-83.09,76.51],[-80.89,76.67],[-77.987,76.17],[-75.65,76.4]]){
-    const cone=place(g,group(),a,ground(a,b),b,.21*a)
+    const cone=setOnRoad(a,b,.21*a)
     box(cone,black,0,.038,0,.36,.073,.36)
     cyl(cone,red,0,.33,0,.155,.041,.55,9)
     cyl(cone,white,0,.351,0,.109,.081,.134,9)
@@ -522,4 +537,22 @@ export function westEdge(g,kit){
   }
   sign(g,1,-84.899,ground(-85.1,44.04)+.549,44.04,1.71,PI/2)
   roadClosure(g,kit)
+  // Keep the ascending continuation visible through the barriers. The
+  // road bends out of sight behind the retained, wooded bank.
+  const bend=[[-80.33,78.9],[-82.12,83.25],[-83.58,86.6],[-85.46,90.29],[-89.52,94.92],[-95.47,99.44]]
+  const lane=pbr('asphalt_04',0xb3b6ba,.41)
+  kit.course(g,lane,bend,0,8.51,.028,.23)
+  for(let i=1;i<bend.length;i++){
+    const [x,z]=bend[i-1],[X,Z]=bend[i]
+    kit.course(g,0xbebeb5,[[lerp(x,X,.28),lerp(z,Z,.28)],[lerp(x,X,.68),lerp(z,Z,.68)]],0,.11,.066)
+  }
+  for(const side of [-1,1])kit.course(g,stone,bend,side*4.173,.17,.111,.225)
+  wall(-85.15,78.62,-90.4,90.4,level(.97),.39,level(-.74))
+  wall(-71.84,77.66,-77.83,84.09,level(1.03),.395,level(-.54))
+  wall(-77.83,84.09,-80.14,91.85,level(1.13),.395,level(-.84))
+  wall(-80.14,91.85,-89.64,102.8,level(1.25),.395,level(-.84))
+  hedge(-72.13,78.73,-77.31,84.24,1.51,1.41,.82)
+  hedge(-77.23,84.17,-79.61,92,1.59,1.4,.92)
+  hedge(-79.52,92,-89.1,102.69,1.89,2.15,1.05)
+  hedge(-85.8,78.71,-90.97,90.41,1.43,1.67,.653)
 }

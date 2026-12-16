@@ -9,6 +9,7 @@ import {ivory,dark,iron,lead,brass,zinc,brick,render,honey,wallTile,roofTile,blo
         wallFrame,elevation,slabRoof,pitched,pipe,stack,cornice,caption,plate,artwork} from './masonry.js'
 import {channel,streetName,pubBoard,lampBracket,lampPost,downlight,accessCover,drain,litterBin} from './mewsDetails.js'
 import {plots} from './passage.js'
+import {frantRoad} from './frant.js'
 
 const fish=paint(0xffffff,.88)
 const palette=[0xc36642,0xb85831,0xb56242,0xbd6040,0xba5838,0xb9613e,0xaf5b3a].map(c=>new T.Color(c))
@@ -50,7 +51,11 @@ function office(g,x,z,X,Z,wins,doors,groundWindows=[],opts={}){
   bar(q,iron,[-.093,h,zf+.192],[w+.093,h,zf+.192],.098,12)
   const openings=[]
   for(const a of doors)openings.push([a,b,1.043,2.458,'service'])
-  for(const a of groundWindows)openings.push([a,b+.73,1.27,1.744,'office'])
+  for(const a of groundWindows){
+    // Sills step up beside the rising footway at the eastern end.
+    const floor=opts.raised?ground(x+a,z)+.525:b+.73
+    openings.push([a,floor,1.27,Math.min(1.744,s-floor-.202),'office'])
+  }
   elevation(q,honey,-.178,s,openings,{soldiers:true})
   if(!opts.noPosts){
     for(const a of [0,w*.5,w-.11])
@@ -106,7 +111,7 @@ function houses(g){
   for(const a of [.15,5.865])masonry(shoulder,honey,a,1.792,.148,.388,3.28,.441)
   lampBracket(shoulder,8.981,3.59,.369)
   pipe(shoulder,9.23,.295,9.842,.458)
-  const east=office(g,11.2,74.3,19.5,74.4,[1.294,3.38,5.473,7.381],[],[1.331,4.723,6.932],{z:.091,noPosts:true,base:1.258,width:1.201})
+  const east=office(g,11.2,74.3,19.5,74.4,[1.294,3.38,5.473,7.381],[],[1.331,4.723,6.932],{z:.091,noPosts:true,raised:true,width:1.201})
   streetName(east,2.64,2.351,.017)
   pipe(east,.133,.806,9.84,.166)
   const side=wallFrame(g,19.5,74.4,21.6,71.8,true)
@@ -139,18 +144,7 @@ function houses(g){
   slabRoof(g,roofTile,plots.dowding,9.743)
 }
 function east(g,plant){
-  const low=wallFrame(g,26.75,77.411,12.65,77.34,true)
-  elevation(low,brick,.062,2.914)
-  for(let i=0;i<14;i++){
-    const x=i+.5,y=ground(26.75-x,77.52)+.825
-    masonry(low,blockStone,x,y,0,1.016,.129,.534)
-    box(low,0x785143,x,(y+2.8)/2,.162,1.019,Math.abs(y-2.8)+.024,.068)
-  }
-  for(const [x,z,sc] of [[13,84,1.01],[19,85,.96],[24,90,1.23],[33,95,1.36],[55,88,1.36],[63,83,1.25]])plant(x,z,sc,true)
-  for(let i=0;i<4;i++){
-    const x=24.8+.28*i,z=74.726+.955*i
-    place(g,bollard(),x,ground(x,z),z);disc(x,z,.121)
-  }
+  frantRoad(g,plant)
   lampPost(g,17.79,76.789,false,PI/2)
   const strip=wallFrame(g,10.418,72.01,10.433,74.599)
   hit(10.425,73.306,2.677,.574,strip.rotation.y)

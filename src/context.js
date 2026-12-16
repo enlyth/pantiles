@@ -161,6 +161,8 @@ export function context() {
   // The Corn Exchange block and adjacent coach houses use the detailed
   // passage survey. Rendering both footprints would close the tunnels.
   const detailed=new Set([1113444047,1168303616,1168303620,1168303621,1168303622,1168303623,1168303624,1168303625])
+  // Frant Road and the stucco terrace at the bend into Nevill Street.
+  for (const id of [1168303619,1167364723,1167364724,1167364725,1167364726,1167364727,1167364728]) detailed.add(id)
   for (const building of surroundings) {
     if (detailed.has(building.id)) continue
     if (building.id===162961896) church(g)

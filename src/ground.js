@@ -120,7 +120,8 @@ export function terrain(){
   patch(-75,-12,27,42,lower,asphalt,4)
   patch(-94,-42,42,91,lower,asphalt,4)
   patch(-42,-12,42,62,lower,setts,1.98)
-  patch(-12,76,23.5,62,lower,bricks,2.06)
+  patch(-12,76,23.5,49,lower,bricks,2.06)
+  patch(-12,21.38,49,62,lower,bricks,2.06)
   // The glass canopy covers a terrace below the level of the adjacent lane.
   patch(-42,-18.4,62,83,lower,setts,1.98)
   patch(-18.4,-10.95,62,63.07,lower,setts,1.98)
@@ -128,7 +129,7 @@ export function terrain(){
   patch(-10.95,11.2,62,72.14,lower,yard,2.06)
   patch(-10.95,.45,72.14,83,lower,yard,2.06)
   patch(.45,11.2,73.4,83,lower,bricks,2.06)
-  patch(11.2,42,62,83,lower,bricks,2.06)
+  patch(11.2,21.38,62,78,lower,bricks,2.06)
   patch(71,76,-18,edge,lower,red,3.9)
   // The paving follows the inside corner and rises gently up Flat House Passage.
   {
