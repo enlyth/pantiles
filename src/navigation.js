@@ -59,26 +59,75 @@ function obstacles(bounds,discs){
       if(!moved)break
     }
   }
-  // In a tight V, resolving one wall can push the player back into the
-  // other. Keep the last safe position, then clip to first contact rather
-  // than letting repeated corrections propel the player through the gap.
+// Sweep the centre against the perimeter expanded by the player radius.
+  // A box has four straight spans and four round corners. Find first contact
+  // BEFORE travelling, then retain the component along the tangent. Testing
+  // only the final point can undo a whole step when grazing a convex corner.
+  let fraction,nx,nz
+  function circle(x,z,dx,dz,r){
+    const toward=-(x*dx+z*dz)
+    if(toward<=1e-12)return
+    const speed2=dx*dx+dz*dz,gap=x*x+z*z-r*r
+    const discriminant=toward*toward-speed2*gap
+    if(discriminant<=1e-20)return
+    // Equivalent to (toward - sqrt(discriminant)) / speed2, but stable
+    // when starting directly against a post or the rounded end of a rail.
+    const t=max(0,gap/(toward+Math.sqrt(discriminant)))
+    if(t>=fraction)return
+    const a=x+dx*t,d=z+dz*t
+    const distance=Math.sqrt(a*a+d*d)
+    if(distance<1e-12)return
+    fraction=t;nx=a/distance;nz=d/distance
+  }
+  function sweep(x,z,dx,dz){
+    fraction=1
+    const reach=abs(dx)+abs(dz)
+    for(const b of nearby(x,z)){
+      const a=x-b.x,d=z-b.z
+      if(b.r!==undefined){
+        circle(a,d,dx,dz,radius+b.r)
+        continue
+      }
+      // Oriented local coordinates. Normals are transformed back to world
+      // space so furniture, walls and circular posts can share a single hit.
+      const {c,s,w,d:h}=b
+      const u=a*c-d*s,v=a*s+d*c
+      if(abs(u)>w+radius+reach||abs(v)>h+radius+reach)continue
+      const du=dx*c-dz*s,dv=dx*s+dz*c
+      if(abs(du)>1e-12){
+        const sign=du<0?1:-1,dist=u*sign-w-radius
+        const t=max(0,dist/abs(du))
+        if(dist>=-1e-8&&t<fraction&&abs(v+t*dv)<=h){
+          fraction=t;nx=sign*c;nz=-sign*s
+        }
+      }
+      if(abs(dv)>1e-12){
+        const sign=dv<0?1:-1,dist=v*sign-h-radius
+        const t=max(0,dist/abs(dv))
+        if(dist>=-1e-8&&t<fraction&&abs(u+t*du)<=w){
+          fraction=t;nx=sign*s;nz=sign*c
+        }
+      }
+      if(abs(u)<w-reach||abs(v)<h-reach)continue
+      for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+        const rx=u-i*w,rz=v-j*h
+        if(abs(rx)>radius+reach||abs(rz)>radius+reach)continue
+        circle(rx*c+rz*s,rz*c-rx*s,dx,dz,radius)
+      }
+    }
+  }
   function move(p,dx,dz){
     const steps=max(1,ceil(hypot(dx,dz)/.058))
-    dx/=steps;dz/=steps
-    const limit=dx*dx+dz*dz+1e-10
     for(let i=0;i<steps;i++){
-      const {x,z}=p
-      p.x=x+dx;p.z=z+dz
-      slide(p)
-      if((p.x-x)**2+(p.z-z)**2<=limit&&clearance(p.x,p.z)>=radius-1e-8)continue
-      let lo=0,hi=1
-      for(let j=0;j<12;j++){
-        const t=(lo+hi)/2
-        if(clearance(x+dx*t,z+dz*t)>=radius)lo=t
-        else hi=t
+      let vx=dx/steps,vz=dz/steps
+      for(let contact=0;contact<5&&vx*vx+vz*vz>1e-18;contact++){
+        sweep(p.x,p.z,vx,vz)
+        p.x+=vx*fraction;p.z+=vz*fraction
+        if(fraction===1)break
+        const normal=vx*nx+vz*nz
+        vx=(vx-normal*nx)*(1-fraction)
+        vz=(vz-normal*nz)*(1-fraction)
       }
-      p.x=x+dx*lo;p.z=z+dz*lo
-      break
     }
   }
   return {clearance,move,slide}
