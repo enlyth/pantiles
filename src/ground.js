@@ -50,7 +50,7 @@ export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:co
 export const disc=(x,z,r)=>planes.push({x,z,r})
 // Keep a fallback outside the scene. The visible objects should stop
 // every approach before the camera can make contact with these lines.
-const outside=[[-86,-15],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[54,26],[86,33.9],[111.9,29.4],[114,16],[93,-11.85],[67,-16],[-86,-15]]
+const outside=[[-86,-15],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[93,-11.85],[67,-16],[-86,-15]]
 const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
 export const perimeters=[outside,island]
 export function polygonBounds(){

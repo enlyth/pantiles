@@ -19,6 +19,7 @@ export const places=[
 ]
 export function locationName(x,z){
   if(x>90.2&&z>12)return 'Nevill Street'
+  if(x>49&&x<58&&z>25.22)return 'Market Street'
   if(x>49&&z>19||x>80.5&&x<90.3&&z>12.4)return 'Pink Alley'
   if(z< -6.65&&x>70.5&&x<75.2)return 'Flat House Passage'
   if(z< -3.1&&x>84&&x<88.8)return 'Woods Passage'

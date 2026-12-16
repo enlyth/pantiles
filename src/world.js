@@ -1,3 +1,4 @@
+import {marketStreet} from './marketStreet.js'
 import {pinkAlley} from './pink.js'
 import {nevill} from './nevill.js'
 import {dukeTerrace} from './duke.js'
@@ -215,6 +216,7 @@ export function world(){
   mews(g,footprints,plant)
   west(g,footprints,plant)
   pinkAlley(g,footprints,plant)
+  marketStreet(g,footprints,plant)
   contacts()
   return g
 }

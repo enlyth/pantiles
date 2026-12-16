@@ -3,7 +3,7 @@
 // Output includes mesh names, bounds, representative coordinates and counts.
 // Use --all to show near misses too. The JSON includes these in either mode.
 // A strict run fails for unguarded body or eye obstructions, missing floor
-// support, abrupt height changes or a route out of the indexed precinct.
+// support, abrupt height changes or any access to the hidden perimeter.
 // Build the same scene and navigation grid the app uses, without WebGL.
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
@@ -37,7 +37,7 @@ try{
     span:i.bbox.join(' '),subject:i.object.label
   })))
   console.log('Complete report in '+join(out,'clearance.json')+' and clearance.png')
-  if(strict&&(report.stats.escaped||report.stats.unreached||report.stats.severe))process.exitCode=1
+  if(strict&&(report.stats.escaped||report.stats.unreached||report.stats.severe||report.gaps.length))process.exitCode=1
 }finally{
   await browser.close()
   await server.close()
