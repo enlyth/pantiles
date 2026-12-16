@@ -88,7 +88,14 @@ function rearDoor(g){
 }
 function shell(g,solid){
   for(const s of [-1,1]){
-    masonry(g,render,s*3.749,1.595,-6.697,.397,4.521,12.603)
+    // The east wall shares four clear windows with Flat House Passage.
+    // Keep the fixed door pier and the passport studio's privacy lining.
+    if(s<0)masonry(g,render,s*3.749,1.595,-6.697,.397,4.521,12.603)
+    else{
+      masonry(g,render,3.749,-.249,-6.697,.397,.844,12.603)
+      masonry(g,render,3.749,3.31,-6.697,.397,1.09,12.603)
+      masonry(g,render,3.647,1.46,-11.059,.192,2.621,3.875)
+    }
     solid(s*3.746,-6.527,.405,12.862)
     box(g,trim,s*3.536,.083,-7.024,.048,.168,11.33)
     box(g,putty,s*3.51,.163,-7.038,.018,.019,11.302)

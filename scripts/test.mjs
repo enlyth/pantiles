@@ -66,7 +66,7 @@ try{
   await pg.keyboard.press('m')
   await snap(pg,'map')
   assert(await pg.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-  assert.equal(await pg.locator('#places button').count(),26)
+  assert.equal(await pg.locator('#places button').count(),27)
   for(const kind of ['shop','pub','street','all']){
     await pg.click('#categories [data-kind='+kind+']')
     const count=await pg.locator('#places button:visible').count()
@@ -117,6 +117,7 @@ try{
   // Cross each threshold using the same held W key as a player. Measure
   // forward progress along the door normal as well as the location label.
   for(const [pose,arrived,distance] of [
+    [[-77.898,-4.65,1.59352,.28],'The Grey Lady',8.46],
     [[109.593,18.971,1.79854,0],'Framptons',2.32],
     [[58.023,-5.42,1.444,0],'Charlotte’s',4.51],
     [[23.16,-8.62,1.5797,0],'Hattons',3.48],
@@ -138,9 +139,18 @@ try{
         const {x,z}=pantiles.camera.position
         return document.querySelector('#where').textContent===arrived&&
           (x-a)*Math.cos(yaw)+(b-z)*Math.sin(yaw)>distance
-      },{pose,arrived,distance},{timeout:8000})
+      },{pose,arrived,distance},{timeout:16000})
     }finally{await pg.keyboard.up('w')}
     console.log(arrived,await pos(pg))
+    if(arrived==='The Grey Lady'){
+      const top=await pos(pg)
+      assert(top[1]>7.57&&top[1]<7.98,'full height of the first-floor landing')
+      await pg.keyboard.down('s')
+      try{
+        await pg.waitForFunction(()=>pantiles.camera.position.z> -5.8,null,{timeout:16000})
+      }finally{await pg.keyboard.up('s')}
+      assert((await pos(pg))[1]<4.02,'walk back to the colonnade')
+    }
   }
   await pg.keyboard.press('h');await pg.click('#reset')
   assert(delta(start,await pos(pg))<.02)

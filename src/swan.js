@@ -1,6 +1,7 @@
 // The three covered ways between the Upper Walk, Bath Square and London Road.
 // Lengths and local heights follow the survey grid. References in data/geo/swan.md.
 import * as T from 'three'
+import {cameraDisplay,woodsRooms,swanDetails} from './swanRooms.js'
 import {greyLady} from './greyLady.js'
 import {textureFile,box,bar,cyl,group,place,mesh,buffers,paint,pbr,PI,lerp,cos,sin,random} from './core.js'
 import {ground,hit} from './ground.js'
@@ -72,30 +73,35 @@ const glazing=new T.MeshStandardMaterial({
   color:0x597078,roughness:.146,metalness:.57,envMapIntensity:1.19,
   transparent:true,opacity:.28,depthWrite:false
 })
-const displayMaps=new Map()
-function display(g,image,offset,x,y,w,h){
-  if(!displayMaps.has(image)){
-    const map=textureFile('architecture/'+image+'.webp')
-    const m=new T.MeshStandardMaterial({map,roughness:.32,metalness:.08,color:0x867663,
-      emissive:0xffd6a3,emissiveMap:map,emissiveIntensity:.24})
-    displayMaps.set(image,m)
+glazing.side=T.DoubleSide
+glazing.forceSinglePass=true
+
+// These five elevations use real openings in the passage masonry, with the
+// existing continuous collision behind the glass. X runs left to right on
+// each face. Windows are in ascending X, measured from the passage datum.
+function wall(g,L,low,high,windows,depth=.346){
+  function panel(a,b,bottom,top){
+    if(b>a&&top>bottom)masonry(g,render,(a+b)/2,(bottom+top)/2,.005-depth/2,b-a,top-bottom,depth)
   }
-  const frame=new T.PlaneGeometry(w,h,6,6)
-  const uv=frame.attributes.uv,shade=[]
-  for(let i=0;i<uv.count;i++){
-    const u=uv.getX(i)-.5,v=uv.getY(i)-.5
-    const t=.94-.52*(u*2)**4-.31*(v*2)**4
-    shade.push(t,t,t)
-    uv.setXY(i,offset+u*.069*w,.49+v*.138*h)
+  let edge=0
+  for(const [x,w,bottom,top] of windows){
+    const a=x-w/2,b=x+w/2
+    panel(edge,a,low,high)
+    panel(a,b,low,bottom)
+    panel(a,b,top,high)
+    edge=b
+    const h=top-bottom
+    for(const s of [-1,1]){
+      box(g,cream,x+s*(w/2-.008),(top+bottom)/2,-depth/2,.032,h,depth+.023)
+      box(g,ivory,x+s*(w/2+.014),(top+bottom)/2,-depth-.005,.07,h+.102,.052)
+    }
+    box(g,ivory,x,bottom,-depth/2,w+.184,.048,depth+.131)
+    box(g,cream,x,top,-depth/2,w+.058,.058,depth+.042)
   }
-  frame.setAttribute('color',new T.Float32BufferAttribute(shade,3))
-  mesh(g,frame,displayMaps.get(image),x,y,.009)
+  panel(edge,L,low,high)
 }
-function bay(g,x,y,w,h,offset,image='decor_shop'){
+function bay(g,x,y,w,h){
   const b=place(g,group(),x,y,0)
-  box(b,cream,0,(h-.1)/2,-.047,w,h+.061,.102)
-  display(b,image,offset,0,h/2+.094,w-.056,h-.807)
-  windowDress(b,image,w,h,offset)
   plate(b,glazing,0,h/2+.091,.172,w-.075,h-.806)
   plate(b,leaded,0,h-.154,.014,w-.061,.277)
   for(const s of [-1,1]){
@@ -109,73 +115,24 @@ function bay(g,x,y,w,h,offset,image='decor_shop'){
     box(b,0xb4aaa0,w*((j+.5)/3-.5),.286,.015,w/3-.083,.241,.028)
     box(b,cream,w*((j+.5)/3-.5),.286,.036,w/3-.125,.204,.027)
   }
+  return b
 }
-const cameraTicket=artwork(126,71,(ctx,w,h)=>{
-  ctx.fillStyle='#f1eedf';ctx.fillRect(0,0,w,h)
-  ctx.fillStyle='#15355e';ctx.fillRect(0,0,w,27)
-  ctx.textAlign='center';ctx.font='bold 19px Georgia'
-  ctx.fillStyle='#fff';ctx.fillText('PANTILES',w/2,20)
-  ctx.fillStyle='#403930';ctx.font='bold 15px Arial';ctx.fillText('CAMERAS',w/2,46)
-  ctx.fillRect(37,56,52,2.7)
-})
-function windowDress(b,image,w,h,offset){
-  // The hotel has curtains pulled back from the display. The flutes narrow
-  // and fold more tightly at the brass tie before falling to the sill.
-  if(image==='warm_restaurant'){
-    const velvet=paint(0x802b2a,.76)
-    velvet.side=T.DoubleSide
-    for(const s of [-1,1]){
-      const p=[],ix=[],uv=[]
-      for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
-        const v=j/12,t=i/24,r=.203+.611*(v-.275)**2+.121*Math.exp(-12*v)
-        const z=.048+.022*sin(t*37.7+.45*sin(v*5.1))+.02*v
-        p.push(s*(w/2-.037-r*t),.513+v*(h-.841),z);uv.push(t,v)
-        const k=j*25+i
-        if(i&&j)ix.push(k-26,k-1,k,k-26,k,k-25)
-      }
-      mesh(b,buffers(p,ix,uv),velvet)
-      bar(b,0xb79757,[s*(w/2-.02),.925,.089],[s*(w/2-.269),1.097,.079],.021)
-      bar(b,ivory,[s*w*.162,.505,.088],[s*w*.162,h-.288,.088],.023)
+function curtains(b,w,h){
+  // The velvet folds narrow at each brass tie then flare at the sill.
+  const velvet=paint(0x802b2a,.76)
+  velvet.side=T.DoubleSide
+  for(const s of [-1,1]){
+    const p=[],ix=[],uv=[]
+    for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
+      const v=j/12,t=i/24,r=.203+.611*(v-.275)**2+.121*Math.exp(-12*v)
+      const z=.048+.022*sin(t*37.7+.45*sin(v*5.1))+.02*v
+      p.push(s*(w/2-.037-r*t),.513+v*(h-.841),z);uv.push(t,v)
+      const k=j*25+i
+      if(i&&j)ix.push(k-26,k-1,k,k-26,k,k-25)
     }
-    return
-  }
-  if(image==='comfy_cafe'){
-    for(let i=0;i<3;i++){
-      const x=w*(i-1)*.21
-      const pot=paint(i===1?0x98594b:0xd3baa0,.61)
-      cyl(b,pot,x,.566,.075,.051,.049,.071,10)
-      cyl(b,pot,x,.636,.075,.05,.028,.076,10)
-      cyl(b,pot,x,.69,.075,.026,.023,.033,10)
-    }
-    return
-  }
-  // Small bodies and lenses are visible in silhouette on two shelves of
-  // the camera shop. All shelves share the same materials for batching.
-  const gunmetal=paint(0x343333,.39,.32),silver=paint(0x8c8b88,.28,.56),glass=paint(0x152832,.134,.47)
-  const rand=random(Math.round(offset*127))
-  for(const y of [.746,1.297]){
-    box(b,cream,0,y,.071,w-.155,.035,.136)
-    for(let k=0;k<4;k++){
-      const x=w*(k-1.5)*.219
-      const body=place(b,group(),x,y+.018,.067,(rand()-.5)*.48)
-      const finish=rand()>.54?silver:gunmetal
-      if(rand()<.35){
-        const l=.133+.09*rand()
-        cyl(body,black,0,l/2,0,.055,.053,l,12)
-        cyl(body,silver,0,.023,0,.058,.058,.016,12)
-        cyl(body,0xa74a39,0,l-.037,0,.059,.059,.007,12)
-        cyl(body,black,0,l,0,.056,.061,.034,12)
-      }else{
-        box(body,gunmetal,0,.044,0,.155,.088,.066)
-        box(body,finish,0,.091,0,.157,.018,.057)
-        box(body,finish,0,.111,0,.076,.023,.037)
-        cyl(body,silver,-.053,.104,0,.014,.014,.014,8)
-        cyl(body,black,0,.044,.057,.037,.042,.063,12).rotation.x=PI/2
-        cyl(body,silver,0,.044,.084,.042,.042,.012,12).rotation.x=PI/2
-        cyl(body,glass,0,.044,.091,.033,.033,.01,12).rotation.x=PI/2
-      }
-      plate(b,cameraTicket,x+.124,y+.044,.111,.091,.054).rotation.x=-.177
-    }
+    mesh(b,buffers(p,ix,uv),velvet)
+    bar(b,0xb79757,[s*(w/2-.02),.925,.089],[s*(w/2-.269),1.097,.079],.021)
+    bar(b,ivory,[s*w*.162,.505,.088],[s*w*.162,h-.288,.088],.023)
   }
 }
 
@@ -196,12 +153,16 @@ function flatHouse(g){
   masonry(right,brick,L/2,3,-.28,L,3.946,.09)
   masonry(right,brick,L-.068,3.065,-.14,.188,3.566,.313)
   nameplate(right,['FLAT HOUSE','PASSAGE'],L-2.456,3.149,.862,.353)
+  const windows=[]
   for(let i=0;i<6;i++){
     const u=(i+.5)*L/6,y=floor(0,-u)
     vent(right,L-u,y+.262)
     if(i%2===0)vent(right,L-u,H-.464)
-    bay(left,u,y,L/6-.18,H-y-.277,.124+i*.049)
+    const w=L/6-.18,h=H-y-.277
+    windows.push([u,w-.087,y+.494,y+h-.312])
+    cameraDisplay(bay(left,u,y,w,h),i,w,h,glowing)
   }
+  wall(left,L,.871,H,windows,.463)
   for(let i=0;i<=6;i++){
     const u=i*L/6
     masonry(left,brick,u,3.062,-.013,.216,3.904,.238)
@@ -235,15 +196,16 @@ function woods(g){
   const w=1.514,L=10.612,H=4.376
   const {q,left,right,floor,end}=passage(g,'Woods Passage',84.551,-3.154,-.291,w,L,H,5)
   for(const side of [left,right]){
-    masonry(side,render,L/2,2.22,-.083,L,4.578,.172)
     const rise=side===left?1.156:-1.156
     const plinth=box(side,black,L/2,.911,.009,L+.107,.213,.033)
     plinth.rotation.z=Math.atan2(rise,L)
     box(side,cream,L/2,H-.184,.027,L,.049,.098)
   }
+  const west=[],east=[]
   for(const u of [1.258,3.528,5.799,8.121]){
     const y=floor(0,-u)
-    bay(left,u,y,1.923,H-.284-y,.072+u*.024,'comfy_cafe')
+    west.push([u,1.836,y+.494,H-.596])
+    bay(left,u,y,1.923,H-.284-y)
   }
   nameplate(right,['WOODS','PASSAGE'],L-1.856,2.242,.712,.293)
   nameplate(left,['WOODS','PASSAGE'],L-1.126,2.978,.712,.293)
@@ -251,13 +213,18 @@ function woods(g){
   for(let i=0;i<3;i++){
     const a=1.616+i*1.71
     const y=floor(0,a-L)
-    box(right,lead,a,y+1.416,.035,1.366,1.607,.064)
+    east.push([a,1.254,y+.692,y+2.177])
     const p=place(right,group(),a,y+.692,.065)
-    display(p,'art_studio',.531+i*.141,0,.715,1.261,1.506)
+    plate(p,glazing,0,.742,.031,1.238,1.481)
+    for(const x of [-.641,.641])box(p,lead,x,.715,-.03,.078,1.607,.064)
+    for(const y of [-.052,1.485])box(p,lead,0,y,-.03,1.361,.11,.064)
     box(p,ivory,0,1.485,.013,1.366,.048,.064)
     box(p,ivory,0,-.052,.013,1.379,.091,.121)
     for(const z of [-.617,0,.617])box(p,ivory,z,.738,.032,.048,1.53,.061)
   }
+  wall(left,L,-.069,H+.133,west)
+  wall(right,L,-.069,H+.133,east)
+  woodsRooms(left,right)
   end(chainedPlanters,9.213,.098)
   masonry(q,stone,0,1.365,-10.746,w+.109,.30,1.012)
   for(const x of [-.697,1.038])place(q,bollard(),x,1.532-x*.04,-12.283)
@@ -290,17 +257,20 @@ function swan(g){
     cyl(q,glowing,i*.537,H-.108,2.935,.052,.052,.031)
   }
   for(const a of [left,right]){
-    masonry(a,render,L/2,4.087,-.047,L,4.176,.098)
     box(a,lead,L/2,2.689,.036,L,.406,.084)
     box(a,cream,L/2,2.929,.046,L,.084,.103)
     box(a,cream,L/2,H-.215,.052,L,.103,.141)
   }
-  bay(left,1.45,2.49,2.596,3.055,.82,'warm_restaurant')
+  curtains(bay(left,1.45,2.49,2.596,3.055),2.596,3.055)
+  wall(left,L,1.999,H+.078,[[1.45,2.509,2.984,5.233]])
+  const east=[1.591,3.388]
+  wall(right,L,1.999,H+.078,east.map(x=>[x,1.108,3.413,5.352]))
+  swanDetails(left,right)
   nameplate(left,['SWAN','PASSAGE'],3.896,4.189,.805,.374)
   nameplate(right,['SWAN','PASSAGE'],L-.939,4.189,.805,.374)
-  for(const a of [1.591,3.388]){
+  for(const a of east){
     const p=place(right,group(),a,3.402,0)
-    display(p,'comfy_cafe',.54+a*.044,0,.992,1.079,1.923)
+    plate(p,glazing,0,.98,.024,1.103,1.946)
     for(const x of [-.559,0,.559])box(p,ivory,x,.992,.048,.069,1.952,.082)
     for(const y of [.011,.914,1.95])box(p,ivory,0,y,.049,1.221,.067,.089)
     box(p,black,0,-.071,.066,1.273,.082,.169)

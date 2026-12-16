@@ -23,7 +23,11 @@ try{
     const {hattonsPoint}=await import('/src/hattonsFloor.js')
     const {raggedPoint}=await import('/src/raggedFloor.js')
     const {winePoint}=await import('/src/wineFloor.js')
+    const {loungePoint}=await import('/src/loungeFloor.js')
     const groups=[
+      ['The Grey Lady',[[2.565,1.37],[2.565,-.631],[2.56,-3.69],[2.55,-7.52],[1.218,-7.52],
+        [.219,-6.31],[-.864,-8.594],[.236,-2.538]].map(p=>loungePoint(...p)),
+        p=>p.x< -84.35||p.x> -76.95||p.z> -4.25||p.z< -19.35],
       ['Framptons',[[108.82925,19.34779],[109.309,17.90979],[109.08774,16.20307],[103.19666,12.7064],[103.31451,11.37621],[104.09294,10.15281],[108.74367,15.7268],[110.78462,13.61495]],
         p=>p.z>19.68||p.z<4.99||p.x<99.44||p.x>114.38],
       ['Charlotte’s',[[58.023,-5.42],[58.644,-10.321],[60.051,-12.038],[58.498,-12.686],[59.306,-12.888],[59.695,-17.425],[59.761,-16.399],[61.967,-17.393]],

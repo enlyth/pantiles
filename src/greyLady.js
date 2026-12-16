@@ -132,17 +132,24 @@ function sideElevation(g){
   box(vent,black,0,0,0,.488,.194,.05)
   for(let j=0;j<5;j++)box(vent,lead,0,-.073+j*.035,.029,.462,.016,.02)
 }
-// The café windbreaks follow the photographed charcoal fabric and a pair of
-// low gold rules. A double-sided sheet hangs a little lower between clips.
+// The café windbreaks follow the photographed charcoal fabric and the
+// gold notices. A double-sided sheet hangs a little lower between clips.
 function canvasPanels(g){
   const fabric=artwork(768,308,(ctx,w,h)=>{
     ctx.fillStyle='#252526';ctx.fillRect(0,0,w,h)
     ctx.textAlign='center';ctx.fillStyle='#f3e9ce';ctx.font='italic 55px Georgia'
-    ctx.fillText('La Casa Vecchia & The Grey Lady',w/2,127,685)
+    ctx.fillText('La Casa Vecchia & The Grey Lady',w/2,58,690)
+    ctx.font='39px Georgia'
+    ctx.fillText('01892 544700',w/2,111)
+    ctx.font='29px Georgia'
     ctx.fillStyle='#d5af6b'
-    for(const y of [151,157])ctx.fillRect(89,y,590,2)
-    ctx.font='23px Georgia';ctx.letterSpacing='3px'
-    ctx.fillText('R E S T A U R A N T    ·    M U S I C',w/2,212)
+    ctx.fillText('The FOOD',143,179)
+    ctx.fillText('The MUSIC',521,179)
+    ctx.fillStyle='#f3e9ce'
+    ctx.fillText('Mediterranean cooking',331,179,213)
+    ctx.fillText('ON The Pantiles',672,179,142)
+    ctx.font='35px Georgia'
+    ctx.fillText('www.thegreylady.co.uk',w/2,269)
     const r=random(611)
     for(let i=0;i<29000;i++){
       ctx.fillStyle=r()<.5?'#00000020':'#f9f1d40d'
@@ -152,38 +159,44 @@ function canvasPanels(g){
   })
   fabric.side=T.DoubleSide
   const orb=new T.SphereGeometry(.059,12,8)
-  const x=-85.224,origin=-.484,spacing=1.844
-  const y=ground(x,origin)
-  for(let i=0;i<=3;i++){
-    const z=origin-i*spacing
-    const post=place(g,group(),x,y,z)
-    disc(x,z,.155)
-    cyl(post,iron,0,.01,0,.168,.167,.036,22)
-    cyl(post,zinc,0,.042,0,.167,.031,.046,22)
-    cyl(post,zinc,0,.55,0,.026,.026,1.009,12)
-    for(const h of [.103,.927,.997])cyl(post,bronze,0,h,0,.039,.039,.038,12)
-    mesh(post,orb,zinc,0,1.059,0)
-    if(i===3)break
-    const q=place(g,group(),x,y,z,PI/2)
-    const geom=new T.PlaneGeometry(1,1,36,12),pos=geom.attributes.position,uv=geom.attributes.uv
-    for(let j=0;j<pos.count;j++){
-      const u=uv.getX(j),v=uv.getY(j),edge=sin(PI*u)
-      const height=.186+.774*v-.064*edge+.013*edge*cos(v*2.5+u*14+i)
-      const ripple=edge*(.037*sin(19*u+v*3+i)+.017*cos(32*u-v*4)+.069)
-      pos.setXYZ(j,.079+u*(spacing-.158),height,ripple)
-    }
-    geom.computeVertexNormals()
-    mesh(q,geom,fabric)
-    for(const d of [.217,.926]){
-      for(const s of [0,1]){
-        const t=s?spacing-.104:.104
-        bar(q,bronze,[s*spacing,d,0],[t,d,0],.0087)
-        cyl(q,zinc,t,d,.012,.018,.018,.017,9).rotation.x=PI/2
-        cyl(q,black,t,d,.024,.008,.008,.009,9).rotation.x=PI/2
+  function run(start,origin,dx,dz,count){
+    const angle=Math.atan2(-dz,dx),spacing=Math.hypot(dx,dz)
+    for(let i=0;i<=count;i++){
+      const x=start+dx*i,z=origin+dz*i,y=ground(x,z)
+      const post=place(g,group(),x,y,z)
+      disc(x,z,.155)
+      cyl(post,iron,0,.01,0,.168,.167,.036,22)
+      cyl(post,zinc,0,.042,0,.167,.031,.046,22)
+      cyl(post,zinc,0,.55,0,.026,.026,1.009,12)
+      for(const h of [.103,.927,.997])cyl(post,bronze,0,h,0,.039,.039,.038,12)
+      mesh(post,orb,zinc,0,1.059,0)
+      if(i===count)break
+      const q=place(g,group(),x,y,z,angle)
+      q.rotation.z=Math.atan2(ground(x+dx,z+dz)-y,spacing)
+      const geom=new T.PlaneGeometry(1,1,36,12),pos=geom.attributes.position,uv=geom.attributes.uv
+      for(let j=0;j<pos.count;j++){
+        const u=uv.getX(j),v=uv.getY(j),edge=sin(PI*u)
+        const height=.186+.774*v-.064*edge+.013*edge*cos(v*2.5+u*14+i)
+        const ripple=edge*(.037*sin(19*u+v*3+i)+.017*cos(32*u-v*4)+.069)
+        pos.setXYZ(j,.079+u*(spacing-.158),height,ripple)
+      }
+      geom.computeVertexNormals()
+      mesh(q,geom,fabric)
+      for(const d of [.217,.926]){
+        for(const s of [0,1]){
+          const t=s?spacing-.104:.104
+          bar(q,bronze,[s*spacing,d,0],[t,d,0],.0087)
+          cyl(q,zinc,t,d,.012,.018,.018,.017,9).rotation.x=PI/2
+          cyl(q,black,t,d,.024,.008,.008,.009,9).rotation.x=PI/2
+        }
       }
     }
+    hit(start+dx*count/2,origin+dz*count/2,spacing*count,.227,angle)
   }
-  hit(x,origin-spacing*1.5,.227,spacing*3.013)
+  run(-85.224,-.484,0,-1.844,3)
+  // Three more panels across the tables, with a clear walk round either
+  // end from Linden Park Road to the stair and restaurant entrances.
+  run(-82.214,.387,1.843,-.041,3)
   // The last tub and the menu on the short return close the gap beside
   // the end column. A second pair of tables is set on the far side.
   for(const [X,Z,n] of [[-84.789,-5.957,42],[-84.303,-5.802,173]]){

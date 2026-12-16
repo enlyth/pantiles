@@ -460,7 +460,9 @@ function regency(g,plants){
     pipe(f,u-unit*.5+.152,base-.221,10.59,.071)
   }
   wall(f,windows)
-  slabRoof(g,roofTile,[[29.935,59.586],[30.24,53.86],[52.37,48.3],[54.26,55.57],[31.714,61.03]],10.349)
+  // Set the roof just inside the parapet. The chamfer at the west corner
+  // has no projecting eave to hide the edge of the slab.
+  slabRoof(g,roofTile,[[30.024,59.554],[30.321,53.928],[52.308,48.39],[54.163,55.506],[31.732,60.949]],10.349)
   pitched(f,0,-.189,f.len,-.189,10.342,7.183,2.159)
   for(let j=0;j<=4;j++){
     const u=.487+j*(f.len-.971)/4

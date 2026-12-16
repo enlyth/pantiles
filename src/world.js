@@ -1,3 +1,4 @@
+import {lounge} from './lounge.js'
 import {charlotte} from './charlotte.js'
 import {ragged} from './ragged.js'
 import {wineRooms} from './wine.js'
@@ -59,7 +60,7 @@ export function world(){
   g.add(terrain(),context())
   polygonBounds()
   const arcadeRooms=new Map([
-    ['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
+    ['The Grey Lady',lounge],['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
     ['The Ragged Trousers',ragged],['The Wine Rooms',wineRooms]
   ])
   let seed=57

@@ -128,7 +128,7 @@ function auctionHouse(g,footprints,kit){
     const len=hypot(b[0]-a[0],b[1]-a[1])
     const rot=PI-Math.atan2(b[1]-a[1],b[0]-a[0])
     const side=place(hall,group(),(a[0]+b[0])/2,0,(a[1]+b[1])/2,rot)
-    slab(side,brick,0,1,-.185,len+.09,6.48,.37)
+    if(i!==1&&i!==2)slab(side,brick,0,1,-.185,len+.09,6.48,.37)
     barrier(...a,...b,.41)
     box(side,lead,0,4.18,.012,len+.17,.19,.32)
     box(side,0x4c4034,0,4.05,.05,len+.1,.108,.16)
@@ -139,7 +139,7 @@ function auctionHouse(g,footprints,kit){
     }
     for(let j=-6;j<=6;j++)box(side,0x815c48,j*len/16,3.88,.052,.17,.2,.124)
     cyl(side,ink,-len*.46,1.72,.19,.056,.056,4.79,8)
-    auctionFront(side,i,kit)
+    auctionFront(side,i,kit,ring,cx,cz)
     // Octagonal tiled roof, a raised white clerestory and its glazed pyramid.
     const v=roof.length/3
     roof.push(...point(a,1.035,4.26),...point(b,1.035,4.26),...point(b,.448,6.43),...point(a,.448,6.43))
@@ -575,7 +575,7 @@ function potteries(g,{stone,brick,sign,hedge}){
   slab(p,stone,0,3.056,.122,length,.359,.246)
   for(let k=0;k<4;k++){
     const h=3.24+3.59*k
-    box(p,wall,0,h,.208,length,.114,.38)
+    box(p,wall,0,h,.208,length-.048,.114,.38)
     if(k!==0){
       const a=-3*unit,level=h+.12
       slab(p,stone,a,level,.672,unit+.28,.148,1.37)

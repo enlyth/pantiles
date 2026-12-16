@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import {raggedPoint,raggedYaw} from '../src/raggedFloor.js'
 import {winePoint,wineYaw} from '../src/wineFloor.js'
 import {cameraPoint,shopYaw} from '../src/camerasFloor.js'
+import {loungePoint,loungeYaw} from '../src/loungeFloor.js'
 import {shopPoint} from '../src/mottramFloor.js'
 import {mkdirSync} from 'node:fs'
 mkdirSync('screenshots',{recursive:true})
@@ -24,7 +25,16 @@ function cookshop(u,v,a,b,pitch){
 const photoShop=(u,v,a,pitch)=>[...cameraPoint(u,v),a+shopYaw,pitch]
 const r=(u,v,a=1.571,t=-.083)=>[...raggedPoint(u,v),a+raggedYaw,t]
 const w=(u,v,a=1.571,t=-.083)=>[...winePoint(u,v),a+wineYaw,t]
+const l=(u,v,a,t)=>[...loungePoint(u,v),a+loungeYaw,t]
 const views={
+  glwide:l(-1.3,12.9,1.529,.265),glangle:l(7.87,8,2.251,.185),glstreet:l(.18,5.29,1.538,.171),
+  gldoor:l(2.565,2.501,1.567,.197),glsign:l(1.842,2.342,1.813,.414),glup:l(2.566,.04,1.571,.452),
+  glbottom:l(2.482,-1.797,1.571,.521),glmid:l(2.566,-3.863,1.571,.306),glposter:l(2.334,-3.488,.061,-.111),
+  gllanding:l(2.786,-7.525,3.105,-.104),glentry:l(1.299,-7.499,2.187,-.103),glmap:l(.219,-6.31,1.738,-.086),
+  glbar:l(.833,-7.196,3.499,-.14),glspirits:l(-.933,-6.877,3.176,-.114),gltaps:l(-.679,-5.248,2.791,-.276),
+  glroom:l(.147,-2.518,1.872,-.094),glstage:l(-.864,-8.594,1.556,-.182),glkit:l(-1.43,-9.7,1.889,-.481),
+  glband:l(.941,-8.973,2.149,-.234),glpiano:l(.937,-9.698,1.916,-.519),glback:l(-.71,-9.77,-1.417,-.108),
+  gldown:l(2.5,-7.719,-1.566,-.607),glstairs:l(2.572,-4.01,-1.576,-.604),glout:l(2.565,-1.133,-1.557,-.07),
   fmsill:[109.309, 17.90979, 1.87772, -0.071],
   fmmain:[109.08774, 16.20307, 2.03793, -0.093],
   fmpub:[103.19666, 12.7064, 0.25883, -0.051],

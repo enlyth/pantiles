@@ -220,8 +220,15 @@ function frontCases(g,m){
   for(let i=0;i<3;i++)carton(g,3.041,.539+.231*i,-.857,8+i%2,.919)
   for(const s of [-1,1]){
     const wing=place(g,group(),s*3.493,0,-.766,-s*PI/2)
-    for(let k=0;k<2;k++)for(let j=0;j<3;j++)photograph(wing,(k-.5)*.528,.94+j*.54,
-      0,.486,.357,(k*3+j+(s<0?0:2))%8)
+    for(let k=0;k<2;k++)for(let j=0;j<3;j++){
+      const x=(k-.5)*.528,y=.94+j*.54
+      photograph(wing,x,y,0,.486,.357,(k*3+j+(s<0?0:2))%8)
+      if(s>0){
+        // The window hanger reads from the passage too.
+        photograph(wing,x,y,-.018,.446,.318,(k*3+j+1)%8,false).rotation.y=PI
+        for(const a of [-1,1])bar(wing,metal,[x+a*.17,y+.164,0],[x+a*.17,j===2?2.854:y+.373,0],.005)
+      }
+    }
   }
 }
 export function installStock(g,solid,m){
@@ -235,9 +242,16 @@ function stockWall(g,solid,m,s){
   const length=7.128,w=length/3
   const q=place(g,group(),3.503*s,0,-5.856,-s*PI/2)
   solid(3.331*s,-5.856,.468,length)
-  box(q,0xaaa395,0,1.363,-.007,length,2.429,.087)
-  // Continuous grooves behind interchangeable shelf brackets and hooks.
-  for(let k=0;k<19;k++)box(q,cream,0,.594+.107*k,.041,length-.013,.098,.024)
+  // The display by the passage windows has open-backed rails so the
+  // customer side and the passage share the same stock and lighting.
+  if(s<0){
+    box(q,0xaaa395,0,1.363,-.007,length,2.429,.087)
+    for(let k=0;k<19;k++)box(q,cream,0,.594+.107*k,.041,length-.013,.098,.024)
+  }else{
+    box(q,0xaaa395,0,.307,-.007,length,.463,.087)
+    for(const h of [.543,1.112,2.216])box(q,metal,0,h,.031,length,.026,.041)
+    for(const y of [1.226,1.975])box(q,metal,-w,y,.04,w-.079,.034,.032)
+  }
   for(let k=0;k<=3;k++){
     const x=(k-1.5)*w
     box(q,metal,x,1.41,.06,.035,2.256,.048)
@@ -269,16 +283,15 @@ function stockWall(g,solid,m,s){
         shelf(v)
         for(let k=0;k<6;k++)carton(bay,(k-2.5)*.335,v,.164,j===0?k%4:(k+1)%4+4)
       }
-      for(let j=0;j<4;j++)for(let k=0;k<9;k++){
-        if(j===2&&k===5||j===1&&k===3)continue
+      for(const j of [0,3])for(let k=0;k<9;k++){
         memory(bay,(k-4)*.225,1.336+j*.249,.15,Math.floor(k/2)+j)
       }
       continue
     }
     if(id===4){
-      for(let j=0;j<4;j++){
+      for(const j of [0,1,3]){
         const y=.565+.421*j;shelf(y)
-        for(let k=0;k<5;k++)if(!(k===3&&j===2))bag(bay,(k-2)*.437,y,.168,Math.floor((j*3+k)/2))
+        for(let k=0;k<5;k++)bag(bay,(k-2)*.437,y,.168,Math.floor((j*3+k)/2))
       }
       continue
     }
@@ -301,6 +314,7 @@ function stockWall(g,solid,m,s){
       continue
     }
     for(let j=0;j<4;j++){
+      if(s>0&&j===2)continue
       const y=.557+j*.417;shelf(y)
       for(let k=0;k<7;k++){
         const code=(Math.floor(k/3)+j+(id===1?1:0))%4,x=(k-3)*.313
@@ -317,6 +331,8 @@ function stockWall(g,solid,m,s){
           if(k%3===0)lens(bay,x+.092,y,.244,code,true)
         }else{
           carton(bay,x,y,.156+stagger,8+code%2,1.056)
+          const back=place(bay,group(),x,y+.157,.069+stagger,PI)
+          label(back,code%2?'ZEISS':'HAWKE',0,0,0,.157,.059,null,code%2?'#eee':'#23332b')
           if((k+j)%2===0)binocular(bay,x,y+.267,.146,8+code%2,.185)
         }
       }

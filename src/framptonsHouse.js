@@ -172,6 +172,11 @@ function opening(g){
   box(rear,0x068756,0,0,.082,.356,.159,.015)
   for(const x of [-.081,.081])bar(rear,lamp,[x,.048,.093],[x+Math.sign(x)*-.049,-.045,.093],.007,5)
   light(g,0,2.676,-.449,.102)
+  // A recessed light inside the corner canopy picks out the two nosings
+  // and the brass door furniture from the direction of Nevill Street.
+  cyl(g,brass,0,2.613,.036,.098,.102,.036,18)
+  cyl(g,lamp,0,2.592,.036,.076,.076,.012,18)
+  light(g,0,2.483,.236,1.68)
 }
 export function frontage(g){
   const end=half-clip

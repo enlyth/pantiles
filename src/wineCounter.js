@@ -17,7 +17,9 @@ function bottle(g,x,y,z,k){
   turned(q,bottles[k],0,0,0,[[.001,.002],[.038,.003],[.041,.014],
     [.041,.19],[.036,.214],[.015,.246],[.014,.301]],9)
   pin(q,capsules[k],0,.289,0,.016,.051)
-  pin(q,pewter,0,.311,0,.017,.007)
+  // A thin metal retaining band wraps the coloured capsule. Leave the
+  // foil end uncovered, including on bottles stored horizontally.
+  ring(q,pewter,0,.309,0,.016,.0028,12)
   pin(q,[0xe5d8b7,0x482a28,0xdcb988,0x263933,0xf5e4cd][k],0,.112,0,.042,.097)
   return q
 }

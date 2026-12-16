@@ -10,6 +10,7 @@ import {hattonsInterior,hattonsPoint,hattonsWidth} from './hattonsFloor.js'
 import {cameraInterior,cameraPoint,shopWidth} from './camerasFloor.js'
 import {mottramInterior,shopPoint,shopLeft,shopRight} from './mottramFloor.js'
 import {dukeInterior,dukePoint,dukeHalf} from './dukeFloor.js'
+import {loungeInterior,loungePoint} from './loungeFloor.js'
 import {tapInterior} from './tapFloor.js'
 
 function room(inside,corners,lo,hi,sides){
@@ -29,6 +30,7 @@ function bay(inside,point,left,right,depth,lo,hi,sides=[[0,1]]){
   return room(inside,[point(left,0),point(right,0),point(right,-depth),point(left,-depth)],lo,hi,sides)
 }
 export const interiors=[
+  bay(loungeInterior,loungePoint,-3.5,3.5,13,1.9,8.94),
   bay(wineInterior,winePoint,-wineWidth/2,wineWidth/2,wineDepth,1.94,5.5),
   bay(hattonsInterior,hattonsPoint,-hattonsWidth/2,hattonsWidth/2,12,1.92,5.48),
   bay(charlotteInterior,charlottePoint,-charlotteWidth/2,charlotteWidth/2,12.86,1.35,5.55),

@@ -1,3 +1,4 @@
+import {loungeFloor} from './loungeFloor.js'
 import {framptonsFloor,framptonsBed} from './framptonsFloor.js'
 import {charlotteFloor} from './charlotteFloor.js'
 import {raggedFloor} from './raggedFloor.js'
@@ -28,6 +29,10 @@ const lineScale=Math.hypot(turn,1)
 const bathGrade=(x,z)=>upper(x)+.7*ramp(-z,7,20.3)
 const woodsGrade=(x,z)=>lower(x,z)+1.18*ramp(-z,3.1,13.58)
 export function ground(x,z){
+  if(x> -84.55&&x< -76.91&&z< -6){
+    const floor=loungeFloor(x,z)
+    if(floor!==undefined)return floor
+  }
   if(x>99&&x<114.84&&z>4.97&&z<19.43){
     const floor=framptonsFloor(x,z)
     if(floor!==null)return floor
@@ -96,7 +101,7 @@ export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:co
 export const disc=(x,z,r)=>planes.push({x,z,r})
 // Keep a fallback outside the scene. The visible objects should stop
 // every approach before the camera can make contact with these lines.
-const outside=[[-86,-15],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[116.49,11.29],[103.87,2.58],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[54,-22.77],[52.27,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-15.6],[-86,-15]]
+const outside=[[-86,-20.6],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[116.49,11.29],[103.87,2.58],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[54,-22.77],[52.27,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-15.6],[-74,-15.6],[-75,-20.6],[-86,-20.6]]
 const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
 export const perimeters=[outside,island]
 export function polygonBounds(){

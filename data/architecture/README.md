@@ -10,7 +10,7 @@ For shop identities, the [retail directory](https://thepantiles.com/eat-drink-sh
 - The Upper Walk changes character along its length. White weatherboarding alternates with stucco, sash windows and a few red brick fronts. Open balconies, rooms projecting over the whole arcade and the glazed veranda behind the hanging clock require different sections.
 - On the Lower Walk, the Duke of York has small dormers on a pitched roof, a dark fascia and flower baskets. Neighbouring first-storey windows include projecting bays and wrought-iron balconies. The Corn Exchange and Royal Victoria House have lettering on their parapets and dark contrasting trim.
 
-These models use approximate dimensions, repeated joinery details, and a mixture of shop identities from different years. The walkable rooms at [Trevor Mottram](mottram.md), [Pantiles Cameras](cameras.md), [Hattons](hattons.md) and the [Sussex Arms](../sussex/interior.md) use photographs and estimated dimensions. Each has a continuous route through the doorway. [Closed shop rooms](shopRooms.md) have their own furnishings, ceilings and stock behind glass. [The Duke and Fish Market](dukeRooms.md) use a separate set of meshes. Some ancillary windows on the side streets still use portions of panoramas taken at unrelated premises.
+These models use approximate dimensions, repeated joinery details, and a mixture of shop identities from different years. The walkable rooms at [Trevor Mottram](mottram.md), [Pantiles Cameras](cameras.md), [Hattons](hattons.md) and the [Sussex Arms](../sussex/interior.md) use photographs and estimated dimensions. Each has a continuous route through the doorway. [Closed shop rooms](shopRooms.md) have their own furnishings, ceilings and stock behind glass. [The Duke and Fish Market](dukeRooms.md) use a separate set of meshes. The [side passages](passages.md) and [Lower Walk](lowerDisplays.md) also have rooms fitted in three dimensions behind the glass.
 
 ## Street-level details
 
@@ -28,12 +28,7 @@ The renderer generates signs, enamel plate patterns, ironwork and window graphic
 
 The assets in `public/architecture` are WebP conversions from [Poly Haven](https://polyhaven.com/license) under CC0. Walls use diffuse and OpenGL normal maps. Five brick finishes also have packed height, occlusion and roughness data from the same scans. The fragment shader accounts for the recess into a mortar joint at close range, fades that effect to normal mapping over distance, and keeps the original texture gradients to avoid sparkling as the viewpoint moves. See [the conversion script](../../scripts/brickwork.mjs) and [the material](../../src/brickwork.js).
 
-- [Art Studio](https://polyhaven.com/a/art_studio) by Oliksiy Yakovlyev
-- [Comfy Café](https://polyhaven.com/a/comfy_cafe) by Sergej Majboroda
-- [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda
 - [Red Bricks 04](https://polyhaven.com/a/red_bricks_04) by Rob Tuytel
 - [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) by Rob Tuytel
-- [Warm Restaurant](https://polyhaven.com/a/warm_restaurant) by Greg Zaal, Jarod Guest
 - [White Stucco 02](https://polyhaven.com/a/white_stucco_02) by Dimitrios Savva
-- [Witsand Woolshop](https://polyhaven.com/a/witsand_woolshop) by Jenelle van Heerden
 - [Yellow Brick](https://polyhaven.com/a/yellow_brick) by Rob Tuytel

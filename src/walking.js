@@ -98,6 +98,20 @@ export function walker(camera,route,prefs,ui){
     }
     return a
   }
+  // A flight of stairs takes shorter strides than the adjacent street.
+  // Measure the slope along the actual collision response. Looking up an
+  // unchecked endpoint would slow people passing a raised shop window.
+  function stride(dx,dz){
+    const {x,z}=p
+    route.move(p,dx,dz)
+    const step=hypot(p.x-x,p.z-z)
+    if(step<.0001)return
+    const grade=Math.abs(ground(p.x,p.z)-ground(x,z))/step
+    if(grade<=.14)return
+    const pace=Math.max(.32,1/hypot(1,(grade-.14)*4.63))
+    p.x=x;p.z=z
+    route.move(p,dx*pace,dz*pace)
+  }
   function advance(dt,speed){
     const t=trail,{way,name,pose}=t
     // Aim around the next corner. A deliberate look temporarily overrides
@@ -107,7 +121,7 @@ export function walker(camera,route,prefs,ui){
     manualLook=Math.max(0,manualLook-dt)
     if(guided&&!manualLook){
       const q=lookAhead(way,Math.min(4,1.45+t.speed*.63))
-      const pitch=clamp(Math.atan2(ground(q.x,q.z)-ground(p.x,p.z),Math.max(1,dist(p,q))),-.17,.15)+.052
+      const pitch=clamp(Math.atan2(ground(q.x,q.z)-ground(p.x,p.z),Math.max(1,dist(p,q))),-.46,.295)+.052
       const desired=Math.atan2(p.x-q.x,p.z-q.z)
       const near=pose?clamp(1-t.remaining/1.87):0
       turn=steer(desired+(pose?angle(pose[0]-desired)*near:0),pose?lerp(pitch,pose[1],near):pitch,dt)
@@ -122,7 +136,7 @@ export function walker(camera,route,prefs,ui){
       const q=way[0],d=dist(p,q)
       if(d<.006){way.shift();continue}
       const step=Math.min(left,.058,d)
-      route.move(p,(q.x-p.x)*step/d,(q.z-p.z)*step/d)
+      stride((q.x-p.x)*step/d,(q.z-p.z)*step/d)
       left-=step
       const remain=dist(p,q)
       if(remain<.006)way.shift()
@@ -162,7 +176,7 @@ export function walker(camera,route,prefs,ui){
       velocity.y=lerp(velocity.y,(-forward*cos(yaw)-side*sin(yaw))*k,response)
       const length=velocity.length()
       if(length>.004){
-        route.move(p,velocity.x*dt,velocity.y*dt)
+        stride(velocity.x*dt,velocity.y*dt)
         active=true
       }
       if(landing){
@@ -179,7 +193,8 @@ export function walker(camera,route,prefs,ui){
       }
       footing-=dt
     }
-    return head.update(p.x-x,p.z-z,dt)||active||!!turn
+    const rise=active?ground(p.x,p.z)-ground(x,z):0
+    return head.update(p.x-x,p.z-z,dt,rise)||active||!!turn
   }
   return {step,head,view,travel,walkTo,look,keys,stick,stop,cancel,get walking(){return !!trail},get remaining(){return trail?.remaining||0}}
 }

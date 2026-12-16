@@ -613,6 +613,7 @@ export function building({
   const pick=a=>a[Math.floor(rng()*a.length)]
   const group=new T.Group()
   group.name=String(name || number || 'The Pantiles')
+  if(name==='The Grey Lady')return group
   function add(geometry,mat,x,y,z,sx=1,sy=1,sz=1,parent=group) {
     const m=new T.Mesh(geometry,paint(mat))
     m.position.set(x,y,z)
@@ -1482,13 +1483,19 @@ export function building({
   }
 
   function shopfront(){
-    const recess=Math.min(d-.35,5.15),panel=signY-.305
+    const recess=Math.min(d-.35,futon?4.615:name==='Natasha Hodges'?5.796:5.15),panel=signY-.305
     const dark=joinery(store)
     const whiteTrim=kitchen||pet||bakehouse
     const panes=bakehouse||jenner||(!front&&(clapboard||rng()>.6))
     const g=pivot(0,0,0)
-    block(0,first/2-.12,-(d+recess)/2,w-.003,first+.24,d-recess,wall)
-    for(const s of [-1,1])block(s*(half-.08),first/2-.1,-recess/2,.157,first+.2,recess+.01,wall)
+    // Overlap behind the return, with the rear masonry inset by a few
+    // millimetres. A shared outward face flickers on the exposed gable.
+    // Swan and Woods have a second elevation facing the passage.
+    // The two display rooms at the back of Woods take a shallow return.
+    const windowSide=number===56||name==='The Buzz'?1:futon||name==='Natasha Hodges'?-1:0
+    const returnDepth=name==='The Buzz'?3.896:futon?3.288:0
+    block(-windowSide*returnDepth/2,first/2-.12,-(d+recess)/2,w-.019-returnDepth,first+.24,d-recess,wall)
+    for(const s of [-1,1])if(s!==windowSide)block(s*(half-.08),first/2-.1,-recess/2,.157,first+.2,recess+.01,wall)
     // At turns in the arcade the party walls diverge behind the shop line.
     // Bridge the joint just inside the reveal so there is no sightline to sky.
     if(arcade)for(const s of [-1,1]){
@@ -1578,7 +1585,7 @@ export function building({
       last=x+doorW/2
     }
     openings.push([last,stop])
-    const dressed=shopRoom(g,{name,number,seed,width:w-.32,height:3.26,depth:recess-.025,openings})
+    const dressed=shopRoom(g,{name,number,seed,width:w-.32,height:3.26,depth:recess-.025,openings,windowSide})
     for(const [a,b] of openings){
       const span=b-a
       if(span<.22)continue
@@ -1647,7 +1654,7 @@ export function building({
       const N=Math.ceil(w/.23)
       for(let i=0;i<N;i++) {
         const x=(i+.5-N/2)*(w-.2)/N,col=i%2===0?awningColor:cream
-        box(x,2.64,1.047,(w-.2)/N+.001,.034,1.806,col).rotation.x=.369
+        box(x,2.64,1.047,(w-.2)/N,.034,1.806,col).rotation.x=.369
         box(x,2.225,1.89,(w-.2)/N,.212,.03,col)
       }
       for(const s of [-1,1])box(s*(half-.15),2.267,1,.03,.034,1.78,iron).rotation.x=-.079

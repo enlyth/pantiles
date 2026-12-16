@@ -11,19 +11,24 @@ export function gait(camera,prefs,clearance){
     phase=weight=run=lean=contact=0
     for(const key in motion)motion[key]=0
   }
-  function update(dx,dz,dt){
+  function update(dx,dz,dt,rise=0){
     const travel=hypot(dx,dz)
     // Cadence grows more slowly than speed as the stride lengthens.
     const speed=Math.min(travel/Math.max(dt,.0001),7)
     const sprint=clamp((speed-2.17)/2.25)
-    const stride=clamp(.52+speed*.177+.21*sprint,.52,2.05)
+    const level=clamp(.52+speed*.177+.21*sprint,.52,2.05)
+    // At walking pace strike once per riser, skipping treads on a run.
+    // Ease back into a full stride over the level part of each landing.
+    const slope=Math.abs(rise)/Math.max(travel,.0001)
+    const stair=clamp((slope-.2)/.43)
+    const stride=lerp(level,clamp(.18/Math.max(slope,.12),speed*.29,level),stair)
     // Footfalls use the distance actually walked after collision, even with
     // camera motion disabled. The sign identifies alternating heel strikes.
     const next=phase+PI*travel/stride
     contact=next>=PI*2?speed:phase<PI&&next>=PI?-speed:0
     phase=next%(PI*2)
     const old=weight
-    weight=lerp(weight,clamp(speed/1.48),1-Math.exp(-dt*(speed>.12?9:17)))
+    weight=lerp(weight,clamp(speed/1.48+.28*stair),1-Math.exp(-dt*(speed>.12?9:17)))
     if(weight<.002){reset();return old>0}
     if(prefs.reduce||!prefs.bob){
       const moving=!!(motion.lateral||motion.vertical||motion.forward)

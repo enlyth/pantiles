@@ -89,6 +89,10 @@ export const probes=[
   [103.18,1.157,10.064,2.42,1.584,2.96],
   [110.843,1.157,13.662,1.63,1.584,2.12],
   [107.525,1.157,11.355,3.25,1.584,2.76],
+  // Upstairs stage, audience and the enclosed stair at The Grey Lady.
+  [-81.559,7.741,-14.752,2.37,1.395,3.351],
+  [-80.424,7.741,-12.493,2.02,1.395,4.1],
+  [-78.035,5.698,-9.937,.85,1.695,3.2],
 ]
 export const columns=4
 // One row per capture. Keep the list out of the fragment uniform budget
@@ -177,6 +181,10 @@ int district(vec3 p){
   }
   if(x<-33.46&&x>-42.&&z>60.85&&z<71.48)return 33;
   if(x<-41.01&&x>-73.6&&z>60.1)return 34;
+  if(x<-77.&&x>-84.3&&z<-6.2&&z>-19.3&&p.y<8.83){
+    if(x>-79.&&z>-13.32)return 79;
+    if(p.y>6.07)return z<-13.7?77:78;
+  }
   if(x<-74.&&z<=7.)return 35;
   if(x>18.46&&z>53.)return 43;
   if(x>46.&&x<64.&&z>25.8&&z<51.)return 40;

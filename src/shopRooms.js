@@ -11,16 +11,14 @@ const green=0x304d3d,ruby=0x892e22,navy=0x273347,russet=0xb75835
 const {max,min,floor,ceil}=Math
 const row=(a,b,n,fn)=>{for(let i=0;i<n;i++)fn(lerp(a,b,(i+.5)/n),(b-a)/n,i)}
 const signs={
-  bar:()=>board('ON TAP',['Best Bitter','Pale Ale','Porter','Kent Cider','Golden Ale','Lager']),
   cafe:()=>board('COFFEE',['Flat white','Cappuccino','Macchiato','Americano','Mocha','Loose tea']),
   cake:()=>board('BAKED HERE',['Lemon drizzle','Cream scone','Chocolate','Almond tart','Victoria sponge','Carrot cake']),
   lunch:()=>board('LUNCH',['Salad','Baguette','Soup','Tart','House wine']),
   wine:()=>board('WINE',['Pinot Noir','Malbec','Merlot','Shiraz','Pinot Grigio','Chardonnay'])
 }
 function theme(name,number){
-  if(/ragged|charlotte|framptons|wine rooms/i.test(name))return 'bar'
-  if(/hattons|cakeshed|söderberg|café|eggs/i.test(name))return 'cafe'
-  if(/essence|kirthon|lady|vecchia|kumquat|buzz/i.test(name))return 'dining'
+  if(/cakeshed|söderberg|café|eggs/i.test(name))return 'cafe'
+  if(/essence|kirthon|vecchia|kumquat|buzz/i.test(name))return 'dining'
   if(/hotel/i.test(name))return number===58?'hotel':'dining'
   if(/taw|hodges/i.test(name))return 'hair'
   if(/bride/i.test(name))return 'bridal'
@@ -40,24 +38,20 @@ function theme(name,number){
 function palette({name,style,seed}){
   // Walls, panelling, accent, timber flooring.
   const colors={
-    'The Grey Lady':[0x92705a,0x352934,0x864745,0x624634],
     'La Casa Vecchia':[0x95372e,walnut,0x302827,0xb77752],
-    'The Wine Rooms':[0xc59476,0x282626,0x603638,0x634339],
-    'The Ragged Trousers':[0xeac492,0x342525,oak,0x75503c],
     'The Pantiles Café':[0xe1d7c6,0x254342,0x6d8c84,0x997353],
-    'Hattons':[0xf4eddf,0x3e5262,0x92603b,0xab8663],
     'Essence':[0x38655c,0x213e3f,0xbd9167,0xf2e7ce],
     'Kirthon':[0xf1d6af,0x4b2a22,0x91433e,0x927158],
     'Kumquat':[0xd5b898,0x233b35,0x96523c,0x866047],
-    'The Buzz':[0xe0e1d7,0x426976,0x8c7663,0xba9877],
+    'The Buzz':[0xe0c483,0x304337,0x59453c,0xae8e72],
     'The CakeShed':[0xf5f2e8,0x4f6156,0x8fa8a0,0xb2997c],
     'Söderberg':[0xf3ede3,0x856247,0xbb7751,0xc5a27b],
     'Eggs Eleven':[0xf5eedf,0x3c474c,0xd3b073,0xbf9772],
-    'Charlotte’s':[0x6e6360,0x203732,0x924537,0x574033],
     'Catherine Hills':[0x484643,0x302f2e,0x899894,0x73533e],
     'Pantiles Bride':[0xffede2,0xc7b094,0xd9ac9c,0xcdb79f],
     'Sweet Fifteen':[0xffefea,0x75aba8,0xf5a5ae,0xdecbab],
     'YiJu':[0xe1c299,0x32201c,ruby,0x98603b],
+    'Natasha Hodges':[0xf4ecda,0x26394a,0x38383f,0xd4a670],
     'The Tunbridge Wells Hotel':[0xd2c7ab,0x394142,0x854d35,0x73523b]
   }[name]
   if(colors)return colors
@@ -71,28 +65,27 @@ function roomShell(r){
   const square=r.name==='Essence'||style==='pharmacy'||style==='cafe'&&seed%3===0
   row(L,R,max(1,Math.round(w/(square?5.2:6.18))),(x,t)=>
     plane(x,0,B/2,t,d+.015,flooring,square?'checks':'boards',PI/2,.323))
-  plane(0,h,B/2,w,d+.02,style==='bar'?0x715443:0xeee3d6,'plaster',-PI/2,.626)
+  plane(0,h,B/2,w,d+.02,0xeee3d6,'plaster',-PI/2,.626)
   const high=style==='art'||style==='bridal'
   function wallRun(span){
-    const brick=r.name==='The Ragged Trousers'
-    row(-span/2,span/2,ceil(span/(brick?2.16:3.89)),(x,t)=>
-      row(0,h,brick?2:1,(y,H)=>plane(x,y,0,t,H,brick?0xf8dfc7:wall,brick?'masonry':'plaster',0,.386)))
+    row(-span/2,span/2,ceil(span/3.89),(x,t)=>
+      plane(x,h/2,0,t,h,wall,'plaster',0,.386))
     if(!high){
       plane(0,.457,.009,span,.926,panel,'plain',0,.522)
       row(-span/2,span/2,ceil(span/.79),(x,t)=>box(x-t/2,.474,.03,.042,.854,.024,panel))
       box(0,.927,.038,span,.069,.065,panel)
-      box(0,.976,.042,span,.02,.063,style==='bar'?brass:panel)
+      box(0,.976,.042,span,.02,.063,panel)
     }
     box(0,.077,.039,span,.137,.063,high?0xd7cabb:panel)
     box(0,h-.071,.047,span,.14,.088,high?ivory:panel)
     box(0,h-.149,.066,span,.03,.13,high?ivory:panel)
   }
   place(0,0,B,0,()=>wallRun(w))
-  for(const side of [-1,1])place(side*(R-.002),0,B/2,-side*PI/2,()=>wallRun(d))
-  if(style==='bar'||style==='dining'||style==='cafe'){
-    const cross=style==='bar'||seed%3===0
+  for(const side of [-1,1])if(side!==r.windowSide)place(side*(R-.002),0,B/2,-side*PI/2,()=>wallRun(d))
+  if(style==='dining'||style==='cafe'){
+    const cross=seed%3===0
     row(cross?B: L,cross?0:R,ceil((cross?d:w)/1.64),(p)=>{
-      box(cross?0:p,h-.084,cross?p:B/2,cross?w:.131,.162,cross?.128:d,style==='bar'?umber:panel)
+      box(cross?0:p,h-.084,cross?p:B/2,cross?w:.131,.162,cross?.128:d,panel)
     })
   }
 }
@@ -208,8 +201,7 @@ function cup(r,x,y,z,col=ivory){
 function table(r,x,z,dining=true){
   const {place,cyl,box,shade,accent,seed,name,bar,turned,rnd}=r
   const kumquat=name==='Kumquat',essence=name==='Essence'
-  const jazz=name==='The Grey Lady'
-  const cloth=dining&&(jazz||name==='Kirthon'||name.includes('Hotel'))
+  const cloth=dining&&(name==='Kirthon'||name.includes('Hotel'))
   place(x,0,z,(rnd()-.5)*.098,()=>{
     shade(0,0,.68,.62)
     cyl(0,.031,0,.29,.051,ink,9)
@@ -224,7 +216,7 @@ function table(r,x,z,dining=true){
         if(kumquat)r.plane(side*.229,y-.001,0,.329,.516,ivory,'botanical',PI/2)
         const u=side*.238
         turned(u,y,0,[[0,.084],[.006,.11],[.023,.129]],ivory,11)
-        glass(r,side*.218,y,.212,side<0&&jazz)
+        glass(r,side*.218,y,.212,false)
         for(const s of [-1,1])bar([u-.092,y+.015,s*.151],[u+.092,y+.015,s*.151],.007,steel,4)
         box(u,y+.036,0,.166,.029,.067,cloth?0xac8260:ivory,'weave')
       }else if(side===1)cup(r,.193,y,-.036)
@@ -238,7 +230,7 @@ function table(r,x,z,dining=true){
         r.plane(0,y+.118,-.191,.143,.212,ivory,sign('KUMQUAT','#223b31'))
       }
       r.lamp(0,y+.19,.066,.144)
-    }else if(jazz||rnd()<.239)wine(r,0,y,-.073,seed,.921)
+    }else if(rnd()<.239)wine(r,0,y,-.073,seed,.921)
     else{
       cyl(0,y+.046,-.026,.045,.092,0xb56f4d)
       for(const side of [-1,1]){
@@ -288,136 +280,6 @@ function drinksRack(r,x,y,z,w,n=3){
 function chalk(r,x,y,z,w,h,k){
   r.box(x,y,z,w,h,.069,oak)
   r.plane(x,y,z+.037,w-.076,h-.076,white,signs[k]())
-}
-// The narrow units at Nos. 40 and 44 have a single long bar. Leave the
-// door side clear and turn the racks along the flank of the room.
-function narrowBar(r){
-  const {name,width:w,L,R,B,box,bar,place,panel,plane}=r
-  const tasting=name==='The Wine Rooms'
-  const run=-B-1.64
-  cabinet(r,.04,0,B+.413,w-.38,.864,.54,panel)
-  drinksRack(r,.02,.946,B+.122,w-.48)
-  plane(.03,2.454,B+.116,1.472,.288,white,sign(tasting?'THE WINE ROOMS':'THE RAGGED TROUSERS','#352b27','#fff1cd'))
-  place(R-.106,0,B+.63,-PI/2,()=>{
-    drinksRack(r,run*.5,1.14,0,run,3)
-    cabinet(r,run*.5,0,.187,run,.874,.37,panel)
-  })
-  place(R-1.174,0,B+.804,-PI/2,()=>{
-    cabinet(r,run*.5,0,0,run,1.055,.609,panel)
-    box(run*.5,1.093,0,run+.161,.063,.76,tasting?umber:oak,'grain')
-    bar([-.03,.18,.521],[run,.18,.521],.024,brass,7)
-    for(let j=0;j<3;j++){
-      const x=(j+.55)*run/3
-      pendant(r,x,0,2.12,tasting?'brass':'shade',.82)
-      stool(r,x,.752,true,tasting?ruby:walnut)
-      glass(r,x,1.144,.192,true)
-      if(tasting)wine(r,x-.17,1.127,-.144,j)
-      else{
-        box(x,1.327,.06,.042,.397,.059,brass)
-        box(x,1.499,.064,.125,.101,.083,j===1?ivory:ruby)
-      }
-    }
-  })
-  place(L+.056,0,-2.473,PI/2,()=>{
-    chalk(r,.46,1.82,.07,1.079,1.235,tasting?'wine':'bar')
-    for(const s of [-1,1])picture(r,.28+s*1.491,1.788,.045,.826,.689,painting(s+5))
-    if(!tasting){
-      box(-.19,.33,.29,3.538,.593,.523,panel)
-      box(-.19,.611,.29,3.627,.11,.604,ruby)
-      box(-.19,.792,.081,3.614,.581,.183,ruby)
-      for(const a of [-1.113,.609]){
-        box(a,.411,.872,.094,.819,.094,ink)
-        box(a,.834,.872,.645,.057,.684,oak,'grain')
-        glass(r,a,.87,.737)
-      }
-    }
-  })
-  for(const [a,b] of r.openings)if(b-a>.46){
-    const x=(a+b)*.5
-    box(x,.885,-.254,b-a,.059,.436,oak,'grain')
-    if(tasting){
-      row(a+.088,b-.094,5,(u,step,i)=>wine(r,u,.915,-.292,i))
-      box(x,.97,-.107,b-a-.015,.103,.053,umber)
-    }else{
-      plant(r,x,.91,-.198,.354)
-      glass(r,x+.295,.93,-.208)
-    }
-  }
-}
-function barRoom(r){
-  if(r.width<4.5)return narrowBar(r)
-  const {width:w,name,L,R,B,h,accent,panel,box,place,cyl,bar,plane}=r
-  const ragged=name==='The Ragged Trousers',cocktail=name==='Charlotte’s'
-  const stock=w>7.1?2.27:1.68
-  drinksRack(r,L+stock*.5+.147,.91,B+.137,stock)
-  drinksRack(r,R-stock*.5-.147,.91,B+.137,stock)
-  cabinet(r,0,0,B+.37,w-.28,.868,.54,panel)
-  const W=w-2*stock-.52
-  chalk(r,-W*.188,1.716,B+.116,W*.588,1.176,cocktail?'wine':'bar')
-  plane(W*.316,2.058,B+.13,.514,.514,white,'clock')
-  picture(r,W*.31,1.424,B+.164,.632,.526,painting(6))
-  const across=cocktail||w>=7
-  const n=across?5:3
-  const x0=across?-w*.03:L+1.48,z0=across?B+1.7:B+2.29
-  place(x0,0,z0,across?0:PI/2,()=>{
-    const W=across?w*.66:3.71
-    cabinet(r,0,0,0,W,1.096,.688,panel,walnut)
-    row(-W*.5,W*.5,ceil(W/.137),u=>box(u,.554,.373,.028,.849,.034,oak))
-    box(0,.989,.367,W+.095,.036,.08,brass)
-    box(0,1.104,.009,W+.165,.07,.847,teak,'grain')
-    bar([-.467*W,.213,.479],[.467*W,.213,.479],.021,brass,8)
-    row(-.5*W,.5*W,n,(x,t,i)=>{
-      stool(r,x,.734,true,r.pick([accent,walnut,ruby]))
-      pendant(r,x,-.028,2.191+(i%2)*.053,cocktail?'brass':'shade')
-      if(i===0||i===n-1){
-        glass(r,x,1.146,.142,true)
-        box(x+.108,1.255,.165,.124,.209,.017,ivory)
-      }
-    })
-    for(let j=-2;j<=2;j++){
-      const a=j*.169
-      cyl(a,1.289,-.083,.023,.319,brass)
-      box(a,1.461,-.033,.145,.112,.089,j%2?ivory:ruby)
-      box(a,1.385,.038,.023,.038,.206,brass)
-    }
-  })
-  if(ragged){
-    place(L+.117,0,B+2.16,PI/2,()=>drinksRack(r,0,1.1,0,3.11,3))
-    place(R-.092,0,B*.52,-PI/2,()=>{
-      row(-1.97,1.97,3,(u,t,k)=>picture(r,u,1.84,0,.89,.742,painting(k+1)))
-    })
-    for(const z of [B+1.634,-1.119])table(r,R-1.274,z,false)
-  }else{
-    for(const s of [-1,1]){
-      const x=s*(R-1.09)
-      table(r,x,-1.271)
-      plant(r,s*(R-.465),0,B+1.114,1.343)
-      place(s*(R-.103),0,B*.41,-s*PI/2,()=>picture(r,0,1.722,0,1.589,1.25,painting(s+7),brass))
-    }
-    if(cocktail)for(let j=-3;j<=3;j++){
-      const x=.535*j
-      box(x,2.772,B+.409,.024,.611,.037,brass)
-      bar([x,2.551,B+.441],[x+.267,2.921,B+.441],.014,brass)
-      bar([x+.267,2.921,B+.441],[x+.535,2.551,B+.441],.014,brass)
-    }
-  }
-  for(const [a,b] of r.openings)if(b-a>.34){
-    const x=(a+b)/2,y=.892
-    box(x,y,-.36,b-a,.068,.537,walnut,'grain')
-    if(name==='Framptons'&&b>0)box(b-.45,y*.49,-.237,.845,y*.98,.282,panel)
-    for(const side of [-1,1]){
-      const u=x+side*(b-a)*.385
-      box(u,.634,-.121,.049,.478,.073,ink)
-      bar([u,.434,-.127],[u,.873,-.551],.021,ink)
-    }
-    for(const s of [-1,1]){
-      const u=x+s*(b-a)*.289
-      stool(r,u,-.679,true)
-      glass(r,u,y+.035,-.271)
-    }
-    if(b>0)plant(r,x,y+.036,-.314,.412,brass)
-    else wine(r,x,y+.036,-.359,2)
-  }
 }
 function essenceBar(r){
   // Brasswork, short lamps and tropical planting echo the joiner's
@@ -472,8 +334,8 @@ function essenceBar(r){
 }
 function diningRoom(r){
   const {name,B,L,R,h,width:w,accent,panel,box,place,seed}=r
-  const eastern=name==='Kumquat',jazz=name==='The Grey Lady'
-  const antique=/casa|grey|hotel/i.test(name)
+  const eastern=name==='Kumquat'
+  const antique=/casa|hotel/i.test(name)
   const count=max(2,floor(w/2.18))
   const lighting=eastern?'lantern':antique?'shade':'brass'
   // An upholstered banquette links the wall tables. Leave the main door
@@ -487,36 +349,15 @@ function diningRoom(r){
     row(-R+.186,R-.186,count,(x,t,i)=>{
       table(r,x,B+.988)
       pendant(r,x,B+1.048,2.327+.078*sin(i),lighting)
-      if(!jazz||i!==0)picture(r,x,1.887,B+.098,min(t-.311,1.44),1.039,
+      if(!i!==0)picture(r,x,1.887,B+.098,min(t-.311,1.44),1.039,
         eastern&&i===1?'botanical':painting((i+seed)%11),antique?walnut:brass)
     })
   }
-  if(jazz){
-    const x=L+1.313
-    r.plane(x,1.891,B+.131,1.517,.891,white,sign('the grey lady','#351d2a'))
-    for(const side of [-1,1]){
-      place(side*(R-.139),0,-1.562,-side*PI/2,()=>{
-        row(-.438,.438,9,(u,t,k)=>r.cyl(u,1.542,(k%2)*.061,.076,h-.257,k%3?0x5c2730:0x733330,6))
-      })
-    }
-    box(R-.726,.793,-2.542,1.127,1.453,1.663,ink)
-    box(R-.724,1.533,-2.542,1.161,.038,1.698,walnut)
-    box(R-.724,1.477,-1.704,1.076,.027,.018,brass)
-    place(R-1.295,0,-2.49,-PI/2,()=>{
-      box(0,.77,.155,1.473,.127,.343,ink)
-      row(-.683,.683,36,(u,t,i)=>{
-        box(u,.84,.186,t-.003,.032,.264,ivory)
-        if(i%7!==2&&i%7!==6)box(u+t*.5,.876,.124,.023,.038,.127,ink)
-      })
-      stool(r,0,.624)
-    })
-  }else{
-    for(const s of [-1,1]){
-      const edge=s*(R-.12)
-      place(edge,0,-2.319,-s*PI/2,()=>picture(r,0,1.992,.039,1.751,1.04,
-        name==='Essence'||eastern?'botanical':painting(6+(seed+s)%5)))
-      plant(r,s*(R-.525),0,-2.428,1.399,antique?teak:panel)
-    }
+  for(const s of [-1,1]){
+    const edge=s*(R-.12)
+    if(s!==r.windowSide)place(edge,0,-2.319,-s*PI/2,()=>picture(r,0,1.992,.039,1.751,1.04,
+      name==='Essence'||eastern?'botanical':painting(6+(seed+s)%5)))
+    plant(r,s*(R-.525),0,-2.428,1.399,antique?teak:panel)
   }
   for(const [a,b] of r.openings)if(b-a>1){
     const n=max(1,floor((b-a)/2.07))
@@ -628,7 +469,7 @@ function cafe(r){
   const k=R-1.153
   table(r,k,B+1.172,false)
   plant(r,R-.466,0,-2.297,1.381,panel)
-  place(R-.11,0,-2.261,-PI/2,()=>{
+  if(!r.windowSide)place(R-.11,0,-2.261,-PI/2,()=>{
     for(const s of [-1,1])picture(r,.793*s,1.801,0,1.162,.944,painting((seed+s)%6))
   })
   for(const [a,b] of r.openings)if(b-a>.55){
@@ -927,7 +768,7 @@ function salon(r){
   const {L,R,B,h,width:w,style,panel,accent,name,place,cyl,box,lamp,plane,shade,openings}=r
   const pale=name==='Natasha Hodges'
   const wood=pale?0x9c7852:0x483731
-  const col=pale?0xd8b9a1:0x242327
+  const col=pale?0x2f373e:0x242327
   const count=pale?4:2
   spots(r,L+.237,R-.237,-1.153,ceil(w/1.73))
   row(L+.136,R-.136,count,(x,t,i)=>{
@@ -967,7 +808,7 @@ function salon(r){
       plant(r,a+.284,0,-.581,1.388,ivory)
     }
   }
-  for(const s of [-1,1]){
+  for(const s of [-1,1])if(s!==r.windowSide){
     place(s*(R-.124),0,-2.237,-s*PI/2,()=>{
       picture(r,0,1.735,0,1.12,1.339,painting(4))
     })
@@ -1301,13 +1142,12 @@ function bathroom(r){
 export function shopRoom(parent,opts){
   const {name,number}=opts,style=theme(name,number)
   const level=name==='The Buzz'?.339:name==='Futon Company'?.244:name==='Imperial Pharmacy'?.352:
-    name==='Framptons'?.449:number===7||number===9||name==='YiJu'?.224:
+    number===7||number===9||name==='YiJu'?.224:
     name==='The Diamond Setter'&&!number?.392:name==='Catherine Hills'?.165:.132
   const r=roomMesh(parent,{...opts,style,level})
   ;[r.wall,r.panel,r.accent,r.flooring]=palette(r)
   roomShell(r)
-  if(style==='bar')barRoom(r)
-  else if(style==='cafe')cafe(r)
+  if(style==='cafe')cafe(r)
   else if(style==='dining')diningRoom(r)
   else if(style==='jewel')jewellery(r)
   else if(style==='art')gallery(r)
@@ -1326,4 +1166,4 @@ export function shopRoom(parent,opts){
 }
 
 // Shared fittings for the shopfronts around The Potteries.
-export {cabinet,chair,fabric,pendant,picture,plant,spots,vase}
+export {cabinet,chair,cup,fabric,glass,pendant,picture,plant,spots,vase}

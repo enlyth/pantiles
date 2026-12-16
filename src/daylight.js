@@ -120,7 +120,26 @@ const indirect=`
   float inset=-1.;
   vec3 uvw=vec3(0.);
   vec3 tint=vec3(1.,.607,.328);
-  if(testPoint.y<5.65){
+  if(testPoint.x<-76.8&&testPoint.x>-84.6&&testPoint.z<-5.91&&testPoint.z>-19.52&&testPoint.y<9.){
+    float hall=min(testPoint.y-6.012,shopInset(testPoint-vec3(-80.6477,0.,-12.6779),vec2(.999742,-.022721),vec2(3.505,6.498),8.864));
+    float stair=shopInset(testPoint-vec3(-78.029,0.,-10.347),vec2(.999742,-.022721),vec2(.928,4.141),8.864);
+    inset=max(hall,stair);
+    uvw=${roomUV('lounge')};
+    tint=vec3(1.,.665,.419);
+    // Fixed gel washes above the low stage at No. 72. The room bake
+    // supplies the intensity and occlusion, these only colour the lamps.
+    if(wp.y>6.06&&wp.z<-13.4){
+      vec2 rig=wp.xz-vec2(-81.555,-16.59);
+      vec2 key=(rig-vec2(-1.57,.028))*vec2(.527,.595);
+      vec2 fill=(rig-vec2(1.64,-.253))*vec2(.573,.594);
+      float blue=1.-smoothstep(.051,1.79,dot(key,key));
+      float violet=1.-smoothstep(.036,1.62,dot(fill,fill));
+      float high=smoothstep(7.417,8.753,wp.y);
+      tint=mix(tint,vec3(.165,.482,1.855),blue*(.664+.304*high));
+      tint=mix(tint,vec3(1.173,.222,1.085),violet*(.516+.376*high));
+      tint=mix(tint,vec3(.185,.735,1.691),high*.744*(1.-smoothstep(.13,2.246,length(rig-vec2(-.12,.421)))));
+    }
+  }else if(testPoint.y<5.65){
     if(testPoint.x>99.2&&testPoint.z>4.5){
       inset=shopInset(testPoint-vec3(106.932,0.,12.032),vec2(.84847,.52926),vec2(5.951,4.5),3.06);
       inset=min(inset,dot(testPoint.xz-vec2(109.35,17.923),vec2(-.2257,-.9742)));

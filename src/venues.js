@@ -9,6 +9,7 @@ import {tapInterior} from './tapFloor.js'
 import {hattonsInterior} from './hattonsFloor.js'
 import {cameraInterior,cameraPoint} from './camerasFloor.js'
 import {mottramInterior,shopPoint} from './mottramFloor.js'
+import {loungeInterior} from './loungeFloor.js'
 import {pubInterior} from './pubFloor.js'
 
 export const venues=[
@@ -29,6 +30,8 @@ export const venues=[
     music:[11.19,-15.37,.39]},
   {group:'pub',inside:tapInterior,place:['Mad Dog Taproom',5.03,13.3,-.38,-.11],
     floor:0,music:[7.12,14.72,.33]},
+  {group:'pub',inside:loungeInterior,place:['The Grey Lady',-80.4244,-12.4929,1.76,-.086],
+    music:[-81.56,-17.15,.61]},
   {group:'pub',inside:pubInterior,mat:(x,z)=>x> -19,place:['Inside Sussex Arms',-20.55,67.93,2.85,-.085],
     label:(x,z)=>x< -30.3?'The parlour':x< -25.6&&z<66?'The snug':'Sussex Arms bar'}
 ]
