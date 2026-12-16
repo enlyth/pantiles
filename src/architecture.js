@@ -41,6 +41,7 @@ const css = c => '#'+new T.Color(c).getHexString()
 // Shop identities from the street photographs. Frame, lettering, fascia, lettering style.
 // Some signboards are a different colour to the paint on the door and stallrisers.
 const fronts={
+  'Catherine Hills':[0xf4f1e8,0x393735,0xf4f1e8,'hills'],
   'Collared':[0x73442e,0xf5be5c,0x724531,'gilt'],
   'Eggs Eleven':[0x272a32,0xf9f4e8,0x211e21,'eggs'],
   'Ripples':[0xfbf6ed,0x181717,0xfffbf6,'ripples'],
@@ -108,6 +109,10 @@ function wordmark(c,name,style,w,h){
   const label=(str=name.toUpperCase(),size=.56,font=serif,tracking=.12,extent=.92,y=cy,x=cx)=>
     type(c,str,x,y,h*size,w*extent,font,tracking)
   switch(style){
+    case 'hills': {
+      label('Catherine Hills',.646,'Georgia, serif',.069,.84)
+      break
+    }
     case 'eggs': {
       const d=Math.min(.59*h,w*.077)
       label('EGGS',.415,sans,.24,.31,cy,cx-3.45*d)
@@ -633,7 +638,7 @@ export function building({
   const camera=name==='Pantiles Cameras',cocktail=name==='Charlotte’s'
   const eggs=number===11,pet=number===9,ripples=number===13,sweets=number===15
   const kitchen=/mottram/i.test(name)&&!!number,jewel=number===39,jenner=number===43
-  const bakehouse=number===7,futon=number===8
+  const bakehouse=number===7,futon=number===8,hills=number===21
   const front=(/mottram|diamond setter/i.test(name)&&!number)?null:fronts[name]
   if (front) {
     shopColor=front[0]
@@ -864,6 +869,33 @@ export function building({
     box(x,y-.139,z+.163,W,.223,.232,iron,parent)
     box(x,y-.051,z+.163,W+.049,.054,.273,lead,parent)
     add(flowers(W,rng),plants,x,y,z+.167,1,1,1,parent)
+  }
+  function jewellerBracket(x){
+    const g=pivot(x,0,.138)
+    const plate=print('Catherine Hills projecting sign',384,309,(c,w,h)=>{
+      c.fillStyle='#242621';c.fillRect(0,0,w,h)
+      c.strokeStyle=c.fillStyle='#d5c6a8';c.lineWidth=4
+      c.strokeRect(11,11,w-22,h-22)
+      type(c,'CH',w*.5,h*.393,h*.392,w*.73,serif,-.077)
+      type(c,'Catherine Hills',w*.5,h*.731,h*.12,w*.798,serif,.039)
+      type(c,'JEWELLERY',w*.5,h*.859,h*.056,w*.582,serif,.192)
+    })
+    box(0,3.04,.067,.14,.997,.162,iron,g)
+    box(0,3.427,.637,.057,.051,1.198,iron,g)
+    const scroll=new T.TorusGeometry(.124,.012,6,22,Math.PI*1.87)
+    for(let j=0;j<4;j++){
+      const p=pivot(0,3.374,.324+j*.243,Math.PI/2,g)
+      add(scroll,iron,0,0,0,.94,1.26,1,p).rotation.z=-.39
+      add(bead,brass,-.091,.049,0,.026,.03,.019,p)
+    }
+    for(const z of [.498,1.005])rod(0,3.269,z,.023,.319,iron,g)
+    box(0,2.808,.743,.062,.64,.756,iron,g)
+    for(const s of [-1,1])decal(plate,.035*s,2.811,.744,.738,.614,g).rotation.y=s*Math.PI/2
+    const letters=print('Bespoke and collections',602,92,(c,w,h)=>{
+      c.fillStyle='#f1d9a4'
+      type(c,'Bespoke & Collections',w*.5,h*.521,h*.44,w*.981,serif,.034)
+    })
+    decal(letters,-w*.234,2.19,.082,w*.369,.274)
   }
   function hangingSign(x) {
     const g=pivot(x,0,.147)
@@ -1388,13 +1420,31 @@ export function building({
         box(x,.399,-.727,.474,.798,.377,polished(cream),g)
         add(bead,brass,x,.963,-.702,.255,.424,.194,g).rotation.z=.476
       }
-    }else if(jewel||jenner||/catherine hills/i.test(name)){
+    }else if(jewel||jenner||hills){
       box(0,sill+.123,-.471,span,.236,.815,polished(0xbfa778),g)
       box(0,sill+.258,-.471,span,.049,.819,polished(cream),g)
-      const count=Math.max(1,Math.floor(span/.384))
+      const count=Math.max(1,Math.floor(span/(hills?.593:.384)))
       for(let i=0;i<count;i++){
         const x=(i+.5-count/2)*span/count
         const m=polished(i%2?cream:0x28302f)
+        if(hills){
+          const height=.366+(i%3)*.144
+          box(x,sill+height/2,-.568,.476,height,.517,m,g)
+          box(x+.043,sill+.294,-.142,.146,.077,.008,cream,g).rotation.x=-.217
+          if(i%3===0){
+            rod(x,sill+height+.157,-.49,.021,.322,brass,g)
+            rod(x,sill+height+.314,-.49,.029,.263,brass,g).rotation.z=Math.PI/2
+            for(const s of [-1,1]){
+              add(handleHoop,polished(0xe3d6ac),x+.086*s,sill+height+.257,-.49,.851,1.28,.69,g)
+              add(bead,polished(0x347175),x+.086*s,sill+height+.175,-.486,.031,.06,.031,g)
+            }
+          }else{
+            add(bowl,m,x,sill+height+.206,-.512,.273,.397,.172,g).rotation.z=Math.PI
+            add(handleHoop,brass,x,sill+height+.224,-.425,2.06,2.904,.42,g)
+            add(bead,polished(i===1?0x99c8ca:0xb57462),x,sill+height+.079,-.403,.036,.061,.036,g)
+          }
+          continue
+        }
         rod(x,sill+.329,-.31,.226,.115,m,g)
         add(bowl,m,x,sill+.503,-.327,.228,.362,.151,g).rotation.z=Math.PI
         add(handleHoop,brass,x,sill+.523,-.259,1.97,2.74,.446,g)
@@ -1497,20 +1547,20 @@ export function building({
       box(s*(half-.028),first*.5,-.578,.184,first+.14,.132,0x645e58)
     }
     interior(g,w-.252,3.26,recess-.025)
-    const doorW=Math.min(w*.30,pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
+    const doorW=Math.min(w*.30,hills?1.167:pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
     const centre=ripples||pet||kitchen||camera||w>6.5||rng()<.48
     const start=-half+.27,stop=half-.27
     const left=-half+doorW/2+.386
-    const doorX=pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
+    const doorX=hills?stop-doorW/2-.07:pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
     const packed=cocktail||eggs||/restaurant|café|coffee|tap|bar|cake|trousers|hotel|hatton|wine/i.test(name)
     const doorHeight=pet?2.51:camera||kitchen?2.44:2.36
-    const sill=cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
+    const sill=hills?.603:cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
     const edges=eggs?[doorX,-doorX]:[doorX]
     const glassMat=glass(pet||camera||ripples||kitchen?1:jewel?2:0)
     function pilaster(x,W){
       const side=W>.2
-      const column=whiteTrim&&side?joinery(cream):dark
-      const top=whiteTrim&&side?chalk:storeEdge
+      const column=hills&&side?joinery(iron):whiteTrim&&side?joinery(cream):dark
+      const top=hills&&side?iron:whiteTrim&&side?chalk:storeEdge
       box(x,1.58,.092,W,3.16,.236,column)
       if(!eggs&&!ripples)box(x,1.58,.214,W*.57,2.13,.029,top)
       for(const [y,b,h] of [[.16,1.29,.32],[.38,1.19,.048],[2.75,1.15,.069],[2.89,1.18,.195],[3.02,1.29,.068]])
@@ -1575,10 +1625,10 @@ export function building({
       const X=(a+b)/2
       const base=kitchen?joinery(cream):ripples||eggs?joinery(0x2c2725):dark
       box(X,sill/2,.012,span,sill,.184,base)
-      box(X,.082,.11,span,.164,.079,storeShadow)
+      box(X,.082,.11,span,.164,.079,hills?iron:storeShadow)
       box(X,sill,.138,span,.081,.151,storeEdge)
       box(X,sill-.061,.113,span,.028,.092,storeShadow)
-      const count=pet?1:eggs?2:kitchen?Math.ceil(span/1.66):ripples?2:Math.max(1,Math.round(span/(panes?.57:cocktail?1.42:1.23)))
+      const count=pet?1:eggs||hills?2:kitchen?Math.ceil(span/1.66):ripples?2:Math.max(1,Math.round(span/(panes?.57:cocktail?1.42:1.23)))
       for(let i=0;i<count;i++){
         const step=span/count,x=a+step*(i+.5)
         if(i) {
@@ -1613,7 +1663,7 @@ export function building({
       box(X,doorHeight,.096,span,.084,.105,dark)
       box(X,doorHeight+.041,.16,span,.024,.039,storeEdge)
       if(panes)for(let i=1;i<3;i++)box(X,sill+(doorHeight-sill)*i/3,.084,span,.031,.035,dark)
-      const fanlights=Math.max(1,Math.round(span/(pet?.845:eggs?.243:cocktail?1.04:.495)))
+      const fanlights=hills?2:Math.max(1,Math.round(span/(pet?.845:eggs?.243:cocktail?1.04:.495)))
       for(let j=1;j<fanlights;j++)box(a+j*span/fanlights,(panel+doorHeight)*.5,.093,.025,panel-doorHeight,.043,dark)
       if(pet||jewel||eggs)box(X,(panel+doorHeight)*.5,.097,span,.028,.051,dark)
       display(X,span,sill,packed)
@@ -1642,6 +1692,7 @@ export function building({
       }
       for(const s of [-1,1])box(s*(half-.15),2.267,1,.03,.034,1.78,iron).rotation.x=-.079
     }
+    if(hills)jewellerBracket(-half+.289)
     if(name&&!awning&&!front&&rng()<(arcade?.49:.31))hangingSign(-half+.421)
   }
 

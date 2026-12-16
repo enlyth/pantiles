@@ -96,6 +96,7 @@ export function grade(x,z,base){
   const fall=profile(z,service)-profile(mid,service)
   const back=lerp(lane+.025*ramp(z,mid,mid+4),lane+fall,ramp(x,46,53)*ramp(x,70,53))
   const side=lerp(profile(z,vintry),profile(z,approach),ramp(x,85,92))
-  const street=lerp(z<=mid?front:back,side,ramp(x,80,85))
+  const cross=lerp(back,profile(z,service),ramp(x,46,50)*ramp(x,60,55)*ramp(z,23.6,30.6))
+  const street=lerp(z<=mid?front:cross,side,ramp(x,80,85))
   return lerp(y,street,ramp(x,28,38)*ramp(z,2-2*ramp(x,77,85),4.4)*ramp(z,51,43))
 }

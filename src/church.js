@@ -4,7 +4,7 @@ import * as T from 'three'
 import {nevillOffset} from './grades.js'
 import {pavement as paving} from './paving.js'
 import {tree} from './trees.js'
-import {box,cyl,bar,group,place,mesh,buffers,paint,pbr,random,lerp,PI,cos,sin} from './core.js'
+import {box,cyl,bar,group,place,mesh,buffers,textureFile,paint,pbr,random,lerp,PI,cos,sin} from './core.js'
 
 const trim=paint(0xe9e2d4,.68),stone=paint(0xafa592),lead=paint(0x4b5155,.6,.34)
 const iron=paint(0x24252b,.48,.38),gilt=paint(0xd5aa58,.43,.53),soot=paint(0x312d2d)
@@ -466,6 +466,60 @@ function kerb(g,line,facing,from,to){
     }
   }
 }
+// The eye just clears the railings on Nevill Street. On the Common keep a
+// strip of mown verge, a few groups of low shrubs and a fuller crown line
+// behind the road trees. All the distant sprays share one foliage mesh.
+function commonBank(g,verge){
+  const rim=[[119,-12],[132,-.927],[133.467,1.396],[135.479,4.03],[141.789,4.981],
+    [151,5.921],[162,7.02],[181,8.996],[207,11.7],[245,15.55]]
+  const rand=random(17826)
+  const bank=[],uv=[],ix=[],shade=[]
+  const blades=[],leaves=[],indices=[],col=[],normals=[]
+  const height=(x,t)=>footY+(x>151?.042+(x-151)*3.877/95:0)+
+    t*(5.90+.024*(x-119)+.41*sin(.23*x))+t*t*1.76
+  function shrub(x,y,z,h){
+    const tint=.63+.26*rand()
+    for(let j=0;j<14;j++){
+      const a=2*PI*rand(),r=.76*rand(),w=h*(.22+rand()*.33)
+      const u=.25*Math.floor(4*rand()),v=rand()<.5?.5:.75
+      const k=blades.length/3
+      for(const row of [0,1])for(const sign of [-1,1]){
+        const d=h*r*(row?.99:.39),b=sign*w
+        blades.push(x+d*cos(a)-b*sin(a),y+h*(row?.75+rand()*.41-.32*r:-.19),z+d*sin(a)+b*cos(a))
+        normals.push(.6*cos(a),.8,.6*sin(a))
+        leaves.push(u+(sign===1?.249:.001),v+.001+row*.248)
+        const f=tint*(row?.86+rand()*.37:.26)
+        col.push(.72*f,f,.62*f)
+      }
+      indices.push(k,k+1,k+2,k+1,k+3,k+2)
+    }
+  }
+  for(let i=1;i<rim.length;i++){
+    const [a,b]=rim[i-1],[A,B]=rim[i],steps=Math.ceil((A-a)/3.5)
+    for(let n=i===1?0:1;n<=steps;n++){
+      const x=lerp(a,A,n/steps),z=lerp(b,B,n/steps)
+      for(let j=0;j<=6;j++){
+        const t=j/6,Z=lerp(z,-54,t),k=bank.length/3
+        bank.push(x,height(x,t),Z)
+        uv.push(x/4.664,-Z/4.664)
+        const value=(.82+.22*rand())*(1-t*.49)
+        shade.push(value*.81,value*1.12,value*.91)
+        if(k>=7&&j)ix.push(k-8,k-1,k,k-8,k,k-7)
+      }
+      const t=.37+rand()*.26
+      shrub(x,height(x,t)-.21,lerp(z,-54,t),4.3+rand()*3.8)
+      if(rand()<.75){
+        const d=.044+rand()*.137
+        shrub(x,height(x,d),lerp(z,-54,d),1.13+rand()*2.13)
+      }
+    }
+  }
+  verge.vertexColors=true
+  mesh(g,buffers(bank,ix,uv,null,shade),verge)
+  const foliage=new T.MeshStandardMaterial({map:textureFile('trees/foliage.webp'),roughness:.95,
+    alphaTest:.42,side:T.DoubleSide,vertexColors:true})
+  mesh(g,buffers(blades,indices,leaves,normals,col),foliage)
+}
 function road(g){
   const asphalt=paving(pbr('asphalt_04',0x858587,.41),'asphalt_04')
   const brick=paving(pbr('brick_pavement_04',0xffffff,.47),'brick_pavement_04')
@@ -480,20 +534,7 @@ function road(g){
   pavement(g,brick,nearKerb.concat([[109,8.612],...rearPaving,
     [93.419,42.953],[88.102,46.051]]),footY,2.114)
   pavement(g,setts,[[118.97,29.909],[141.106,26.618],[145.017,55.828],[119.181,59.6],[117.833,33.457]],footY+.021,3.645)
-  // The Common rises behind London Road. Give the verge a sloping
-  // backdrop following the first ground returns below the tree canopy.
-  const bank=[],uv=[],ix=[]
-  for(const [x,z] of [[119,-12],[132,-.927],[133.467,1.396],[135.479,4.03],[141.789,4.981],
-    [151,5.921],[162,7.02],[181,8.996],[207,11.7],[245,15.55]]){
-    const y=footY+(x>151?.042+(x-151)*3.877/95:0)
-    for(let j=0;j<=6;j++){
-      const t=j/6,Z=lerp(z,-54,t),k=bank.length/3
-      bank.push(x,y+t*(5.90+.024*(x-119)+.41*sin(.23*x))+t*t*1.76,Z)
-      uv.push(x/4.664,-Z/4.664)
-      if(k>=7&&j)ix.push(k-8,k-1,k,k-8,k,k-7)
-    }
-  }
-  mesh(g,buffers(bank,ix,uv),verge)
+  commonBank(g,verge)
   // London Road rises behind the mini-roundabout. Carry the Common and
   // the pavement up with it to hide the far, flat edge of the base map.
   for(const [z,Z,h,m] of [[6,21,0,asphalt],[21,29,.139,brick]]){

@@ -72,6 +72,8 @@ try{
       // A blocked doorway would send the route around the exterior instead.
       trip.ok&&=trip.length>15.5&&trip.length<21
     }
+    check('Direct aisle to garden',[-20.55,67.93],[-35.973,64.03])
+    paths.at(-1).ok&&=paths.at(-1).length<26
     const pink=[[40.12,21.14],[49,21.366],[53.81,22.03],[64,23.725],[71.47,24.65],
       [78.375,26.853],[82.1,28.33],[84.112,23.91],[84.643,19.38],[85.49,15.344],[86,7.83]]
     for(let i=1;i<pink.length;i++){

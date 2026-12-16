@@ -126,7 +126,7 @@ export function world(){
   // North-facing row along the edge of Bath Square and the Duke of York.
   row(84.55,12.6,68.7,6.93,12,[
     [76,'Söderberg',green,3,timber,{number:7,bay:true,balcony:true,sideWindows:false}],
-    [68.7,'Collared',0x44332d,3,plaster,{number:9,bay:true}]
+    [68.7,'Collared',0x44332d,3,plaster,{number:9,bay:true,sideWindows:false}]
   ])
   row(68.7,6.93,50.3,4.96,8.6,[
     [63.3,'Eggs Eleven',white,3,plaster,{number:11,bay:true}],
@@ -134,7 +134,7 @@ export function world(){
     [50.3,'Sweet Fifteen',green,3,plaster,{number:15}]
   ])
   unit(50.3,4.96,43.7,4.61,13.1,'The Duke of York',ink,2,plaster,{number:17})
-  row(50.4,18.3,68.6,20.82,5.72,[[60.4,'The Pantiles',green,3,plaster,{balcony:true}],[68.6,'Pink Alley',ink,3,plaster]])
+  seed+=2 // The service wings facing Pink Alley are built separately.
   unit(38.1,8.5,31.4,8.25,8.2,'Sankey’s',ink,1)
   row(24.1,4.6,-3.25,3.22,7,[
     [17.7,'Trevor Mottram',green,3,plaster,{number:33,bay:true}],
@@ -145,7 +145,7 @@ export function world(){
   tapTerrace(g,footprints)
   unit(14.43,19.81,25.2,18.86,7.8,'The Diamond Setter',ink,3,brick,{bay:true})
   row(50.4,23.9,18.6,23.3,10,[
-    [43.8,'Catherine Hills',ink,3,plaster,{number:21,balcony:true}],
+    [43.8,'Catherine Hills',white,3,plaster,{number:21,balcony:true,sideWindows:false}],
     [37.3,'Fairfax Gallery',white,3,plaster,{number:23,balcony:true}],
     [30.8,'YiJu',green,3,plaster,{number:25,balcony:true}],
     [22.2,'The Pantiles',white,3,plaster,{number:29}],

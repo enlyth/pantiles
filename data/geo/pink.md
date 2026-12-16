@@ -25,6 +25,14 @@ Returns within 1.55 m of each station and below +2.5 m were used to estimate the
 - [No. 5 and the alley, August 2025](https://commons.wikimedia.org/wiki/File:1084433_II_5,_THE_PANTILES_Tunbridge_Wells_20250825_0004.jpg) shows the dark shopfront, hanging lantern, slate dormers, brown brick rear wall and coloured bins. The [Goad plan](https://docs.planning.org.uk/20231020/238/RP3EJHTYLAV00/kemki8foclj1iv2k.pdf#page=3) identifies the L-shaped wing of Pantiles House.
 - The [rear service court survey](https://docs.planning.org.uk/20251223/238/T75WF6TYKDP00/dtu0dubgn2ndiz3t.pdf#page=12) shows the whitewashed facade and cooling units. [Market Cellars](https://www.onthemarket.com/details/18957435/) shows sage paint, double doors and a short run of brick footway. [Rear stair](https://www.rightmove.co.uk/properties/95616582/) shows the black ironwork and blue fanlight doors.
 
+## Market Street
+
+[The estate plan](https://docs.planning.org.uk/20250228/238/SS181QTYM4X00/pn902gku10ew93cf.pdf) places the junction beside No. 21. [Catherine Hills’ archive](https://www.catherinehillsjewellery.com/blogs/news/shop-history-to-do) shows the projecting iron sign, white shop window and contrasting corner trim. A view from the Howard Neville years also shows a brick boundary and parked vehicles across the road.
+
+The two parts of Market Cellars follow OpenStreetMap ways 1168303606 and 1168303605. The front of the sage building runs from (50.81, 37.18) to (51.34, 42.35). The second wing turns towards (52.65, 46.17). The 2018 returns place the eaves near +4.0 m and the highest roof surfaces near +5.0 m. The letting photographs show the spearhead gate, 21b plaque, Juliet balcony, brick paving and worn double yellow lines. The rear stair and doors are fitted to the approximate outline of way 1168303607.
+
+The flower seller, delivery van, loading ropes and planted enclosure are an interpretation of a market day. The [panel van study](https://commons.wikimedia.org/wiki/File:2007_Peugeot_Partner_L600_1.6_Rear.jpg) informed the proportions, rear doors and lights. The signwriting and number plate are fictional. They mark the end of the walk while keeping the views down the service lane open.
+
 The sources span different years. Upper windows, service doors, inaccessible yards and the arrangement of movable objects are reconstructed. Shop names and signs reflect a mixture of dates. The model does not assert present tenancy or public access rights. No source photographs are distributed.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Elevations © Environment Agency copyright and/or database right 2018, [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

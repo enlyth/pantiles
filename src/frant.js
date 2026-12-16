@@ -131,6 +131,11 @@ function road(g){
     if(i&&j)idx.push(k-1,k,k-nx-2,k,k-nx-1,k-nx-2)
   }
   mesh(g,buffers(v,idx,uv,null,col),asphalt)
+  // Continue the brick footway and apron around the gallery corner.
+  // The through road remains visible between the shop and the bend.
+  strip(g,shoulder,stations.filter((p,i)=>p.x>56&&p.x<96&&i%5===0).map(p=>[
+    offset(p,-12,-.157),offset(p,-5.56,.103)
+  ]),2.06,true)
   // Continue the actual walking surface to the cast-iron rail at the bend.
   const edgeX=[[71.8,21.558],[72.385,21.941],[74.17,24.432],[75.77,26.683],[77.44,24.897]]
   const xx=t=>profile(t,edgeX)
@@ -178,8 +183,13 @@ function steppedWall(g,plants){
     }
   }
   hit((x0+x1)/2,z,x1-x0+.024,.494)
-  plants(12.769,78.097,18.33,78.158,.685,3.776,3.254,1.041,1.989)
-  plants(18.33,78.158,21.731,78.102,.584,3.014,1.601,1.989,2.268)
+  // Continue the bank below the hedge to meet the curved road infill.
+  strip(g,asphalt,[10.98,14,18.4,21.67].map(x=>{
+    const y=ground(x,z)-.09
+    return [[x,y,77.78],[x,y-.34,78.69+(21.38-x)/1.57]]
+  }))
+  plants(12.769,78.097,18.78,78.158,.685,3.776,3.14,1.041,2.02)
+  plants(17.93,78.158,21.731,78.102,.584,3.09,1.601,1.884,2.268)
   // The last post sits against the retaining wall. Heavy cast uprights,
   // a rounded top rail and two thinner rails finish the pedestrian approach.
   const nubs=[]

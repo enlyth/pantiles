@@ -34,11 +34,11 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 
 The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. The Chalybeate Spring is by the Bath House at the opposite end.
 
-[Inside the Sussex Arms](data/views/bar.jpg) · [Coach and Horses Passage](data/views/passage.jpg) · [The Sussex Arms at dusk](data/views/sussex.jpg) · [Bandstand](data/views/bandstand.jpg) · [Bath House](data/views/bath.jpg) · [Clock](data/views/clock.jpg) · [Colonnade](data/views/arcade.jpg)
+[Market Street](data/views/market.jpg) · [Inside the Sussex Arms](data/views/bar.jpg) · [Coach and Horses Passage](data/views/passage.jpg) · [The Sussex Arms at dusk](data/views/sussex.jpg) · [Bandstand](data/views/bandstand.jpg) · [Bath House](data/views/bath.jpg) · [Clock](data/views/clock.jpg) · [Colonnade](data/views/arcade.jpg)
 
 ## Scope and accuracy
 
-The outdoor route includes both walks, the bandstand deck, Fish Market, Bath Square, Pink Alley, the approach to Nevill Street, Coach and Horses Passage, Sussex Mews, both pub terraces, the raised approach to the Old Auction House and a return via Linden Park Road. Gates, planting and street furniture close off the unfinished streets beyond the precinct. Some of these barriers were added specifically for the walk.
+The outdoor route includes both walks, the bandstand deck, Fish Market, Bath Square, Pink Alley, Market Street beside Catherine Hills, the approach to Nevill Street, Coach and Horses Passage, Sussex Mews, both pub terraces, the raised approach to the Old Auction House and a return via Linden Park Road. Gates, planting and street furniture close off the unfinished streets beyond the precinct. Some of these barriers were added specifically for the walk.
 
 The Sussex Arms is open. Follow the aisle past the bar and fireplace, look in the snug and take the door near the clock into the parlour. The garden door leads down to the picnic tables. The [reference photographs and construction notes](data/sussex/interior.md) explain the estimated room layout and furniture. The cellar venue, upper floor and staff areas stay closed. Other shops have shallow window displays and photographic scenery.
 
@@ -68,14 +68,15 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `npx playwright install chromium firefox webkit` | Install the browser engines for the test scripts |
 | `npm test` | Check corner sliding, build, then exercise 24 routes, the map, mouse look, keyboard movement through both pub doors, reset and emulated touch controls |
 | `node scripts/clearance.mjs --strict` | Probe the walkable area every 5 cm for geometry and headroom problems |
+| `node scripts/edges.mjs` | Check whether the ground below the model shows through from street level. Use `EXTRA=2000` to include random positions |
 | `node scripts/visibility.mjs` | Compare rendered views with hidden scenery enabled and disabled |
 | `node scripts/windows.mjs` | Check individual upper panes for depth flicker out to 175 metres |
-| `node scripts/routes.mjs` | Check 109 walks including the full circuit, both directions through the pub and the eastern passages |
+| `node scripts/routes.mjs` | Check 110 walks including the full circuit, both directions through the pub and the eastern passages |
 | `node scripts/interior.mjs` | Walk 504 combinations of pub routes, frame rates and speeds, checking body and head clearance |
 | `node scripts/collision.mjs` | Sprint at walls and around furniture at varying frame rates |
 | `node scripts/reload.mjs` | Verify that a dev server update rebuilds collision shapes and pathfinding together |
 | `node scripts/audio.mjs` | Check audio output, muting, footsteps and music in Chromium. Repeat with `ENGINE=firefox` and `ENGINE=webkit` |
-| `node scripts/walkthrough.mjs` | With the dev server running, follow the route to the Sussex Arms in the browser |
+| `node scripts/walkthrough.mjs` | With Vite running, walk into the Sussex Arms on screen. Use `FROM="Inside Sussex Arms" TO="Beer garden"` for the exit |
 | `node scripts/engines.mjs` | Check walking and lighting changes in Firefox and WebKit |
 | `python3 scripts/references.py` | Recreate missing local study copies from Wikimedia Commons and rebuild the gallery |
 

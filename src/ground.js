@@ -81,13 +81,24 @@ export function terrain(){
     m.vertexColors=true
   }
   // Surface strips have continuous metre-based UVs and a shallow ambient falloff under the arcade.
-  function patch(a,b,c,d,fn,m,repeat=3,shade=false){
+  // Subdivide from a common list of boundaries on each axis so two
+  // different materials on a curved grade always share edge vertices.
+  const patches=[]
+  function patch(...args){patches.push(args)}
+  function samples(boundaries,stepAt){
+    const cuts=[...new Set(boundaries)].sort((a,b)=>a-b),axis=[cuts[0]]
+    for(let i=1;i<cuts.length;i++){
+      const a=cuts[i-1],b=cuts[i],n=Math.ceil((b-a)/stepAt(b))
+      for(let j=1;j<n;j++)axis.push(lerp(a,b,j/n))
+      axis.push(b)
+    }
+    return axis
+  }
+  function surface(xs,zs,fn,m,repeat=3,shade=false){
     const v=[],uv=[],idx=[],col=[]
-    const close=(c>=21&&b> -42)||(c>=-.4&&b>40)
-    const step=a<-200?12:close?.4:.84
-    const nx=Math.ceil((b-a)/step),nz=Math.ceil((d-c)/step)
+    const nx=xs.length-1,nz=zs.length-1
     for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
-      const x=lerp(a,b,i/nx),z=lerp(c,d,j/nz),k=v.length/3
+      const x=xs[i],z=zs[j],k=v.length/3
       v.push(x,fn(x,z),z)
       if(m===bricks)uv.push(z/repeat,x/repeat)
       else uv.push(x/repeat,-z/repeat)
@@ -103,6 +114,9 @@ export function terrain(){
   patch(-91,-12,-18,-.4,upper,flags,3.75,true)
   patch(-68,-12,-.4,10.5,upper,gravel,3.4)
   patch(-94,-68,-.4,10.5,lindenHead,setts,1.98)
+  // Back the mitre where the long diagonal meets the pavers of Upper Walk.
+  patch(-68.28,-67.73,edge,10.5,x=>upper(x)-.046,gravel,3.4)
+  patch(-84.1,-67.9,edge-.28,edge+.22,x=>upper(x)-.051,flags,3.75)
   // The end of the raised walk tapers into Linden Park Road.
   {
     const v=[],idx=[],uv=[],col=[]
@@ -126,7 +140,8 @@ export function terrain(){
   patch(-75,-12,27,42,lower,asphalt,4)
   patch(-94,-42,42,91,lower,asphalt,4)
   patch(-42,-12,42,62,lower,setts,1.98)
-  patch(-12,76,23.5,49,lower,bricks,2.06)
+  patch(-12,49.86,23.5,49,lower,bricks,2.06)
+  patch(49.86,76,23.5,49,lower,red,3.9)
   patch(-12,21.38,49,62,lower,bricks,2.06)
   // The glass canopy covers a terrace below the level of the adjacent lane.
   // Leave the floor of the Sussex Arms to its interior floorboards.
@@ -158,6 +173,14 @@ export function terrain(){
   patch(bathEnd,89.7,-13.73,-3.1,woodsGrade,flags,3.75,true)
   patch(89.7,119,-18,-3.1,lower,red,3.9)
   patch(76,119,-3.1,35,lower,red,3.9)
+  const [left,right,top,bottom,...base]=patches.shift()
+  surface(samples([left,right],()=>12),samples([top,bottom],()=>12),...base)
+  // The deck and uphill car park meet at a retaining wall.
+  const xs=samples([-71.85,-71.84,...patches.flatMap(([a,b])=>[a,b])],x=>x<=-42?.84:.4)
+  const zs=samples(patches.flatMap(([,,c,d])=>[c,d]),z=>z<=edge?.84:.4)
+  for(const [a,b,c,d,...opts] of patches){
+    surface(xs.filter(x=>x>=a&&x<=b),zs.filter(z=>z>=c&&z<=d),...opts)
+  }
   const sandstone=pbr('sandstone_blocks_05',0xc7c0ba,.84)
   sandstone.vertexColors=true
   function wall(x,z,X,Z,f,h=0,mat=sandstone){
@@ -228,6 +251,8 @@ export function terrain(){
   flight(-12,-3,16,7.1)
   for(let i=0;i<3;i++){
     const z=72.14+.42*(i+.5)
+    // A recessed bed of stone shows through the joints on the stable steps.
+    block(5.825,.324+.15*(i+1),z+(i===2?.111:.012),10.83,i===2?.653:.455,.254)
     for(let j=0;j<9;j++){
       const x=.45+(j+.5)*10.75/9
       const y=.34+.15*(i+1)

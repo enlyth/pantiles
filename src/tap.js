@@ -37,7 +37,8 @@ function slopeRail(g,x,z,X,Z,y,Y){
 function landing(g){
   // Raised, weathered brickwork with slightly projecting piers and inset panels.
   const l=4.94,r=10.67,h=1.602
-  masonry(g,honey,(l+r)*.5,.608,17.551,r-l,1.949,2.278)
+  // Set the retaining wall below the sunken terrace floor at −.48 m.
+  masonry(g,honey,(l+r)*.5,.488,17.551,r-l,2.189,2.278)
   const front=wallFrame(g,l,18.673,r,18.673)
   elevation(front,worn,-.15,h,[],{scale:1.58,weather:.54})
   for(const y of [.238,1.29,1.472]){
@@ -88,7 +89,7 @@ function landing(g){
   for(const x of [.822,2.707])slopeRail(g,x,17.476,x,18.71,-.415,.212)
   for(let i=0;i<4;i++){
     const z=17.56+(i+.5)*1.19/4,y=-.48+(i+1)*.15
-    masonry(g,blockStone,1.763,y-.205,z,1.892,.41,.311)
+    masonry(g,blockStone,1.763,y-.327,z,1.892,.654,.311)
     masonry(g,blockStone,1.763,y-.022,z-.139,1.897,.041,.048)
   }
   for(const [l,r] of [[-2.028,.815],[2.717,4.94]]){

@@ -380,6 +380,10 @@ export function auctionYard(g,kit){
   wall(-42.23,78.92,-42.23,76.3,1.72,.371)
   wall(-71.84,78.91,-71.84,77.56,1.62,.384)
   hedge(-71.36,79.47,-42.18,79.47,1.49,1.62,.54)
+  // Carry the hedge behind the stairhead and turn it along the landing.
+  // The masonry carries these plants above the lower lane on the far side.
+  hedge(-42.04,79.64,-41.67,76.98,1.25,1.39,()=>1.38)
+  hedge(-41.92,76.96,-39.23,76.89,1.14,1.36,()=>1.38)
   hedge(-71.35,50.13,-71.35,54.78,1.18,1.25,()=>-.36)
   hedge(-71.35,63.04,-71.35,67.96,1.08,1.22,()=>.09)
   for(const x of [-70.1,-67.68,-65.24,-50.38,-47.99,-45.55]){

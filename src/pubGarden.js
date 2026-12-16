@@ -330,14 +330,15 @@ export function pubGarden(g){
   }
   castPost(g,-34.176,68.164)
   lowBench(g)
-  // Two sets beneath the annexe windows and two by the outside planter.
-  for(const [x,z,angle,seed,style] of [[-34.657,63.946,1.531,97,3],[-35.019,66.979,.022,119,2],
-    [-37.092,64.066,-.017,41,4],[-37.105,66.482,.031,33,1]]){
+  // Keep an 80 cm aisle at x = −36 between the two rows. A walker
+  // arriving from the garden steps can turn directly between the tables.
+  for(const [x,z,angle,seed,style] of [[-34.657,63.946,1.531,97,3],[-34.904,66.979,.022,119,2],
+    [-37.092,64.066,-.017,41,4],[-37.154,66.482,.031,33,1]]){
     picnicTable(g,x,z,seed,{y:ground(x,z),angle,againstWall:style===2,style})
   }
   parasol(g,-37.092,64.066)
-  const edge=trough(g,-38.127,64.05,3.034,PI/2,false,26)
-  for(let j=0;j<10;j++)plants.plant(-38.146,edge-.023,62.794+j*.282,.725+.241*cos(j*2.5),.138,52)
+  const edge=trough(g,-38.2,64.05,3.034,PI/2,false,26)
+  for(let j=0;j<10;j++)plants.plant(-38.219,edge-.023,62.794+j*.282,.725+.241*cos(j*2.5),.138,52)
   gate(g,plants)
   plants.emit()
 }

@@ -2,13 +2,13 @@
 // bends and levels are surveyed, the service entrances are interpretive.
 // See data/geo/pink.md for the references and the measured sections.
 import * as T from 'three'
-import {group,place,box,cyl,bar,mesh,paint,PI,cos,sin} from './core.js'
+import {group,place,box,cyl,bar,mesh,paint,PI,cos,sin,random} from './core.js'
 import {ground,hit,disc} from './ground.js'
 import {nevillOffset} from './grades.js'
 import {wallFrame,elevation,slabRoof,masonry,cornice,stack,pipe,brick,honey,render,iron,dark,
   lead,ivory,brass,zinc,blockStone,roofTile,plate,caption,artwork} from './masonry.js'
-import {lampBracket,drain,accessCover,channel} from './mewsDetails.js'
-import {bollard} from './furniture.js'
+import {lampBracket,drain,accessCover,channel,streetName} from './mewsDetails.js'
+import {bollard,planter,hangingBasket} from './furniture.js'
 
 const chalk=paint(0xe9e7df),black=paint(0x1e2024,.56,.19),reed=paint(0x253836,.55)
 const taupe=paint(0xb8af9b),gold=paint(0xb09259,.41,.59)
@@ -446,9 +446,11 @@ function officeBlock(g,footprints){
 }
 export function pinkAlley(g,footprints){
   numberSeven(g)
+  backs(g,footprints)
   numberFive(g)
   serviceCourt(g)
   officeBlock(g,footprints)
+  vintryGully(g)
 }
 function coachLamp(q,x,y,z){
   const g=place(q,group(),x,y,z)
@@ -508,4 +510,204 @@ function officeSash(q,x,y,w,h,id,arch){
     b.rotation.z=-p*.226
   }
   box(g,petrol,0,h-.005,-.012,w,.053,.059)
+}
+// Service doors on the back of the Lower Walk. Original shop projections
+// vary in depth. The occupied wings here close the joints between them.
+function footprint(g,map,edge,rear,h){
+  const path=edge.concat(rear)
+  map.push(path)
+  slabRoof(g,roofTile,path,h-.156,.176)
+}
+function verticalDuct(q,x,y,H){
+  const steel=paint(0xa4a5a2,.523,.506)
+  cyl(q,steel,x,(H+y)/2,.245,.168,.168,H-y,16)
+  for(let i=y+.121;i<H-.1;i+=1.45){
+    box(q,lead,x,i,.115,.14,.166,.211)
+    cyl(q,zinc,x,i,.245,.178,.178,.054,16)
+  }
+  for(const d of [-.11,.108])cyl(q,steel,x,H+d,.245,.225,.225,.034,16)
+  cyl(q,lead,x,H,.246,.144,.144,.198)
+  cyl(q,zinc,x,H+.152,.246,.235,.078,.083)
+  cyl(q,zinc,x,y+.017,.109,.173,.173,.418).rotation.x=PI/2
+}
+function bayPlant(q,u,offset,seed){
+  const [x,z]=point(q,u,offset)
+  place(q.parent,planter({seed}),x,ground(x,z),z)
+  disc(x,z,.369)
+}
+function basket(q,u,h,seed){
+  box(q,iron,u,h-.146,.056,.064,.423,.074)
+  box(q,iron,u,h,.286,.052,.06,.528)
+  bar(q,iron,[u,h-.316,.068],[u,h,.407],.016,6)
+  place(q,hangingBasket({seed}),u,h,.468)
+}
+function grate(q,x,y,w=.531,h=.322){
+  box(q,lead,x,y,.045,w+.055,h+.041,.071)
+  box(q,dark,x,y,.086,w,h,.024)
+  for(let k=0;k<7;k++)box(q,zinc,x,y+((k+.5)/7-.5)*h,.107,w-.01,.017,.043).rotation.x=-.412
+}
+function dukeRear(g,footprints){
+  const a=[42.959,18.137],b=[49.842,18.503]
+  const q=frame(g,a,b,'Duke of York · service entrance')
+  const y=base(q,3.248),floor=y+.267,w=q.len
+  const cuts=[[1.143,floor+.683,1.119,1.468,'blind'],[3.437,floor,1.122,2.369,'solid'],
+    [5.537,floor+.683,1.211,1.478,'sash']]
+  for(const x of [1.291,3.464,5.632])cuts.push([x,4.576,1.239,1.722])
+  elevation(q,render,-.134,7.51,cuts,{jamb:whiteWash})
+  band(q,black,.455,.696,.12)
+  band(q,lead,3.742,.116,.209,.068)
+  cornice(q,7.484,.053,chalk)
+  const side=frame(g,[42.97,17.487],a,'Duke of York · corner')
+  elevation(side,render,-.116,7.524)
+  band(side,black,.455,.691,.11)
+  pipe(q,.216,y-.06,7.568,.144)
+  pipe(q,4.269,y-.151,7.46)
+  box(q,iron,3.435,floor+2.496,.411,1.681,.099,.936)
+  for(const s of [-1,1])bar(q,iron,[3.432+s*.726,floor+2.093,.044],[3.432+s*.726,floor+2.49,.765],.024,6)
+  caption(q,['THE DUKE OF YORK','~DELIVERIES'],3.439,floor+1.545,.053,.813,.217,'#222017','#f4deac',{track:.036})
+  for(let k=0;k<2;k++){
+    masonry(q,blockStone,3.443,floor-.114-.157*k,.163+.139*k,1.404,.244,.345+k*.279)
+  }
+  solid(q,3.443,.311,1.458,.682)
+  grate(q,5.291,3.296)
+  verticalDuct(q,6.012,4.089,8.123)
+  lampBracket(q,2.537,3.314)
+  basket(q,6.267,3.745,689)
+  bayPlant(q,.852,.489,74)
+  footprint(g,footprints,[a,b],[[49.728,17.337],[43.04,17.293]],7.483)
+  return b
+}
+
+function backs(g,footprints){
+  const duke=dukeRear(g,footprints)
+  const p0=[49.531,19.213],p1=[55.439,20.166],p2=[61.8,21.17],p3=[65.28,22.001]
+  const corner=frame(g,duke,p0,'Service entrance · No. 15')
+  elevation(corner,brick,-.32,9.767)
+  const shop=frame(g,p0,p1,'No. 15 · rear')
+  const side=wallFrame(g,...p0,50.946,11.686)
+  elevation(side,brick,-.462,9.746)
+  pipe(shop,shop.len-.147,-.37,9.805,.122)
+  const floor=base(shop,1.597)+.182
+  const cuts=[[1.417,floor,1.153,2.273,'service'],[3.973,.985,1.923,1.735,'office']]
+  for(let i=0;i<3;i++)for(const h of [4.023,6.997])cuts.push([1.059+1.925*i,h,1.147,1.867])
+  elevation(shop,honey,-.371,9.762,cuts,{soldiers:true})
+  band(shop,lead,.107,.614,.128,.011)
+  cornice(shop,9.737)
+  streetName(shop,.625,3.266,.041,'PINK ALLEY')
+  caption(shop,'15',1.41,1.97,.048,.176,.134,'#292928','#fff4dd',{border:false})
+  bayPlant(shop,2.61,.417,1824)
+  lampBracket(shop,2.233,2.891,.096)
+  masonry(shop,blockStone,1.417,floor-.131,.108,1.305,.26,.347)
+  solid(shop,1.417,.152,1.324,.349)
+  grate(shop,4.732,.633,.516,.226)
+  footprint(g,footprints,[p0,p1],[[56.415,12.83],[50.675,11.92]],9.763)
+  const main=frame(g,p1,p2,'No. 13 · yard')
+  const y=base(main,4.445)+.187
+  const windows=[[1.362,.981,1.537,1.543,'sash'],[4.366,y,1.531,2.414,'solid']]
+  for(const x of [1.389,4.372])for(const h of [4.067,7.035])windows.push([x,h,1.339,1.964,'sash'])
+  elevation(main,whiteWash,-.767,9.899,windows)
+  band(main,plinth,-.224,.632,.148)
+  cornice(main,9.845)
+  band(main,chalk,3.596,.114,.148)
+  pipe(main,.211,-.281,9.784)
+  pipe(main,5.939,-.715,9.886,.097)
+  verticalDuct(main,2.957,2.341,10.426)
+  solid(main,2.937,.154,.41,.562)
+  for(const x of [3.33,5.365])box(main,ivory,x,y+1.208,.062,.154,2.533,.192)
+  masonry(main,blockStone,4.378,y-.169,.118,2.041,.332,.416)
+  solid(main,4.378,.176,2.142,.413)
+  box(main,lead,4.363,y+2.553,.195,2.387,.152,.588)
+  caption(main,'13',4.361,y+1.779,.051,.182,.156,'#202422','#ffeacb',{border:false})
+  grate(main,.887,.56)
+  footprint(g,footprints,[p1,p2],[[63.422,13.567],[56.415,12.83]],9.898)
+  const wing=frame(g,p2,p3,'No. 11 · rear')
+  elevation(wing,honey,-.992,10.438,[[1.882,.813,1.313,1.687],[1.899,4.071,1.313,1.88],[1.878,7.418,1.313,1.854]],{soldiers:true})
+  cornice(wing,10.38,.08,taupe)
+  pipe(wing,wing.len-.128,-.779,10.337,.141)
+  lampBracket(wing,.486,2.782)
+  compressor(wing,1.627,base(wing,1.63,.405))
+  footprint(g,footprints,[p2,p3],[[66.619,14.01],[63.422,13.567]],10.428)
+  // The back of Collared projects beyond the adjacent clapboard. A
+  // narrow return, ductwork and a narrower sash sit in the recess.
+  const p4=[70.54,23.02],p5=[71.10,21.845]
+  const bay=frame(g,p3,p4,'No. 9 · rear projection')
+  const u=base(bay,3.758)+.196
+  const insert=[[1.186,.511,1.19,1.591,'office'],[3.636,u,1.041,2.369,'solid']]
+  for(const x of [1.218,3.598])for(const v of [3.608,6.58,9.612])insert.push([x,v,1.093,1.819])
+  elevation(bay,render,-1.063,12.406,insert)
+  cornice(bay,12.404)
+  band(bay,lead,9.055,.118,.147)
+  band(bay,lead,3.071,.104,.208)
+  band(bay,plinth,-.551,.462,.116,.018)
+  masonry(bay,blockStone,3.639,u-.174,.164,1.301,.343,.38)
+  solid(bay,3.639,.172,1.353,.431)
+  pipe(bay,4.827,-.971,12.35,.126)
+  grate(bay,1.198,-.006)
+  basket(bay,2.865,2.755,25)
+  bayPlant(bay,4.867,.552,86)
+  const west=wallFrame(g,...p3,66.616,14.012)
+  elevation(west,whiteWash,-1.054,12.403)
+  const east=frame(g,p4,p5,'No. 9 · service return')
+  elevation(east,whiteWash,-1.078,12.407)
+  const depth=wallFrame(g,...p5,73.714,15.207)
+  elevation(depth,whiteWash,8.351,12.396)
+  footprint(g,footprints,[p3,p4,p5],[[73.714,15.207],[66.616,14.012]],12.344)
+  stack(bay,3.921,12.358,-1.486,.772,1.326)
+  const end=[80.809,24.39]
+  const seven=frame(g,p5,end,'No. 7 · rear weatherboarding')
+  const baseLine=ground(80.275,11.071)
+  const pane=[[1.433,-.051,1.205,1.576,'office'],[4.19,-.044,1.317,1.562,'blind'],[7.854,-.684,1.136,2.296,'service']]
+  for(const j of [1.245,4.132,7.895])pane.push([j,3.934,1.211,1.903],[j,6.834,1.211,1.391])
+  elevation(seven,whiteWash,-1.263,baseLine+9.175,pane)
+  boarding(seven,2.918,baseLine+9.13,pane)
+  band(seven,lead,baseLine+9.14,.151,.231,.03)
+  band(seven,ivory,2.92,.162,.236,.031)
+  band(seven,dark,-.994,.586,.146,.021)
+  for(const a of [.352,5.783,9.62])pipe(seven,a,-1.216,baseLine+9.14,.121)
+  for(const x of [6.718,8.932])box(seven,ivory,x,.483,.039,.191,2.761,.238)
+  box(seven,lead,7.813,1.896,.261,2.673,.204,.837)
+  lampBracket(seven,6.871,1.722,.08)
+  for(let k=0;k<2;k++)masonry(seven,blockStone,7.838,-.816-.151*k,.163+k*.153,1.397,.241,.372+k*.287)
+  solid(seven,7.835,.31,1.48,.711)
+  grate(seven,3.84,-.378,.613,.251)
+  compressor(seven,1.604,-.977)
+  bayPlant(seven,9.141,.494,201)
+  const turn=frame(g,end,[80.785,23.78],'No. 7 · mitre')
+  elevation(turn,whiteWash,-1.342,baseLine+9.166)
+  band(turn,ivory,2.933,.182,.244,.035)
+  footprint(g,footprints,[p5,end],[[80.85,23.733],[71.114,19.466]],baseLine+9.166)
+}
+// The gully in the August 2025 view turns into the alley and runs down
+// towards the bins. Keep the three narrow courses tangent to the fall.
+function vintryGully(g){
+  const clay=[0x92624c,0x7e5545,0x99624b,0x694b3f,0x794839,0x67493e]
+  const line=new T.CatmullRomCurve3([[86.658,13.75],[86.111,16.988],[84.933,20.52],
+    [84.368,22.69],[83.85,25.121],[82.87,28.581],[82.515,29.75]].map(([x,z])=>new T.Vector3(x,0,z)))
+  const n=Math.ceil(line.getLength()/.213),rng=random(13466)
+  for(let i=0;i<n;i++){
+    const a=line.getPointAt(i/n),b=line.getPointAt((i+1)/n)
+    const theta=-Math.atan2(b.z-a.z,b.x-a.x)
+    const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,h=ground(x,z)
+    const q=place(g,group(),x,h,z)
+    const fall=(ground(b.x,b.z)-ground(a.x,a.z))/b.distanceTo(a)
+    const slope=(ground(x+.13*sin(theta),z+.13*cos(theta))-ground(x-.13*sin(theta),z-.13*cos(theta)))/.26
+    q.rotation.set(-Math.atan(slope),theta,Math.atan(fall),'YXZ')
+    for(let j=-1;j<=1;j++)box(q,clay[Math.floor(rng()*clay.length)],0,.0017+Math.abs(j)*.003,j*.087,b.distanceTo(a)-.005,.022,.082)
+    if(i>8&&rng()<.299){
+      const dz=rng()<.5?.137:-.137
+      for(let k=0;k<7;k++){
+        const u=(rng()-.5)*.111
+        const blade=box(q,[0x696533,0x56582c,0x858049][k%3],u,.024,dz,.007,.028+rng()*.053,.004)
+        blade.rotation.set((rng()-.5)*1.18,rng(),(rng()-.5)*2.2)
+      }
+    }
+  }
+  drain(g,85.945,17.455,.443,.301,false,-1.884)
+  drain(g,82.873,28.555,.606,.357,false,-1.888)
+  accessCover(g,84.387,19.839,-1.921,.439)
+  for(const [x,z] of [[52.288,20.425],[65.627,23.853],[72.64,24.648]]){
+    drain(g,x,z,.405,.248,false,-.218)
+  }
+  accessCover(g,57.921,22.779,-.166,.558)
+  accessCover(g,78.697,26.465,-.258,.462)
 }
