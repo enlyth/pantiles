@@ -1,0 +1,22 @@
+# Street furniture and the spring
+
+[Street and furniture photographs](references.txt) and [Bath House photographs](bathhouse.txt) index the Wikimedia Commons source pages, including author and licence information. Each list uses one-based line numbers below. I used the photographs for shape, finish, layout and proportion studies. The scene uses original procedural meshes, materials and signs. It does not load these reference photographs.
+
+## Bandstand
+
+* The [planning noise report](https://docs.planning.org.uk/20251024/238/T46EWYTYJ6W00/gyjo880ro5f95jgf.pdf), PDF pages 5–7, shows the position and orientation in relation to the Royal Victoria building, the hotel and the Lower Walk railing. Its perspective views show the LIVE lettering, sand-coloured gravel, painted block plinth and angled Upper Walk sign.
+* Street photographs 1, 6, 13, 14, 16 and 22 show the side steps, chamfered platform, six posts, rear enclosure and stage lights. Photographs 18 and 23 show the curved slate roof, split hip flashings and gold finials. The platform measures roughly 7.8 × 5.3 m in the model. Dimensions are estimates from the photographs.
+* Photographs span different events and repaintings. The backdrop combines a framed design with the live-music theme. It omits sponsor logos.
+
+## Upper and Lower Walk
+
+* Street photographs 18 and 23 show the square table tops, pedestal bases, woven oval chairs, golden tubular frames, clipped bay trees, crossbars and opal panes in the lamps. Photographs 25, 29 and 37–39 show parasols, chalkboards and planters.
+* Street photographs 24, 26 and 34 locate the projecting double-faced clock above the arcade at number 26. The black case has a gilt dial and a scrolled bracket.
+* Street photographs 41, 44, 48 and 54 show the replica Penfold hexagonal pillar box in front of number 37. The small printed collection notice and café menus are illustrative.
+* Street photographs 57–76 document the sheltered pedestrian route and hanging displays.
+
+## Chalybeate Spring
+
+* Bath House photographs 1–11 show the three arched windows, four pairs of fluted columns on plinths, low decorative railings, dentil course, fascia and parapet.
+* Photographs 17–22 show a round basin, iron staining, small inlet and grill. Photographs 24 and 26 distinguish the central history display from the right-hand water feature. Photographs 27, 32 and 33 show the Dudley memorial and lettering.
+* The model combines a flowing spring with the dark history board seen in an earlier view. The memorial is simplified. The history label summarises [Visit Tunbridge Wells](https://visittunbridgewells.com/things-to-do/top-attractions/the-chalybeate-spring/) and the [Heritage Walking Trail](https://visittunbridgewells.com/wp-content/uploads/2024/03/Heritage_Walking_Trail.pdf), stop 7.

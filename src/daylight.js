@@ -1,0 +1,218 @@
+import * as T from 'three'
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import './core.js'
+
+// Match the two solar directions in scripts/lighting/bake.cpp. At dusk
+// only diffuse skylight, practicals and the blue of the sky remain.
+export const times={
+  day:{title:'Daylight',texture:'./textures/sky.hdr',sun:[.51,.765,.43],key:0xffecd0,strength:5.4,
+    light:[1.88,2.2,2.79],bounce:[3.36,2.76,2.25],haze:0xc3d3de,fog:.0042,sky:[1.84,1.9,2.02],
+    elevation:48,exposure:1.19,glow:.12,indoor:.16,brightness:.275},
+  afternoon:{title:'Golden hour',texture:'./lighting/afternoon.hdr',sun:[-.86,.445,-.247],key:0xffbc76,strength:6.35,
+    light:[1.38,1.55,2.17],bounce:[4.5,2.54,1.18],haze:0xe9b991,fog:.005,sky:[1.8,1.62,1.49],
+    elevation:19.2,exposure:1.32,glow:.205,indoor:.26,brightness:.226},
+  dusk:{title:'Dusk',texture:'./lighting/dusk.hdr',sun:[-.86,.445,-.247],key:0x9cb7ff,strength:0,
+    light:[.32,.54,1.08],bounce:[0,0,0],haze:0x6f859e,fog:.006,sky:[.135,.221,.42],
+    elevation:20.6,exposure:1.5,glow:1.58,indoor:1,brightness:.104}
+}
+const presets=Object.keys(times)
+const skies=new Map()
+function loadSky(time){
+  if(!skies.has(time)){
+    skies.set(time,new HDRLoader().loadAsync(times[time].texture).then(t=>{
+      t.wrapS=T.RepeatWrapping
+      t.mapping=T.UVMapping
+      return t
+    }))
+  }
+  return skies.get(time)
+}
+const fieldUniforms={
+  lightField:{value:null},
+  skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
+  lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
+}
+async function loadField(){
+  if(!('DecompressionStream' in window))return false
+  const buf=await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./lighting/irradiance.bin')
+  const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const data=new Uint8Array(await new Response(stream).arrayBuffer())
+  if(data.length!==416*36*208*4)throw Error('Unexpected dimensions for the light field')
+  const t=new T.Data3DTexture(data,416,36,208)
+  t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=t.magFilter=T.LinearFilter
+  t.needsUpdate=true
+  fieldUniforms.lightField.value=t
+  return true
+}
+// A continuous half-metre grid spans both walks, the mews and the west
+// return. Sample just in front of the wall to avoid including its interior.
+const fieldShader=`
+uniform highp sampler3D lightField;
+uniform vec3 skyFactor,solarFactor;
+uniform float ambientFloor,lampFactor,eveningFactor;
+vec4 readField(vec3 p) {
+  vec3 grid=2.*(p+vec3(92.,1.8,18.));
+  vec4 field=texture(lightField,(grid+.5)/vec3(416.,36.,208.));
+  float outer=max(max(abs(p.x-12.)-99.,abs(p.z-34.)-47.),p.y-12.);
+  field=field*field*vec4(1.6,.6,.6,7.);
+  return mix(field,vec4(.87,.1,.078,0.),smoothstep(.0,5.,outer));
+}
+`
+const indirect=`
+  vec3 wn=normalize(normal*mat3(viewMatrix));
+  vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
+  vec4 field=readField(wp+wn*.305);
+  float skyAccess=field.x;
+  float groundGlow=mix(field.y,field.z,eveningFactor);
+  vec3 skyLight=skyFactor*(.15+pow(skyAccess,.81)*.93)*(.8+.29*wn.y);
+  vec3 bounced=solarFactor*groundGlow*(1.-.35*wn.y);
+  vec3 practical=vec3(1.,.51,.21)*field.w*lampFactor;
+  irradiance=vec3(ambientFloor)+skyLight+bounced+practical;
+  iblIrradiance=vec3(0.);
+  float glassFactor=1.-smoothstep(.18,.36,material.roughness);
+  radiance*=mix(.23+skyAccess*.69,3.85,glassFactor);
+`
+function applyField(m){
+  const original=m.onBeforeCompile,oldKey=m.customProgramCacheKey()
+  m.customProgramCacheKey=()=>oldKey+'field'
+  m.onBeforeCompile=function(shader,renderer){
+    original.call(this,shader,renderer)
+    Object.assign(shader.uniforms,fieldUniforms)
+    const token='#include <lights_fragment_end>'
+    shader.fragmentShader=fieldShader+shader.fragmentShader.replace(token,indirect+token)
+  }
+}
+function addSky(scene){
+  const uniforms={pano:{value:null},intensity:{value:new T.Vector3()},offset:{value:0},altitude:{value:0}}
+  const material=new T.ShaderMaterial({
+    uniforms,side:T.BackSide,depthWrite:false,
+    vertexShader:`
+      varying vec3 direction;
+      void main(){
+        direction=position;
+        gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
+      }`,
+    fragmentShader:`
+      uniform sampler2D pano;
+      uniform vec3 intensity;
+      uniform float offset,altitude;
+      varying vec3 direction;
+      void main(){
+        vec3 d=normalize(direction);
+        vec2 st=vec2(atan(d.z,d.x)*.159154943+offset,.5+atan(d.y*altitude,length(d.xz))*.318309886);
+        vec3 col=texture2D(pano,st).rgb*intensity;
+        gl_FragColor=vec4(min(col,vec3(22.,20.,18.)),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  })
+  const dome=new T.Mesh(new T.SphereGeometry(12,32,24),material)
+  dome.frustumCulled=false;dome.renderOrder=2000
+  scene.add(dome)
+  return function updateSky(s,map){
+    const [x,y,z]=s.sun
+    uniforms.pano.value=map
+    uniforms.offset.value=(s===times.day?.595:.6)-Math.atan2(z,x)/(Math.PI*2)
+    uniforms.altitude.value=Math.tan(s.elevation*Math.PI/180)*Math.hypot(x,z)/y
+    uniforms.intensity.value.set(...s.sky)
+  }
+}
+function shadeLamps(m,s){
+  const type=m.userData.light||m.userData.pubLight
+  if(!type)return
+  const k=s.indoor
+  if(type==='festoon'){
+    m.color.set(0xffcf7d).multiplyScalar(.72+k*k*21)
+  }else if(type==='shop'){
+    m.color.setRGB(.25+.84*k,.24+.65*k,.218+.49*k)
+  }else if(m.emissive){
+    if(type.startsWith('pane')){
+      const variant=Number(type.slice(-1))
+      const dim=[0,.45,1,0,.1,.76][variant]||.01
+      m.emissiveMap=m.map
+      m.emissive.set(0xffb065)
+      m.emissiveIntensity=dim*k*k*3.6
+    }else{
+      m.emissive.set(0xffb35b)
+      if(type==='glass')m.emissiveIntensity=.21*k
+      else if(type==='window')m.emissiveIntensity=.54*k
+      else if(type==='pendant')m.emissiveIntensity=1.32+k*4
+      else m.emissiveIntensity=.09+k*k*12
+    }
+  }
+}
+// Fit the shadow frustum to both walks and the mews, irrespective of bearing.
+// Its long axis follows the promenade. Rebuild only on a lighting change.
+function aimSun(sun,s){
+  const d=new T.Vector3(...s.sun).normalize(),center=new T.Vector3(8,3,17)
+  sun.position.copy(center).addScaledVector(d,157);sun.target.position.copy(center)
+  sun.color.set(s.key);sun.intensity=s.strength
+  const cam=sun.shadow.camera
+  cam.up.set(0,0,-1)
+  const x=new T.Vector3().crossVectors(cam.up,d).normalize()
+  const y=new T.Vector3().crossVectors(d,x)
+  const box=new T.Box2()
+  for(const [u,v] of [[-91,-17],[115,-17],[115,33],[43,84],[-84,84],[-91,33]]){
+    for(const h of [-2,19]){
+      const p=new T.Vector3(u,h,v).sub(center)
+      box.expandByPoint(new T.Vector2(p.dot(x),p.dot(y)))
+    }
+  }
+  Object.assign(cam,{left:box.min.x-2,right:box.max.x+2,top:box.max.y+2,bottom:box.min.y-2,near:8,far:300})
+  cam.updateProjectionMatrix()
+}
+export async function daylight(renderer,scene,compact,initial){
+  const hasFloat=renderer.extensions.has('EXT_color_buffer_float')
+  const [map,field]=await Promise.all([loadSky(initial),loadField().catch(e=>{console.warn(e);return false})])
+  const sun=new T.DirectionalLight()
+  const resolution=Math.min(renderer.capabilities.maxTextureSize,compact?4096:8192)
+  sun.castShadow=true
+  sun.shadow.mapSize.set(resolution,Math.round(resolution*(compact?.625:.75)))
+  sun.shadow.bias=-.000045;sun.shadow.normalBias=.017;sun.shadow.radius=2.04
+  const sky=new T.HemisphereLight(0xc3dcff,0xffefdc,1.25)
+  scene.add(sun,sun.target)
+  scene.add(sky)
+  scene.fog=new T.FogExp2(0xc3d3de,.0042)
+  const updateSky=addSky(scene)
+  const cube=new T.WebGLCubeRenderTarget(compact?128:256,{type:hasFloat?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+  const probe=new T.CubeCamera(.18,250,cube)
+  probe.position.set(32,4,-3.8)
+  const materials=new Set()
+  let current,requested=initial
+  function apply(time,texture){
+    current=time
+    const s=times[time]
+    aimSun(sun,s)
+    updateSky(s,texture)
+    sky.intensity=s.light[1]*(field?.46:.62)
+    fieldUniforms.ambientFloor.value=s.brightness
+    fieldUniforms.lampFactor.value=s.glow
+    fieldUniforms.skyFactor.value.set(...s.light)
+    fieldUniforms.solarFactor.value.set(...s.bounce)
+    fieldUniforms.eveningFactor.value=time==='day'?0:1
+    for(const m of materials)shadeLamps(m,s)
+    scene.fog.color.set(s.haze);scene.fog.density=s.fog
+    renderer.toneMappingExposure=s.exposure
+    renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+    scene.environment=null
+    probe.update(renderer,scene)
+    scene.environment=cube.texture
+    scene.environmentIntensity=.59
+  }
+  return {
+    attach(world){
+      for(const mesh of world.children)materials.add(mesh.material)
+      if(field)for(const m of materials)if(m.isMeshStandardMaterial)applyField(m)
+      apply(initial,map)
+    },
+    get current(){return current},
+    async set(time){
+      if(!presets.includes(time))return
+      requested=time
+      if(time!==current){
+        const map=await loadSky(time)
+        if(requested===time)apply(time,map)
+      }
+    }
+  }
+}

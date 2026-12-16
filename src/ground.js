@@ -1,0 +1,270 @@
+import {indexObstacles,navigation as makeRoute} from './navigation.js'
+export {slide} from './navigation.js'
+import * as T from 'three'
+import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clamp,round,max,min,cos,sin} from './core.js'
+import {railing} from './furniture.js'
+import {grade,linden,diagonal,patioHeight} from './grades.js'
+
+// Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
+export const upper=x=>profile(x,[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36]])
+const lane=(x,z)=>lerp(profile(x,[[-11,.09],[-3,1.28],[5,1.30],[35,1.2],[65,.70],[71,.56],[88,.2],[96,.12],[117,.6]]),profile(x,[[-20,0],[55,.04],[90,.12],[120,.45]]),ramp(z,2,21))
+export const lower=(x,z)=>grade(x,z,lerp(lane(x,z),.11,ramp(z,2,6.7)*ramp(x,3,-3)))
+const lindenHead=(x,z)=>lerp(lerp(upper(x),linden(z),ramp(z,-.4,1.15)),lower(x,z),ramp(z,5.6,10.5))
+const edge=-.4
+export function ground(x,z){
+  if(x>=-2.05&&x<=4.94&&z>=10.53&&z<=18.75)return -.48+.60*ramp(z,17.56,18.75)
+  if(x>=4.94&&x<=13.19&&z>=16.46&&z<=18.75)return lerp(1.602,lower(13.19,z),ramp(x,10.67,13.19))
+  if(z>23){
+    if(x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return patioHeight(x)
+    if(x>=-35.5&&x< -32&&z>=44.95&&z<=50.36)return lerp(-.812,.23,ramp(x,-35.5,-33.06))
+    return lower(x,z)
+  }
+  if(x< -68&&z>=edge&&z<10.5&&z>diagonal(x))return lindenHead(x,z)
+  // The bandstand's three side steps are on its south-west face.
+  const dx=abs(x+32.52),dz=abs(z-6.91)
+  if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return upper(-32.52)+.55
+  if(x>=-37.32&&x<=-36.42&&abs(z-5.91)<.47)return lerp(upper(x),upper(-32.52)+.55,ramp(x,-37.32,-36.42))
+  if(x<-12&&z<10.5&&x>=-91)return upper(x)
+  if(x>=-12&&x<=71&&z<edge)return upper(x)
+  if(x>=-12&&x<-3&&z<=6.7)return lerp(upper(x),lower(x,6.7),ramp(z,edge,6.7))
+  if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.4)return lerp(upper(x),lower(x,1.4),ramp(z,edge,1.4))
+  if(x>71&&x<72.8&&z<1.4)return lerp(upper(71),lower(72.8,z),clamp(Math.hypot(x-71,max(0,z-edge))/1.8))
+  return lower(x,z)
+}
+const planes=[],bounds=[]
+export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:cos(angle),s:sin(angle),shade})
+export const disc=(x,z,r)=>planes.push({x,z,r})
+export function polygonBounds(){
+  // Close the ends of the model at the streets, keeping the internal passages open.
+  const outside=[[-86,-15],[-86,48],[-46,50],[-46,70],[-32,75],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[54,26],[86,32],[106,22],[111,15],[93,-11],[67,-16],[-86,-15]]
+  const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
+  for(const line of [outside,island])for(let i=1;i<line.length;i++){
+    const [x,z]=line[i-1], [X,Z]=line[i]
+    const len=Math.hypot(X-x,Z-z)
+    hit((x+X)/2,(z+Z)/2,len+.45,.45,-Math.atan2(Z-z,X-x),false)
+  }
+}
+export function terrain(){
+  const g=group()
+  const flags=pbr('stone_pavers',0xffffff,.92),red=pbr('square_pavers'),gravel=pbr('gravelly_sand',0xffffff,.72),road=pbr('brick_pavement_02'),stone=pbr('cobblestone_floor_03')
+  const setts=pbr('brick_pavement_04',0xffffff,.51),bricks=pbr('brick_pavement_04',0xffffff,.61)
+  const yard=pbr('herringbone_pavement_03',0xffffff,.45),asphalt=pbr('asphalt_04',0xb6babe,.45)
+  setts.color.setRGB(1.74,2.38,2.71)
+  bricks.color.setRGB(1.81,1.43,1.35)
+  yard.color.setRGB(3.02,2.67,2.5)
+  flags.color.setRGB(1.78,1.87,1.98);gravel.color.setRGB(1.04,1.25,1.49);red.color.setRGB(1.41,1.54,1.48)
+  for(const m of [flags,red,gravel,road,stone,setts,bricks,yard,asphalt]){m.vertexColors=true;receivers.add(m)}
+  // Surface strips have continuous metre-based UVs and a shallow ambient falloff under the arcade.
+  function patch(a,b,c,d,fn,m,repeat=3,shade=false){
+    const v=[],uv=[],idx=[],col=[]
+    const step=a<-200?12:c>=21&&b> -42?.45:.84
+    const nx=Math.ceil((b-a)/step),nz=Math.ceil((d-c)/step)
+    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+      const x=lerp(a,b,i/nx),z=lerp(c,d,j/nz),k=v.length/3
+      v.push(x,fn(x,z),z)
+      if(m===bricks)uv.push(z/repeat,x/repeat)
+      else uv.push(x/repeat,-z/repeat)
+      const front=profile(x,[[-80,-6],[-40,-7],[0,-10],[40,-10],[70,-7]])
+      let value=(shade?.81+.19*ramp(z,front,front+4.5):1)*(.95+.045*sin(x*2+z)*cos(z*2)+.06*sin(x*.76+z*.71))
+      const damp=(.5+.5*cos(x*.62-z*.12)*sin(.85*z+sin(x)*.6))**4
+      col.push(value*(1-.20*damp),value*(1-.115*damp),value*(1-.175*damp))
+      if(j&&i)idx.push(k-1,k,k-nx-2,k,k-nx-1,k-nx-2)
+    }
+    mesh(g,buffers(v,idx,uv,null,col),m)
+  }
+  patch(-225,225,-140,155,()=>-2.15,road,4)
+  patch(-91,-12,-18,-.4,upper,flags,3.75,true)
+  patch(-68,-12,-.4,10.5,upper,gravel,3.4)
+  patch(-94,-68,-.4,10.5,lindenHead,setts,1.98)
+  // The end of the raised walk tapers into Linden Park Road.
+  {
+    const v=[],idx=[],uv=[],col=[]
+    for(let i=0;i<=40;i++){
+      const x=lerp(-84,-68,i/40),k=i*2
+      for(const z of [edge,diagonal(x)]){
+        v.push(x,upper(x),z);uv.push(x/3.4,-z/3.4);col.push(1,1,1)
+      }
+      if(i)idx.push(k-2,k-1,k,k,k-1,k+1)
+    }
+    mesh(g,buffers(v,idx,uv,null,col),gravel)
+  }
+  patch(-12,71,-18,edge,upper,flags,3.75,true)
+  patch(-94,-75,10.5,42,lower,setts,1.98)
+  patch(-75,-12,10.5,27,lower,road,3.1)
+  patch(-12,76,edge,10.53,lower,red,3.9)
+  patch(-12,-2.05,10.53,18.75,lower,red,3.9)
+  patch(4.94,76,10.53,18.75,lower,red,3.9)
+  patch(-12,76,18.75,23.5,lower,red,3.9)
+  patch(-2.05,4.94,10.53,17.56,()=>-.48,bricks,2.06)
+  patch(-75,-12,27,42,lower,asphalt,4)
+  patch(-94,-42,42,91,lower,asphalt,4)
+  patch(-42,-12,42,62,lower,setts,1.98)
+  patch(-12,76,23.5,62,lower,bricks,2.06)
+  // The glass canopy covers a terrace below the level of the adjacent lane.
+  patch(-42,-18.4,62,83,lower,setts,1.98)
+  patch(-18.4,-10.95,62,63.07,lower,setts,1.98)
+  patch(-18.4,-10.95,70.53,83,lower,setts,1.98)
+  patch(-10.95,11.2,62,72.14,lower,yard,2.06)
+  patch(-10.95,.45,72.14,83,lower,yard,2.06)
+  patch(.45,11.2,73.4,83,lower,bricks,2.06)
+  patch(11.2,42,62,83,lower,bricks,2.06)
+  patch(71,72.8,-18,edge,lower,red,3.9)
+  patch(72.8,76,-18,edge,lower,red,3.9)
+  patch(76,119,-18,35,lower,red,3.9)
+  function wall(x,z,X,Z,f,h=0,mat=stone){
+    const v=[],u=[],i=[],c=[]
+    const len=Math.hypot(X-x,Z-z),n=Math.ceil(len*2)
+    for(let k=0;k<=n;k++){
+      const a=lerp(x,X,k/n),b=lerp(z,Z,k/n),y=f(a,b)+h
+      v.push(a,-.24,b,a,y,b);u.push(k*len/n/2,0,k*len/n/2,y/2);c.push(.38,.33,.32,1,1,1)
+      if(k)i.push(2*k-2,2*k,2*k+1,2*k-2,2*k+1,2*k-1)
+    }
+    mat.side=T.DoubleSide
+    mesh(g,buffers(v,i,u,null,c),mat)
+  }
+  wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper);wall(-91,-18,-91,10.5,upper)
+  wall(-12,10.5,-12,edge,upper)
+  wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)
+  const stoneBlock=pbr("cobblestone_floor_03",0xd7cabb,.6)
+  const curb=pbr("stone_pavers",0xffffff,.3),iron=paint(0x232426,.38,.56)
+  function fence(x,z,X,Z,rail=true){
+    const n=Math.ceil(Math.hypot(X-x,Z-z)/2.7),rot=-Math.atan2(Z-z,X-x)
+    for(let i=0;i<n;i++){
+      const a=lerp(x,X,(i+.5)/n),b=lerp(z,Z,(i+.5)/n),w=Math.hypot(X-x,Z-z)/n,y=upper(a)
+      box(g,curb,a,y+.04,b,w+.008,.16,.28,rot)
+      if(rail)place(g,railing(w),a,y+.11,b,rot)
+    }
+    hit((x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.23,rot)
+  }
+  fence(-83.86,edge-.14,-67.95,10.35);fence(-67.95,10.35,-12.15,10.35);fence(-12.15,10.35,-12.15,-.4)
+  fence(-3.05,6.7,-3.05,edge)
+  wall(-3,edge,-3,6.7,upper)
+  const treadMat=pbr('stone_pavers',0xffffff,.42)
+  treadMat.color.setRGB(1.75,1.94,2.06)
+  function block(x,y,z,w,d,h,slope=0,angle=0){
+    const geo=new T.BoxGeometry(w,h,d),p=geo.attributes.position,t=geo.attributes.uv
+    for(let j=0;j<p.count;j++){
+      const u=p.getX(j),v=p.getY(j),f=p.getZ(j)
+      t.setXY(j,(x+(j<8?f:u))/2.7,(z+(j>=8&&j<16?-f:v))/2.7)
+      p.setY(j,v+u*slope)
+    }
+    mesh(g,geo,treadMat,x,y-h/2,z,angle)
+  }
+  function flight(a,b,n,length){
+    // Each end follows the survey profile. Slabs overlap below the riser.
+    const height=(x,k)=>lerp(upper(x),lower(x,edge+length),k/n)
+    for(let i=0;i<n;i++){
+      const z=edge+length*(i+.5)/n,dy=length/n
+      const slabs=round((b-a)/1.15)
+      for(let j=0;j<slabs;j++){
+        const x=lerp(a,b,(j+.5)/slabs),w=(b-a)/slabs
+        const y=height(x,i),s=(height(x+w/2,i)-height(x-w/2,i))/w
+        block(x,y,z,w-.003,dy+.002,.39,s)
+        block(x,y+.001,z+dy/2,w-.003,.04,.046,s)
+      }
+    }
+  }
+  flight(-12,-3,16,7.1)
+  for(let i=0;i<3;i++){
+    const z=72.14+.42*(i+.5)
+    for(let j=0;j<9;j++){
+      const x=.45+(j+.5)*10.75/9
+      const y=.34+.15*(i+1)
+      block(x,y,z,10.75/9-.004,.425,.36)
+      block(x,y+.003,z-.201,10.75/9-.004,.048,.038)
+    }
+  }
+  function handrail(x,start,end,y,Y){
+    bar(g,iron,[x,y+.86,start],[x,Y+.86,end],.032)
+    for(let i=0;i<=4;i++)bar(g,iron,[x,lerp(y,Y,i/4)-.15,lerp(start,end,i/4)],[x,lerp(y,Y,i/4)+.86,lerp(start,end,i/4)],.026)
+    hit(x,(start+end)/2,.045,end-start)
+  }
+  handrail(-7.4,edge,6.7,upper(-7.4),lower(-7.4,6.7))
+  for(const [a,b,steps] of [[-3,4,1],[4,21],[21,28,1],[28,37],[37,44,1],[44,59],[59,71,1]]){
+    if(steps)flight(a,b,5,1.8)
+    else {
+      fence(a,edge-.1,b,edge-.1,false)
+      hit(a,.5,.05,1.8);hit(b,.5,.05,1.8)
+      for(let k=a;k<b;k+=.8){
+        const w=min(.8,b-k)
+        box(g,stoneBlock,k+w/2,upper(k)-.38,edge+.03,w-.009,.79,.24)
+      }
+    }
+  }
+  for(let i=0;i<5;i++){
+    const x=71+.36*(i+.5)
+    const y=lerp(upper(71),lower(72.8,edge),i/5)
+    for(let j=0;j<12;j++){
+      const z=edge-1.3*(j+.5)
+      block(x,y,z,1.298,.362,.48,0,PI/2)
+      block(x+.18,y+.001,z,1.298,.04,.046,0,PI/2)
+    }
+    const corner=mesh(g,new T.CylinderGeometry((i+1)*.36,(i+1)*.36,.66,9,1,false,0,PI/2),treadMat,71,y-.33,edge)
+    const uv=corner.geometry.attributes.uv,p=corner.geometry.attributes.position
+    for(let j=0;j<p.count;j++)uv.setXY(j,p.getX(j)/2.7,(p.getY(j)-p.getZ(j))/2.7)
+  }
+  // Return of the iron handrail at Bath Square
+  for(let j=0;j<=15;j++){
+    const t=j/15,x=71+t*1.45,z=edge+t*1.45,y=upper(71)-t*.83
+    bar(g,iron,[x,y-.12,z],[x,y+.91,z],j%5===0?.024:.011)
+  }
+  bar(g,iron,[71,upper(71)+.91,edge],[72.45,upper(71)+.08,edge+1.45],.035)
+  hit(71.725,edge+.725,2.06,.05,-PI/4)
+  for(const x of [21,44,59]){
+    handrail(x,edge,1.53,upper(x),lower(x,1.53))
+  
+  }
+  for(const x of [-80,-69,-56,-43,-29,-17,17,31,51,68,82]){
+    const z=x< -12? -.58:-2.7
+    const m=paint(0x3d3b37,.71,.48)
+    box(g,m,x,ground(x,z)+.008,z,.58,.018,.36)
+    for(let i=0;i<15;i++)box(g,0x17181a,x-.245+i*.035,ground(x,z)+.02,z,.016,.006,.3)
+  }
+  return g
+}
+
+// Bake the diffuse contact term at the same resolution as the plan. Narrow legs
+// and the edges of steps get a second, depth-based term in finish.js.
+const receivers=new Set()
+export function contacts(){
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+  canvas.width=4096;canvas.height=2048
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,4096,2048)
+  ctx.scale(20,20);ctx.translate(90,16)
+  for(const {x,z,r} of planes){
+    const rad=(r+.22)*1.82
+    const grad=ctx.createRadialGradient(x,z,0,x,z,rad)
+    grad.addColorStop(0,'rgba(0,0,0,.71)')
+    grad.addColorStop(.38,'rgba(0,0,0,.42)')
+    grad.addColorStop(.68,'rgba(0,0,0,.13)')
+    grad.addColorStop(1,'rgba(0,0,0,0)')
+    ctx.fillStyle=grad;ctx.fillRect(x-rad,z-rad,2*rad,2*rad)
+  }
+  for(const {x,z,w,d,c,s,shade} of bounds){
+    if(!shade)continue
+    ctx.save()
+    ctx.translate(x,z);ctx.rotate(-Math.atan2(s,c))
+    for(let i=1;i<=16;i++){
+      const s=(i/16)**2*(d>1?1.4:.7)
+      ctx.fillStyle='rgba(0,0,0,.05)'
+      ctx.fillRect(-w-s,-d-s,2*w+2*s,2*d+2*s)
+    }
+    ctx.restore()
+  }
+  const map=new T.CanvasTexture(canvas)
+  map.flipY=false
+  for(const mat of receivers){
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.shadeMap={value:map}
+      shader.vertexShader='varying vec2 shadeUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        shadeUV=(position.xz+vec2(90.,16.))/vec2(204.8,102.4);`)
+      shader.fragmentShader='varying vec2 shadeUV;uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        diffuseColor.rgb *= texture2D(shadeMap,shadeUV).r;`)
+    }
+  }
+}
+
+export function navigation(){
+  indexObstacles(bounds,planes)
+  return makeRoute(bounds,planes,ground)
+}

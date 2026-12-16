@@ -1,0 +1,23 @@
+{
+  "name": "pantiles",
+  "version": "1.0.0",
+  "description": "A walk through The Pantiles, Royal Tunbridge Wells",
+  "scripts": {
+    "test": "npm run build && node scripts/test.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview",
+    "view": "vite preview --host 127.0.0.1 --open",
+    "portable": "npm run build && node scripts/portable.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^7.3.8"
+  }
+}

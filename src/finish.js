@@ -1,0 +1,89 @@
+import * as T from 'three'
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
+
+// Reconstruct eye-space positions from the resolved depth. A spiral of samples
+// estimates short-range occlusion. A separate cross-bilateral pass keeps it off
+// silhouettes and thin geometry. Work in linear light until the final transform.
+const vertexShader=`
+varying vec2 v;
+void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`
+const common=`
+varying vec2 v;
+uniform sampler2D zMap;
+uniform vec2 pixel,cone,clip;
+float depth(vec2 p){
+  float z=texture2D(zMap,p).r;
+  return clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
+}
+float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+vec3 eye(vec2 p){return vec3((2.*p-1.)*cone,-1.)*depth(p);}
+`
+const occlusion=common+`
+void main(){
+  vec3 p=eye(v);
+  float z=-p.z;
+  if(z>65.){gl_FragColor=vec4(1.);return;}
+  vec3 l=p-eye(v-vec2(pixel.x,0.)),r=eye(v+vec2(pixel.x,0.))-p;
+  vec3 a=p-eye(v-vec2(0.,pixel.y)),b=eye(v+vec2(0.,pixel.y))-p;
+  vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(a.z)<abs(b.z)?a:b));
+  float rand=noise(gl_FragCoord.xy);
+  float theta=rand*6.283185;
+  vec2 dir=vec2(cos(theta),sin(theta));
+  float range=.77+z*.022;
+  float radius=min(.23,range/(2.*z*cone.y));
+  float sum=0.;
+  for(int i=0;i<24;i++){
+    float t=(float(i)+rand)/24.;
+    vec2 d=dir*max(1.7*pixel.y,t*t*radius)*vec2(cone.y/cone.x,1.);
+    vec3 h=eye(v+d)-p;
+    float dist=length(h);
+    sum+=max(0.,dot(n,h)/max(dist,.0001)-.066-.0017/max(dist,.0001))*(1.-smoothstep(.04,range,dist));
+    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+  }
+  float ao=exp(-sum*.32*(1.-smoothstep(30.,65.,z)));
+  gl_FragColor=vec4(ao,ao,ao,1.);
+}`
+const grade=common+`
+uniform sampler2D sceneMap,aoMap;
+void main(){
+  vec3 rgb=texture2D(sceneMap,v).rgb;
+  float z=depth(v);
+  float acc=0.,weight=0.;
+  if(z<65.){
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+      vec2 q=v+vec2(float(x),float(y))*pixel*1.45;
+      float w=1./(1.+abs(depth(q)-z)*80./z);
+      acc+=texture2D(aoMap,q).r*w;weight+=w;
+    }
+    rgb*=mix(.10,1.,acc/weight);
+  }
+  float lum=dot(rgb,vec3(.2126,.7152,.0722));
+  rgb=mix(vec3(lum),rgb,.93);
+  rgb*=vec3(1.035,1.017,.994);
+  rgb+=vec3(.004,.005,.006);
+  rgb*=1.-.37*dot(v-.5,v-.5);
+  gl_FragColor=vec4(rgb,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor.rgb+=(noise(gl_FragCoord.xy)-.5)*.012;
+}`
+export function finish(renderer,camera,compact) {
+  const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:compact?0:4,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+  const aoTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  const uniforms={zMap:{value:color.depthTexture},sceneMap:{value:color.texture},aoMap:{value:aoTarget.texture},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2(camera.near,camera.far)},cone:{value:new T.Vector2()}}
+  const quad=fragmentShader=>new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false}))
+  const ambient=quad(occlusion),final=quad(grade)
+  const size=new T.Vector2()
+  return scene=>{
+    renderer.getDrawingBufferSize(size)
+    if(size.x!==color.width||size.y!==color.height){
+      color.setSize(size.x,size.y);aoTarget.setSize(size.x,size.y)
+      uniforms.pixel.value.set(1/size.x,1/size.y)
+    }
+    const tangent=Math.tan(camera.fov*Math.PI/360)
+    uniforms.cone.value.set(tangent*camera.aspect,tangent)
+    renderer.setRenderTarget(color);renderer.render(scene,camera)
+    renderer.setRenderTarget(aoTarget);ambient.render(renderer)
+    renderer.setRenderTarget(null);final.render(renderer)
+  }
+}

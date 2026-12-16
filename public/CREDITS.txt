@@ -1,0 +1,30 @@
+The Pantiles · Royal Tunbridge Wells
+An independent artistic reconstruction of the pedestrian precinct.
+
+Map data © OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Elevation data © Environment Agency copyright and/or database right 2022
+1m DTM and first-return DSM, TQ53ne, Open Government Licence v3.0
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+Three.js is distributed under the MIT licence. See THREE-LICENSE.txt.
+Ash leaf spray from Daniel Greenheck's EZ Tree, MIT. See textures/EZ-Tree-LICENSE.txt.
+https://github.com/dgreenheck/ez-tree
+
+Material scans, sky and interior panoramas under CC0 from https://polyhaven.com/
+kloofendal_48d_partly_cloudy_puresky / bark_platanus / gravelly_sand /
+brick_pavement_02 / cobblestone_floor_03 / square_pavers / stone_pavers /
+white_plaster_02 / art_studio / comfy_cafe / decor_shop / red_bricks_04 /
+roof_slates_03 / warm_bar / warm_restaurant / white_stucco_02 /
+witsand_woolshop / yellow_brick
+bark_brown_02 / japanese_camphor_bark / qwantani_late_afternoon_puresky /
+qwantani_dusk_1_puresky
+brick_wall_006 / brick_wall_07 / grey_roof_01 / brick_pavement_04 /
+asphalt_04 / herringbone_pavement_03 / weathered_planks
+
+Tree positions and dimensions adapted from Ben Mason Arb Ltd, The Pantiles
+Tree Condition Survey, April 2025. TWBC 26/01829/TCA. Survey plan includes
+OS Open Data © Crown copyright and database right 2025.
+Elevation data © Environment Agency copyright and/or database right 2018.
+National LIDAR Programme point cloud, TQ5535, Open Government Licence v3.0.

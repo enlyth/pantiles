@@ -1,0 +1,89 @@
+import * as T from 'three'
+
+// Retain UVs, per-vertex tint and material properties while combining geometry by street
+// section. Repeated parts (window bars, ironwork, chair legs) use one instance buffer.
+export function batch(root){
+  const result=new T.Group(),buckets=new Map(),mats=new Map()
+  const center=new T.Vector3(),size=new T.Vector3(),temp=new T.Box3()
+  root.updateMatrixWorld(true)
+  let count=0
+  root.traverse(o=>{
+    if(!o.isMesh)return
+    count++
+    const geo=o.geometry,m=o.material
+    if(o.isInstancedMesh||!m.isMeshStandardMaterial||m.transparent||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile){
+      const copy=o.clone()
+      copy.customDepthMaterial=o.customDepthMaterial
+      copy.receiveShadow=true;copy.matrix.copy(o.matrixWorld);copy.matrixAutoUpdate=false
+      result.add(copy);return
+    }
+    if(!geo.boundingBox)geo.computeBoundingBox()
+    temp.copy(geo.boundingBox).applyMatrix4(o.matrixWorld)
+    temp.getCenter(center);temp.getSize(size)
+    const span=Math.max(size.x,size.y,size.z)
+    const detail=span<.18?1:0
+    const mapped=!!(m.map||m.normalMap)
+    const key=[m.map?.id,m.normalMap?.id,m.normalScale.x,m.side,m.alphaTest,
+      Math.round(m.metalness*6),Math.round(m.roughness*6),m.emissive.getHex(),m.emissiveIntensity,m.envMapIntensity,
+      m.userData.light,m.userData.pubLight].join('/')
+    if(!mats.has(key)){
+      const mat=m.clone();mat.color.set(0xffffff);mat.vertexColors=true;mats.set(key,mat)
+    }
+    const tile=detail?15:mapped?42:24
+    const bin=[key,detail,Math.floor(center.x/tile),Math.floor(center.z/30)].join('-')
+    if(!buckets.has(bin))buckets.set(bin,{m:mats.get(key),detail,parts:new Map()})
+    const parts=buckets.get(bin).parts
+    if(!parts.has(geo))parts.set(geo,[])
+    parts.get(geo).push(o)
+  })
+  function emit(obj,d){
+    obj.castShadow=obj.receiveShadow=true
+    obj.userData.detail=d
+    obj.computeBoundingSphere?.()
+    if(!obj.isInstancedMesh)obj.geometry.computeBoundingSphere()
+    result.add(obj)
+  }
+  const p=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3()
+  const imats=new Map()
+  for(const {m,parts,detail} of buckets.values()){
+    let nv=0,ni=0
+    const rest=[]
+    for(const [geo,items] of parts){
+      if(items.length>=10&&!geo.attributes.color){
+        if(!imats.has(m)){const mat=m.clone();mat.vertexColors=false;imats.set(m,mat)}
+        const obj=new T.InstancedMesh(geo,imats.get(m),items.length)
+        items.forEach((o,i)=>{obj.setMatrixAt(i,o.matrixWorld);obj.setColorAt(i,o.material.color)})
+        emit(obj,detail)
+      }else{
+        const count=geo.attributes.position.count
+        for(const o of items){rest.push(o);nv+=count;ni+=geo.index?.count??count}
+      }
+    }
+    if(!nv)continue
+    const v=new Float32Array(nv*3),norm=new Float32Array(nv*3),uv=new Float32Array(nv*2),c=new Float32Array(nv*3)
+    const ix=nv>65534?new Uint32Array(ni):new Uint16Array(ni)
+    let i=0,k=0
+    for(const o of rest){
+      const {position,normal,color,uv:t}=o.geometry.attributes
+      const mat=o.matrixWorld,rgb=o.material.color,idx=o.geometry.index
+      nm.getNormalMatrix(mat)
+      const count=idx?idx.count:position.count,neg=mat.determinant()<0
+      for(let j=0;j<count;j++){
+        const q=neg?j-j%3+2-j%3:j
+        ix[k++]=i+(idx?idx.getX(q):q)
+      }
+      for(let j=0;j<position.count;j++,i++){
+        p.fromBufferAttribute(position,j).applyMatrix4(mat).toArray(v,i*3)
+        if(normal)n.fromBufferAttribute(normal,j).applyNormalMatrix(nm).toArray(norm,i*3)
+        if(t){uv[i*2]=t.getX(j);uv[i*2+1]=t.getY(j)}
+        c[i*3]=rgb.r*(color?color.getX(j):1);c[i*3+1]=rgb.g*(color?color.getY(j):1);c[i*3+2]=rgb.b*(color?color.getZ(j):1)
+      }
+    }
+    const b=new T.BufferGeometry()
+    for(const [name,arr] of Object.entries({position:v,normal:norm,uv,color:c}))b.setAttribute(name,new T.BufferAttribute(arr,name==='uv'?2:3))
+    b.setIndex(new T.BufferAttribute(ix,1))
+    emit(new T.Mesh(b,m),detail)
+  }
+  console.info('Static scene',count,'parts in',result.children.length,'batches')
+  return result
+}

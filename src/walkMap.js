@@ -1,0 +1,140 @@
+import {footprints} from './world.js'
+import {streetTrees} from './trees.js'
+import {PI} from './core.js'
+
+export const home=[68.95,2.87,2.83,.145]
+export const places=[
+  ['Bandstand',-26.43,.1,4.02,.15],
+  ['Colonnade',18,-8.5,-.19,.06],
+  ['Pantiles Clock',61.24,-2.32,2.72,.25],
+  ['Lower Walk',-2.6,15.2,3.78,.21],
+  ['Fish Market',28.3,2.6,-.92,.13],
+  ['Coach & Horses Passage',7.35,19.16,-1.537,.071],
+  ['Sussex Mews',6.292,66.132,-2.36,.162],
+  ['Sussex Arms',-4.566,66.96,3.126,.14],
+  ['Corn Exchange',-43.01,47.06,-.066,.208],
+  ['Bath Square',83.85,4.02,-.015,.2]
+]
+export function locationName(x,z){
+  if(x>85&&z>12)return 'Nevill Street'
+  if(x>87)return 'Chalybeate Spring'
+  if(x>71)return 'Bath Square'
+  if(x< -74&&z>2)return 'Linden Park Road'
+  if(z>10.53&&z<18.7&&x> -2.05&&x<4.94)return 'Taproom terrace'
+  if(z>22.88&&x>4.85&&x<13&&z<62.3)return 'Coach & Horses Passage'
+  if(z>=62&&x>12.9)return 'Frant Road'
+  if(z>=62&&z<71.3&&x< -9.87&&x>=-34.1)return 'The Sussex Arms'
+  if(z>38&&z<51&&x< -31&&x>=-42.3)return 'Corn Exchange'
+  if(z>28&&x<27)return 'Sussex Mews'
+  if(z>12&&x< -14)return 'Lower Walk'
+  if(z>13&&x<1)return 'Corn Exchange'
+  if(z>20&&x>45)return 'Pink Alley'
+  if(x>24&&x<44&&z>1.5&&z<19)return 'Fish Market'
+  if(x< -12&&x> -44&&z>-.6)return 'Bandstand'
+  if(x< -15&&x> -18&&z< -8)return 'Swan Passage'
+  if(x> -3&&z>1.1)return 'Lower Walk'
+  return 'Upper Walk'
+}
+const $=id=>document.getElementById(id)
+const outline=points=>points.map(p=>p.map(a=>a.toFixed(2)).join(',')).join(' ')
+function planSVG(){
+  const blocks=footprints.map(f=>'<polygon points="'+outline(f)+'"/>').join('')
+  const leaf=streetTrees.map(([,x,z,d])=>'<circle cx="'+x+'" cy="'+z+'" r="'+(1.06+d*1.4)+'"/>').join('')
+  const pins=places.map(([,x,z],i)=>
+    '<g class="pin" transform="translate('+x+' '+z+')" data-id="'+i+'"><circle r="5.7" fill="transparent" stroke="none"/><circle class="dot" r="4.5"/><text y="1.55">'+(i+1)+'</text></g>').join('')
+  return `
+  <defs>
+    <pattern id="watermark" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#e3decf" stroke-width=".36"/></pattern>
+  </defs>
+  <path fill="url(#watermark)" stroke="none" d="M-94-22h215V90H-94Z"/>
+  <path fill="#fbf9f1" stroke="#d2cbb9" stroke-width=".4" d="M-87 -15 H93L112 16 106 23 88 34 51 26 10 24 14 45 11 61 20 72 28 75V79L-31 78 -46 70 -46 50 -87 49Z M-72 19L4 24 7 47 6 61 -30 69 -37 56 -39 41 -68 33Z"/>
+  <path stroke="#dbd6c3" stroke-width="2" d="M-82 2L-81 29 -81 45 -40 45 -41 67 -28 73 -11 73 -6 71 8 69 11 76 27 76M7 19L8 33 10 39 8.5 63 8 69"/>
+  <path stroke="#dbc9a2" stroke-width=".4" d="M-82-2L-40-3 6-5 43-5 70-3M-68 10L-12 10 -12-.5 71-.5 M-72 12L-12 19 -4 20 49 20"/>
+  <g fill="#dfd9cb" stroke="#fffdf7" stroke-width=".55" stroke-linejoin="round">${blocks}</g>
+  <g fill="#a4b099" stroke="#f2f3e9" stroke-width=".3">${leaf}</g>
+  <g stroke="#b19f7a" stroke-width=".64">
+    <path d="M-36 5l1 -1h6l1 1v3l-1 1h-6l-1-1Z" fill="#c1ac81"/>
+    <path stroke-dasharray="1.4 1.32" d="M-81 3L-80 31 -78 43 -40 45 -41 67 -30 72 -16 73 -8 70 8 68 9 49 10 44 7 19 -8 20 -64 14 -79 12M-8 20L-9-3 -43-1 -81-1M-9-3L49-3 70 2 94 6M28-4V18L9 20"/>
+  </g>
+  <g class="map-text">
+    <text x="-54" y="5.6">UPPER WALK</text>
+    <text x="-56" y="14.4" transform="rotate(7 -56 14.4)">LOWER WALK</text>
+    <text x="-74" y="40.5">SUSSEX MEWS</text>
+    <text x="-37" y="77.8">SUSSEX MEWS</text>
+    <text x="54" y="27.3">PINK ALLEY</text>
+    <text x="-74" y="37.7" transform="rotate(-91 -74 37.7)">LINDEN PARK RD</text>
+    <text x="16" y="73">FRANT RD</text>
+    <text x="14.9" y="32.25" transform="rotate(90 14.9 32.25)">PASSAGE</text>
+    <text x="73" y="9.2" transform="rotate(16 73 9.2)">THE SPRING</text>
+  </g>
+  <g transform="translate(97 59) rotate(51)" stroke="#655e50" stroke-width=".4">
+    <circle r="6.9"/><path d="M0-8L2 5 0 3 -2 5Z" fill="#655e50"/>
+    <text y="-9.3" transform="rotate(-51 0 -11)" text-anchor="middle" fill="#4f4d43" stroke="none" font-size="3.55">N</text>
+  </g>
+  <g stroke="#696653" stroke-width=".57"><path d="M71 77v1.5H91v-1.5M81 77v1.5"/></g>
+  <g class="map-text"><text x="70.6" y="75.5">0</text><text x="86.4" y="75.5">20 m</text></g>
+  <path id="map-route" stroke="#c26e3f" stroke-width="1.14" stroke-linecap="round" stroke-linejoin="round"/>
+  ${pins}
+  <g id="here" pointer-events="none"><circle fill="#d46232" stroke="#fffcf1" stroke-width=".7" r="2.58"/><path d="M-1.94-2.53L0-5.9 1.94-2.53Z" fill="#d46232" stroke="#fffcf1" stroke-width=".46"/></g>`
+}
+
+export function makePlan(camera,route,travel){
+  const svg=$('plan')
+  svg.innerHTML=planSVG()
+  let walking=false
+  const pins=[...svg.querySelectorAll('.pin')],buttons=[]
+  function start(i){travel(places[i].slice(1),places[i][0],walking)}
+  function highlight(id){
+    buttons.forEach((b,i)=>{
+      b.classList.toggle('over',id===i)
+      pins[i].classList.toggle('over',id===i)
+    })
+    const line=$('map-route')
+    if(id==null||!walking){line.setAttribute('d','');return}
+    const [name,x,z]=places[id]
+    const way=route(camera.position,{x,z})
+    const points=[camera.position,...way]
+    line.setAttribute('d','M'+points.map(p=>p.x+','+p.z).join('L'))
+    let distance=0
+    for(let k=1;k<points.length;k++)distance+=Math.hypot(points[k].x-points[k-1].x,points[k].z-points[k-1].z)
+    if(distance>0)$('map-note').textContent=Math.round(distance)+' m to '+name
+  }
+  function clear(){
+    highlight(null)
+    $('map-note').textContent=walking?'Walk to a landmark or a point on the map':'Choose a landmark or a point on the map'
+  }
+  pins.forEach((p,i)=>{
+    const b=document.createElement('button')
+    b.innerHTML='<b>'+(i+1)+'</b><span>'+places[i][0]+'</span>'
+    b.onclick=()=>start(i)
+    $('places').append(b);buttons.push(b)
+    for(const item of [b,p]){
+      item.onpointerenter=()=>highlight(i)
+      item.onpointerleave=clear
+    }
+    b.onfocus=()=>highlight(i);b.onblur=clear
+  })
+  function select(mode){
+    walking=mode
+    $('jump-mode').setAttribute('aria-pressed',String(!walking))
+    $('walk-mode').setAttribute('aria-pressed',String(walking))
+    clear()
+  }
+  $('jump-mode').onclick=()=>select(false)
+  $('walk-mode').onclick=()=>select(true)
+  svg.addEventListener('click',e=>{
+    const pin=e.target.closest('[data-id]')
+    if(pin){start(Number(pin.dataset.id));return}
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+    const way=route(camera.position,{x:p.x,z:p.y})
+    if(!way.length){$('map-note').textContent='Choose an open path or numbered landmark';return}
+    const {x,z}=way.at(-1)
+    travel([x,z,camera.rotation.y+PI/2,.05],locationName(x,z),walking,way)
+  })
+  select(false)
+  return ()=>{
+    const {x,z}=camera.position
+    $('here').setAttribute('transform','translate('+x+' '+z+') rotate('+(-camera.rotation.y*180/PI)+')')
+    clear()
+  }
+}

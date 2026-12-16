@@ -1,0 +1,85 @@
+import * as T from 'three'
+import {daylight} from './daylight.js'
+import {batch} from './batch.js'
+import {finish} from './finish.js'
+import {world} from './world.js'
+
+export const renderer=new T.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true,powerPreference:'high-performance'})
+export const camera=new T.PerspectiveCamera(64,1,.045,325),scene=new T.Scene()
+camera.rotation.order='YXZ'
+const compact=matchMedia('(max-width:800px), (pointer:coarse)').matches
+const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera,compact) : scene=>renderer.render(scene,camera)
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
+renderer.toneMapping=T.ACESFilmicToneMapping
+renderer.toneMappingExposure=1.02
+let staticScene,lighting
+export async function setTime(time){
+  await lighting.set(time)
+  draw()
+  return lighting.current
+}
+export const getTime=()=>lighting.current
+export async function prepare(ready,initial='day'){
+  const illumination=daylight(renderer,scene,compact,initial)
+  ready('Building the promenade')
+  await new Promise(r=>setTimeout(r,45))
+  staticScene=batch(world())
+  scene.add(staticScene)
+  const deadline=performance.now()+25000
+  const maps=new Set()
+  for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap])if(t&&!t.image)maps.add(t)
+  while([...maps].some(t=>!t.image)){
+    await new Promise(r=>setTimeout(r,40))
+    if(performance.now()>deadline)break
+  }
+  ready('Setting the light')
+  await new Promise(r=>setTimeout(r,45))
+  lighting=await illumination
+  lighting.attach(staticScene)
+}
+let quality='auto',scale=1,zoom=1
+let elapsed=0,frames=0,warmup=18
+export const getZoom=()=>zoom
+export function setZoom(value){
+  zoom=T.MathUtils.clamp(value,.74,2.75)
+  const base=camera.aspect<.9?77:64
+  camera.fov=2*Math.atan(Math.tan(base*Math.PI/360)/zoom)*180/Math.PI
+  camera.updateProjectionMatrix()
+}
+export function resize(mode=quality){
+  if(mode!==quality)scale=1
+  quality=mode
+  const w=innerWidth,h=Math.max(1,innerHeight)
+  camera.aspect=w/h
+  setZoom(zoom)
+  const max=mode==='high'?5200000:mode==='low'?1380000:3200000
+  const cap=mode==='high'?2:mode==='low'?.93:compact?1.25:1.6
+  const ratio=scale*Math.min(devicePixelRatio,cap,Math.sqrt(max/(w*h)))
+  renderer.setDrawingBufferSize(w,h,ratio)
+  elapsed=frames=0;warmup=18
+}
+// Adjust only after sustained motion. Idle frames, loading and jumps must
+// not push the viewer towards a lower resolution.
+export function adapt(dt,active){
+  if(quality!=='auto')return
+  if(!active||dt>.125){frames=elapsed=0;return}
+  if(warmup>0){warmup--;return}
+  frames++;elapsed+=dt
+  if(elapsed<1.6)return
+  const fps=frames/elapsed,old=scale
+  if(fps<29)scale=Math.max(.65,scale-.16)
+  else if(fps>54)scale=Math.min(1,scale+.08)
+  elapsed=frames=0
+  if(Math.abs(old-scale)>.02)resize()
+}
+export function draw(){
+  for(const o of staticScene.children){
+    const b=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere
+    if(!b||!o.matrixAutoUpdate)continue
+    const dist=b.center.distanceTo(camera.position)-b.radius
+    o.visible=dist<(o.userData.detail?40:162)
+  }
+  composite(scene)
+}
+resize()

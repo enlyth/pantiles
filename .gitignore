@@ -1,0 +1,16 @@
+node_modules
+dist
+.venv
+.DS_Store
+screenshots
+
+# Offline study copies and reproducible local builds
+data/refs/images/
+release/
+data/refs/*.pdf
+data/refs/*.txt
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*

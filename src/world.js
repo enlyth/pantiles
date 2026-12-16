@@ -1,0 +1,202 @@
+import {tapTerrace} from './tap.js'
+import {passage} from './passage.js'
+import {mews} from './mews.js'
+import {west} from './west.js'
+import {streets} from './streets.js'
+import {box,bar,cyl,group,mesh,place,paint,pbr,PI,sin,cos,random,lerp,round,max,min} from './core.js'
+import {terrain,contacts,hit,disc,ground,upper,lower,polygonBounds} from './ground.js'
+import {building} from './architecture.js'
+import {context} from './context.js'
+import {tree,streetTrees} from './trees.js'
+import {arcade} from './arcade.js'
+import * as F from './furniture.js'
+
+// Endpoints trace each terrace in the rotated OSM grid. Unit breaks and names
+// follow the estate directory, with architectural details from the listed photographs.
+const white=0xe7e2d4,ink=0x19272a,green=0x183e34,blue=0x28435b,wine=0x602932
+const timber='weatherboard',plaster='stucco',brick='brick'
+export const footprints=[]
+export function world(){
+  const g=group(),rng=random(2496)
+  g.add(terrain(),context())
+  polygonBounds()
+  let seed=57
+  function unit(x,z,X,Z,d,name,shopColor=ink,floors=3,style=plaster,opts={}){
+    const width=Math.hypot(X-x,Z-z),rot=-Math.atan2(Z-z,X-x)
+    const a=(x+X)/2,b=(z+Z)/2
+    const y=opts.arcade?upper(a):ground(a,b)
+    const obj=building({width,depth:d,name,shopColor,floors,style,seed:seed++,...opts})
+    place(g,obj,a,y,b,rot)
+    box(obj,0x4c4842,0,-.34,-d/2+.02,width,.7,d+.08)
+    hit(a-sin(rot)*(d/2-.12),b-cos(rot)*(d/2-.12),width,d+.32,rot)
+    footprints.push([[x,z],[X,Z],[X-d*sin(rot),Z-d*cos(rot)],[x-d*sin(rot),z-d*cos(rot)]])
+    return obj
+  }
+  function row(x,z,X,Z,d,list,opts={}){
+    let last=x
+    for(const [end,name,color,floors,style,details] of list){
+      const t=(end-x)/(X-x),s=(last-x)/(X-x)
+      unit(last,lerp(z,Z,s),end,lerp(z,Z,t),d,name,color,floors,style,{...opts,...details})
+      last=end
+    }
+  }
+  const col={arcade:true,sideWindows:false}
+  row(-84,-6.1,-40,-7.1,13,[
+    [-77,'The Grey Lady',ink,2,plaster,{number:72}],[-71,'La Casa Vecchia',wine,3,plaster],
+    [-66,'Taw',green,3,plaster],[-59,'The Pantiles News',blue,3,timber],
+    [-47,'Essence',0x333632,3,plaster,{bay:true}],[-40,'Kirthon',wine,3,plaster]
+  ],col)
+  arcade(g,-84,-6.1,-40,-7.1,15)
+  row(-40,-7.1,-17,-8.45,14,[
+    [-33,'The Tunbridge Wells Hotel',white,4,timber,{number:58,projection:3.3}],
+    [-17,'The Tunbridge Wells Hotel',0x343530,4,plaster,{projection:3.3,number:56}]
+  ],col)
+  arcade(g,-40,-7.1,-33,-7.51,2,0,true)
+  arcade(g,-33,-7.51,-17,-8.45,5,1,true)
+  // Swan Passage
+  row(-15.3,-8.55,7.7,-10.25,13,[
+    [-9.6,'Natasha Hodges',white,4,timber,{number:52}],[-3,'Beumée',0x363d3c,3,timber,{number:50}],
+    [7.7,'Oliver Greens',ink,3,timber,{number:48}]
+  ],col)
+  arcade(g,-15.3,-8.55,7.7,-10.25,8,2)
+  row(7.7,-10.25,41.4,-10.55,14,[
+    [14.2,'The Ragged Trousers',blue,4,plaster,{number:46,bay:true}],
+    [20,'The Pantiles Café',ink,4,plaster,{number:44,bay:true}],
+    [26.3,'Hattons',0x283c43,4,plaster,{number:42,bay:true}],
+    [32.1,'Dee Airey',white,3,brick,{number:40}],
+    [36.3,'Pantiles Bride',white,3,plaster,{number:38}],
+    [41.4,'The CakeShed',0x244742,3,brick,{bay:true}]
+  ],col)
+  arcade(g,7.7,-10.25,41.4,-10.55,11,1)
+  row(41.4,-10.55,71,-6.8,13,[
+    [49,'Kumquat',0x3d3730,3,plaster,{bay:true}],[53.6,'The Spa Galleries',white,3,brick],
+    [63.2,'Charlotte’s',0x313834,3,timber,{number:26,projection:3.3,veranda:true}],
+    [71,'Pantiles Cameras',0xf2eade,2,timber,{number:22,bay:true}]
+  ],col)
+  arcade(g,41.4,-10.55,53.6,-9,4,2)
+  const clock=arcade(g,53.6,-9,63.2,-7.79,4,0,true)
+  place(clock,F.streetClock(),0,0,3.52)
+  arcade(g,63.2,-7.79,71,-6.8,3,2)
+  unit(72.3,-6.6,84.4,-3,12,'The Buzz',green,2,timber,{number:10,arcade:true,bay:true})
+    .position.y=ground(78,-4)
+  unit(85.4,-3.1,96.6,.3,9,'Futon Company',white,2,timber,{number:8})
+  // Cast iron posts under the curved balcony beside Bath House.
+  for(const [x,z] of [[85.241,-1.617],[88.708,-.565],[92.441,.568],[95.439,1.479]])disc(x,z,.102)
+  // The Chalybeate Spring faces back down the promenade.
+  const spa=unit(96.6,.3,92.1,8.094,11,'The Bath House',white,2,plaster,{number:6})
+  if(F.spring)spa.add(F.spring())
+  hit(93.36,4.78,9.0,2.45,-2*PI/3)
+  unit(92.1,8.094,99.5,12.7,8,'Imperial Pharmacy',green,2,plaster,{awning:true})
+  unit(99.5,12.7,109.6,19,9,'Framptons',ink,3,plaster,{balcony:true})
+  unit(106,27,90.3,15.1,9,'And So To Bed',ink,3,plaster)
+  unit(87.1,22.65,90.3,15.1,8,'Choice Carpets',blue,3,plaster)
+  unit(88.5,32.7,69.2,27,10,'The Rug Shop',green,2,brick)
+  // North-facing row along the edge of Bath Square and the Duke of York.
+  row(84.55,12.6,68.7,6.93,12,[
+    [76,'Söderberg',green,3,timber,{number:7,bay:true,balcony:true}],
+    [68.7,'Collared',0x44332d,3,plaster,{number:9,bay:true}]
+  ])
+  row(68.7,6.93,50.3,4.96,8.6,[
+    [63.3,'Eggs Eleven',white,3,plaster,{number:11,bay:true}],
+    [56,'Ripples',0x333d40,3,plaster,{number:13,bay:true}],
+    [50.3,'Sweet Fifteen',green,3,plaster,{number:15}]
+  ])
+  unit(50.3,4.96,43.7,4.61,13.1,'The Duke of York',ink,2,plaster,{number:17})
+  row(50.4,18.3,68.6,20.82,5.72,[[60.4,'The Pantiles',green,3,plaster,{balcony:true}],[68.6,'Pink Alley',ink,3,plaster]])
+  unit(38.1,8.5,31.4,8.25,8.2,'Sankey’s',ink,1)
+  row(24.1,4.6,-3.25,3.22,7,[
+    [17.7,'Trevor Mottram',green,3,plaster,{number:33,bay:true}],
+    [12.3,'Trevor Mottram',blue,3,plaster,{number:35,bay:true}],
+    [4.8,'Trevor Mottram',ink,3,brick,{number:37}],
+    [1.4,'The Diamond Setter',ink,2,timber,{number:39}],[-3.25,'Peter Jenner',white,2,timber,{number:43}]
+  ])
+  tapTerrace(g,footprints)
+  unit(14.43,19.81,25.2,18.86,7.8,'The Diamond Setter',ink,3,brick,{bay:true})
+  row(50.4,23.9,18.6,23.3,10,[
+    [43.8,'Catherine Hills',ink,3,plaster,{number:21,balcony:true}],
+    [37.3,'Fairfax Gallery',white,3,plaster,{number:23,balcony:true}],
+    [30.8,'YiJu',green,3,plaster,{number:25,balcony:true}],
+    [22.2,'The Pantiles',white,3,plaster,{number:29}],
+    [18.6,'The Pantiles',white,3,plaster]
+  ])
+  unit(-4.1,23.88,-16.6,24.1,10.3,'Corn Exchange',white,3,plaster,{pediment:true,number:49})
+  row(-18.4,24.4,-46,21.6,11,[[-24,'Maddisons',white,3,plaster],[-46,'Royal Victoria House',ink,4,plaster,{pediment:true}]])
+  row(-47.5,20.4,-69,17.7,11,[[-59,'Sussex House',white,3,plaster,{balcony:true}],[-69,'Tunbridge Wells Art Society',ink,3,plaster]])
+  // Lime trees and ginkgo from the 2025 tree survey. The diameter (in metres)
+  // sets the clear soil around each trunk and the collision radius.
+  const soil=pbr('gravelly_sand',0x847564,.98)
+  for(const [id,x,z,d] of streetTrees){
+    const y=ground(x,z)
+    place(g,tree(id,false,id),x,y,z)
+    disc(x,z,d*.58+.037)
+    const radius=.30+.78*d
+    const bed=cyl(g,soil,x,y-.046,z,radius,radius,.102,32)
+    bed.rotation.z=Math.atan(ground(x+.5,z)-ground(x-.5,z))
+    bed.rotation.x=-Math.atan(ground(x,z+.5)-ground(x,z-.5))
+  }
+  function plant(x,z,scale=1){
+    const t=place(g,tree(seed++,true),x,ground(x,z),z,rng()*6)
+    t.scale.set(scale,scale*(.95+rng()*.15),scale)
+  }
+  seed=148
+  for(const [x,z] of [[-98,2],[-97,-10],[-93,21],[-95,31],[-103,9],[120,9],[120,-7],[110,-16],[57,38],[65,40],[92,-24],[-77,-31],[-65,-32],[87,43]])plant(x,z,1.38,true)
+  const prop=(o,x,z,r=0,angle=0)=>{
+    if(r)disc(x,z,r)
+    return place(g,o,x,ground(x,z),z,angle)
+  }
+  place(g,F.bandstand(),-32.52,upper(-32.52),6.91,PI)
+  // The clipped deck has a single entrance at the side stair.
+  hit(-32.52,4.26,5.8,.04)
+  hit(-28.62,6.91,.04,3.36)
+  hit(-36.42,7.46,.04,2.19)
+  hit(-36.84,5.36,.9,.04);hit(-36.84,6.39,.9,.04)
+  hit(-32.52,9.39,4.4,.18)
+  hit(-32.52,8.7,2.63,1.18)
+  for(const s of [-1,1]){
+    hit(-32.52+s*3.4,4.76,1.42,.04,-s*PI/4)
+    hit(-32.52+s*2.885,9,1.74,.23,s*.503)
+    hit(-32.52+s*3.52,8.69,.48,.41)
+    disc(-32.52+s*3.528,6.364,.111)
+    disc(-32.52+s*2.136,9.198,.151)
+  }
+  for(const [x,z] of [[-84,4.4],[-69.1,.22],[-54.25,6.83],[-41,.26],[-23,.5],[-12.7,-.88],[2,-.99],[16,-1.24],[29,-1.38],[44,-1.4],[59.1,-1.15],[70.65,-.88],[83,3.1],[87,11.3],[39.8,19.8],[20.9,21],[-11,21.7],[-32,12],[-54,12],[-75,12]])prop(F.lamp(),x,z,.14)
+  for(const [x,z,r] of [[-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],[38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4,0],[-10,12,PI]]){
+    prop(F.bench(),x,z,0,r);hit(x,z,1.86,.69,r)
+  }
+  prop(F.postbox(),8.8,1.5,.32,2.13)
+  const parasols=[0xe7d6b1,0x2c393b,0xded3b3,0xf2ead6,0x343d50,0xcbb399]
+  for(const [x,z,n,step,color,covered] of [
+    [-81,-1.75,3,2.6,1,2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,2],
+    [-28,-2.62,4,2.85,4,3],[-4,-4.27,3,2.55,2,2],[9,-4.6,5,2.54,4,2],
+    [22.2,-4.85,3,2.7,3,2],[37.7,-4.86,4,2.55,1,3],[51.7,-3.91,3,2.65,0,2],
+    [64.3,-2.95,2,2.33,3,2],[75,-.93,3,2.79,3,2],[79.3,6.82,3,2.6,1,3],
+    [47.5,3.09,3,2.52,3,2],[27.4,8.36,2,2.5,1,2],[30.3,6.37,4,2.66,2,2],
+    [86,1,2,2.7,0,2],[-65,4.92,3,2.6,3,3]
+  ]){
+    for(let i=0;i<n;i++)prop(F.cafe({umbrella:i%covered===0,color:parasols[color],seed:seed++}),x+i*step,z+rng()*.28,.84,rng()*1.3)
+  }
+  for(const [x,z] of [[-76,-1.9],[-60,-2],[-42,-2.6],[-29,-3.23],[-16,-2.9],[4,-5.4],[20.3,-5.5],[34,-6],[47.1,-5.4],[59.7,-4.2],[72.4,-1.8],[45,3.18],[29.1,11.7],[90,10.8]])prop(F.menu({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
+  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39,-2.7],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[19.95,-4.35],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[76,3],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31,5.3],[41.1,7],[42.6,4],[-17.2,23.1],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
+  for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
+  for(let x=-61;x<=-19;x+=5.5)prop(F.bollard(),x,19.2+(x+61)*.076,.12)
+  for(let i=0;i<6;i++)prop(F.bollard(),99+i*1.37,17+i*.84,.12)
+  // Leaf litter and grit accumulate along the tree line and the foot of the kerb.
+  const colors=[0x987644,0x6b552b,0x9b6829,0x9c8433,0xbf9239,0x614e29,0x756735]
+  for(let i=0;i<1300;i++){
+    const x=-81+rng()*152
+    let z=x< -12?1.1+(rng()-.5)*4:-1.35+(rng()-.5)*1.52
+    if(x>4&&x<59&&rng()<.55)z=.27+rng()**2*.89
+    const r=.016+rng()**2*.061
+    if((z>0&&ground(x,z)>lower(x,z)+.12&&x>-12)||rng()<.12)continue
+    const o=cyl(g,colors[i%colors.length],x,ground(x,z)+.007,z,1,1,.004,5)
+    o.scale.set(r,.6,.45*r)
+    o.rotation.y=rng()*6.28
+    o.rotateX((rng()-.5)*.28)
+  }
+  streets(g,plant)
+  passage(g,footprints)
+  mews(g,footprints,plant)
+  west(g,footprints,plant)
+  contacts()
+  return g
+}

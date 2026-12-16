@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Pantiles · Royal Tunbridge Wells</title>
+<meta name="theme-color" content="#1c2925">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Walk through The Pantiles in 3D" tabindex="0"></canvas>
+<header id="brand">
+ <svg viewBox="0 0 36 46" aria-hidden="true"><path d="M2 3h32v3H2zM4 10h28m-25 4h22M11 15l-1 21m15-21 1 21M7 37h22M4 41h28M2 44h32M15 16v18m6-18v18"/><circle cx="7" cy="11" r="3.5"/><circle cx="29" cy="11" r="3.5"/></svg>
+ <div>The Pantiles<small>Royal Tunbridge Wells</small></div>
+</header>
+<nav id="tools">
+ <button id="map" title="Map and landmarks (M)" aria-label="Map and landmarks"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg><span>Map</span></button>
+ <button id="light" title="Light and time of day (L)" aria-label="Time of day" aria-expanded="false" aria-controls="skies">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 1.6v3m0 14.8v3M1.6 12h3m14.8 0h3M4.64 4.64l2.1 2.1m10.52 10.52 2.1 2.1M4.64 19.36l2.1-2.1M17.26 6.74l2.1-2.1"/></svg>
+ </button>
+ <button id="help" title="Walking controls (H)" aria-label="Walking controls"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M9.3 9a2.75 2.75 0 1 1 4 2.5c-1.4.75-1.3 1.1-1.3 2.2m0 2.8v.3"/></svg></button>
+ <button id="screen" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3.5 9V3.5H9m6 0h5.5V9m0 6v5.5H15m-6 0H3.5V15"/></svg></button>
+</nav>
+<section id="skies" aria-label="Time of day" hidden>
+ <small>Time of day</small>
+ <button data-time="day" aria-pressed="true"><i></i>Daylight</button>
+ <button data-time="afternoon" aria-pressed="false"><i></i>Golden hour</button>
+ <button data-time="dusk" aria-pressed="false"><i></i>Dusk</button>
+</section>
+<div id="location"><svg viewBox="-24 -24 48 48"><circle r="23"/><path d="M0-22v3m22 3M22 0h-3M0 22v-3m-22-19h3"/><g id="needle"><path fill="#fff8e4" d="m0-10-4 12 4-2 4 2Z"/><path fill="#ceb584" d="M0 12-4 2l4-2 4 2Z"/><text x="0" y="-12">N</text></g></svg><span id="where"></span></div>
+<div id="hint">
+ <span class="desktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk <i></i><svg viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="6.5"/><path d="M12 6v4"/></svg> Drag to look <i></i> Click to walk </span>
+ <span class="touch">Use the stick to walk · Swipe to look</span>
+</div>
+<div id="stick"><div></div></div>
+<div id="target" hidden></div>
+<div id="route" hidden>
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 19-8-5-8 5z"/></svg>
+ <div><strong id="walking"></strong><span id="remaining"></span></div>
+ <button id="cancel" aria-label="Stop walking" title="Stop walking (Esc)"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</div>
+<div id="notice" role="status" hidden></div>
+<dialog id="panel">
+ <button title="Close" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+ <small>The Pantiles</small>
+ <section id="guide" hidden>
+  <div class="guide-top">
+   <h2 id="map-title">Explore the walks</h2>
+   <div class="switch" role="group" aria-label="How to get there"><button id="jump-mode" aria-pressed="true">Jump to</button><button id="walk-mode" aria-pressed="false">Walk to</button></div>
+  </div>
+  <svg id="plan" viewBox="-91 -20 207 106" aria-label="Map of the Pantiles, Coach and Horses Passage and Sussex Mews"></svg>
+  <div class="legend"><span><b></b>You are here</span><span id="map-note"></span></div>
+  <div id="places"></div>
+  <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Elevations © Environment Agency 2018, 2022</div>
+ </section>
+ <section id="controls" hidden>
+  <h2 id="controls-title">Walking controls</h2>
+  <div id="settings">
+   <div>
+    <dl class="desktop">
+     <dt>Move</dt><dd>W A S D · ↑ ↓</dd>
+     <dt>Look around</dt><dd>Drag · ← →</dd>
+     <dt>Walk to a spot</dt><dd>Click the ground</dd>
+     <dt>Walk faster</dt><dd>Hold Shift</dd>
+     <dt>Zoom</dt><dd>Scroll · + −</dd>
+     <dt>Centre view</dt><dd>R</dd>
+     <dt>Free mouse look</dt><dd>Space</dd>
+     <dt>Cancel walk or release</dt><dd>Esc</dd>
+     <dt>Map · Light · Hide UI</dt><dd>M · L · U</dd>
+    </dl>
+    <dl class="touch">
+     <dt>Move</dt><dd>Left stick</dd>
+     <dt>Look around</dt><dd>Swipe</dd>
+     <dt>Zoom</dt><dd>Pinch</dd>
+     <dt>Walk to a spot</dt><dd>Tap the ground</dd>
+    </dl>
+   </div>
+   <div id="preferences">
+    <label for="speed">Walking pace<output id="speed-val">100%</output></label>
+    <input type="range" min="55" max="175" step="5" id="speed" value="100">
+    <label for="sensitivity">Look sensitivity<output id="sensitivity-val">100%</output></label>
+    <input type="range" min="35" max="190" step="5" id="sensitivity" value="100">
+    <label for="quality">Rendering</label>
+    <select id="quality">
+     <option value="auto">Adaptive</option><option value="high">High detail</option><option value="low">Performance</option>
+    </select>
+    <label class="check"><input type="checkbox" id="invert">Reverse drag direction</label>
+    <label class="check"><input type="checkbox" id="reduce">Reduce motion</label>
+    <button id="defaults">Restore defaults</button>
+   </div>
+  </div>
+  <p>Choose <strong>Walk to</strong> on the map to follow a route. Move manually to take over, or use the stop button to pause and look around.</p>
+  <button id="reset">Return to the start</button>
+ </section>
+</dialog>
+<div id="loading"><small>Royal Tunbridge Wells</small><h1>The Pantiles</h1><i></i><span id="phase">Loading the sky</span></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

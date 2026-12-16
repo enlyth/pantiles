@@ -1,0 +1,92 @@
+// Fast navigation check. Construct the actual world without a WebGL context.
+// Red pixels in the plot indicate accessible cells with an abrupt height change.
+import {chromium} from 'playwright'
+import {createServer} from 'vite'
+import assert from 'node:assert/strict'
+import {mkdirSync,writeFileSync} from 'node:fs'
+const server=await createServer({server:{host:'127.0.0.1',port:5245,hmr:false,open:false},logLevel:'error'})
+const browser=await chromium.launch({channel:'chromium'})
+try{
+  await server.listen()
+  const pg=await browser.newPage()
+  pg.on('console',m=>console.log(m.text().slice(0,600)))
+  await pg.route('**/measure.html',r=>r.fulfill({contentType:'text/html',body:'<html lang="en"></html>'}))
+  await pg.goto(server.resolvedUrls.local[0]+'measure.html')
+  const res=await pg.evaluate(async()=>{
+    const {world}=await import('/src/world.js')
+    const {slide,navigation,ground}=await import('/src/ground.js')
+    world()
+    const start=performance.now()
+    const route=navigation(),raster=performance.now()-start
+    const origin=[68.95,2.87]
+    const paths=[]
+    function check(name,from,to){
+      const [x,z]=from
+      const p={x,z},target={x:to[0],z:to[1]}
+      const t=performance.now(),path=route(p,target),ms=performance.now()-t
+      let total=0,motion=0,maxRise=0,stuck=false,where=''
+      for(const q of path){
+        let last=Infinity
+        for(let i=0;i<5000;i++){
+          const dist=Math.hypot(q.x-p.x,q.z-p.z)
+          if(dist<.00001)break
+          if(dist>=last-.00001){stuck=true;where=[p.x,p.z].map(n=>n.toFixed(2)).join(',');break}
+          last=dist
+          const a=Math.min(.074/dist,1)
+          const y=ground(p.x,p.z)
+          p.x+=(q.x-p.x)*a;p.z+=(q.z-p.z)*a
+          const {x,z}=p
+          slide(p)
+          motion+=Math.hypot(x-p.x,z-p.z)
+          total+=dist*a
+          const r=Math.abs(ground(p.x,p.z)-y)
+          if(r>maxRise){maxRise=r;if(r>.13)where=[p.x,p.z].map(n=>n.toFixed(2)).join(',')}
+        }
+        if(stuck)break
+      }
+      const off=Math.hypot(p.x-target.x,p.z-target.z)
+      paths.push({name,n:path.length,length:+total.toFixed(1),slide:+motion.toFixed(2),off:+off.toFixed(2),rise:+maxRise.toFixed(2),ms:+ms.toFixed(2),ok:!stuck&&off<.62&&maxRise<.16,where})
+    }
+    for(const [name,x,z] of [
+      ['Bandstand',-26.43,.1],['West end',-82,3],['East end',99,17],['Lower Walk',-2.6,15.2],
+      ['Taproom terrace',1.46,13.36],['Raised landing',6.14,17.42],['Coach and Horses',7.38,20.2],['Tunnel',7.87,33.19],['Market Hall',10.21,39.46],
+      ['Frant House',8.84,54],['Sussex Mews',6.3,66.41],['Mews steps',7.89,74.27],
+      ['Clock gable',-4.52,73.3],['Pub',-5.29,69.36],['Pub threshold',-16.5,66.8],
+      ['Workshop',-27.45,73.71],['Rear',-37.91,69.834],['Behind the Exchange',-41.56,58.71],
+      ['Rear steps',-33.282,47.87],['Old court',-41.02,45],['Car park',-53,44.98],
+      ['Linden Park',-78.1,43.31],['Westerly',-79.88,30.305],['West junction',-79.764,15.38],
+      ['Frant Road',24.865,76.331],['Swan',-16.01,-12.86],['Stage',-32.5,6.5],['Spring',90,4],
+      ['Corner',-7.02,67.56],['First bend',9.11,34.92],['Brewery',6.412,18.62],
+    ])check(name,origin,[x,z])
+    const around=[origin,[8.3,19.81],[10.12,43.24],[8.458,60.06],[-16.57,66.8],[-27.174,72.253],
+      [-41.41,60.41],[-41.1,44.5],[-78.475,43],[-79.32,13.12],[-46,16.6],[-28,17.3],[-9.69,4.2],[-32.5,6.5],origin]
+    for(let i=1;i<around.length;i++)check('Circuit '+i,around[i-1],around[i])
+    const canvas=document.createElement('canvas')
+    canvas.width=1006;canvas.height=506
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#122932';ctx.fillRect(0,0,canvas.width,canvas.height)
+    const jumps=new Map()
+    for(let i=0;i<canvas.width;i++)for(let j=0;j<canvas.height;j++){
+      const x=i/5-88,z=j/5-18
+      if(!route.inside(x,z))continue
+      const y=ground(x,z)
+      const cliff=[[.2,0],[0,.2],[-.2,0],[0,-.2]].some(([a,b])=>route.inside(x+a,z+b)&&Math.abs(ground(x+a,z+b)-y)>.209)
+      if(cliff)jumps.set(Math.round(x/2)*2+','+Math.round(z/2)*2,[+x.toFixed(1),+z.toFixed(1)])
+      ctx.fillStyle=cliff?'#ff2020':'hsl('+Math.floor(161-y*46)+'deg 48% '+Math.floor(57+y*8)+'%)'
+      ctx.fillRect(i,j,1,1)
+    }
+    const curve=route({x:origin[0],z:origin[1]},{x:-16.5,z:66.8})
+    ctx.beginPath();ctx.strokeStyle='#fffef5';ctx.lineWidth=1.9
+    ctx.moveTo((origin[0]+88)*5,(origin[1]+18)*5)
+    for(const {x,z} of curve)ctx.lineTo((x+88)*5,(z+18)*5)
+    ctx.stroke()
+    return {area:route.area,raster,jumps:[...jumps.values()],paths,map:canvas.toDataURL(),curve}
+  })
+  mkdirSync('screenshots',{recursive:true})
+  writeFileSync('screenshots/access.png',Buffer.from(res.map.split(',')[1],'base64'))
+  console.log('Grid',res.area+'m² in '+res.raster+'ms','discontinuities',res.jumps)
+  console.table(res.paths)
+  console.log('Pub route',res.curve.map(p=>[+p.x.toFixed(2),+p.z.toFixed(2)]))
+  assert(res.paths.every(p=>p.ok))
+  assert.equal(res.jumps.length,0)
+}finally{await browser.close();await server.close()}
