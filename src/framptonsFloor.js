@@ -17,6 +17,11 @@ export const bankStairs={
   left:-5.691,right:-1.478,front:-5.933,spine:-7.495,rear:-8.67
 }
 const {start,going,rise,count,left,right,front,spine,rear}=bankStairs
+export const bankTurn=start+(count-1)*going
+export function bankReturn(x,z){
+  const u=(x-104.55)*c-(z-15.85)*s,v=(x-104.55)*s+(z-15.85)*c
+  return u>left&&u<bankTurn-.37&&v<spine&&v>rear
+}
 export function framptonsFloor(x,z){
   if(x<99||x>114.84||z<4.97||z>19.43)return null
   const u=(x-104.55)*c-(z-15.85)*s,v=(x-104.55)*s+(z-15.85)*c

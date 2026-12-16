@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {raggedInterior,raggedPoint,raggedWidth,raggedDepth} from './raggedFloor.js'
 import {wineInterior,winePoint,wineWidth,wineDepth} from './wineFloor.js'
-import {framptonsInterior,bankPoint,bankHalf} from './framptonsFloor.js'
+import {framptonsInterior,bankPoint,bankHalf,bankStairs,bankReturn,bankTurn} from './framptonsFloor.js'
 import {charlotteInterior,charlottePoint,charlotteWidth} from './charlotteFloor.js'
 import {hattonsInterior,hattonsPoint,hattonsWidth} from './hattonsFloor.js'
 import {cameraInterior,cameraPoint,shopWidth} from './camerasFloor.js'
@@ -12,7 +12,7 @@ import {mottramInterior,shopPoint,shopLeft,shopRight} from './mottramFloor.js'
 import {dukeInterior,dukePoint,dukeHalf} from './dukeFloor.js'
 import {loungeInterior,loungePoint} from './loungeFloor.js'
 import {odeyInterior,odeyPoint,odeyWidth,odeyDepth} from './odeyFloor.js'
-import {pubInterior} from './pubFloor.js'
+import {pubInterior,belowReturn,wcFlight} from './pubFloor.js'
 import {tapInterior} from './tapFloor.js'
 
 function room(inside,corners,lo,hi,sides,convex=true){
@@ -55,7 +55,22 @@ function room(inside,corners,lo,hi,sides,convex=true){
 function bay(inside,point,left,right,depth,lo,hi,sides=[[0,1]]){
   return room(inside,[point(left,0),point(right,0),point(right,-depth),point(left,-depth)],lo,hi,sides)
 }
+// From an enclosed stair, only the end of the flight opens to the
+// building. Test these before their larger rooms. They do not hide
+// anything when viewed from outside the stairs.
+const {left,rear,spine}=bankStairs
+const top=wcFlight.top-18.4,bottom=wcFlight.bottom-18.4
+const low=66.8-wcFlight.right,high=66.8-wcFlight.left
 export const interiors=[
+  room(bankReturn,[bankPoint(left,spine+.24),bankPoint(bankTurn,spine+.24),
+    bankPoint(bankTurn,rear-.16),bankPoint(left,rear-.16)],1.18,6.32,[[1,2]],false),
+  // From below the eleventh tread, even the widest ray through the head
+  // of the flight hits the hearth wall before reaching the parlour
+  // doorway (z 65.72). Only the stair and bar can be seen from here.
+  room((x,z)=>x>top+2.72&&belowReturn(x,z),
+    [[-30.5,70.72],[-18.4,70.72],[-18.4,62.8],[-30.5,62.8]],-3.11,2.89,[],false),
+  room(belowReturn,[[top,high+.13],[bottom,high+.13],
+    [bottom,low-.13],[top,low-.13]],-3.11,2.89,[[3,0]],false),
   bay(odeyInterior,odeyPoint,-odeyWidth/2,odeyWidth/2,odeyDepth,1.96,5.58),
   bay(loungeInterior,loungePoint,-3.5,3.5,13,1.9,8.94),
   bay(wineInterior,winePoint,-wineWidth/2,wineWidth/2,wineDepth,1.94,5.5),

@@ -1,4 +1,5 @@
-import {prepare,renderer,camera,draw,resize,setTime as changeTime,getTime,getZoom,setZoom,adapt} from './render.js'
+import {prepare,renderer,camera,draw,needsRedraw,resize,setTime as changeTime,getTime,getZoom,setZoom,adapt} from './render.js'
+import {belowReturn} from './pubFloor.js'
 import {ground} from './ground.js'
 import {updateSpring} from './furniture.js'
 import {updateTrees} from './trees.js'
@@ -150,7 +151,7 @@ function controls(){
   addEventListener('resize',()=>{resize();refresh()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else refresh()})
 }
-let last=0,lastWind=0
+let last=0,lastWind=0,settled=0
 const drawWalk=()=>draw(true,true)
 function tick(t){
   const span=(t-last)*.001
@@ -160,13 +161,21 @@ function tick(t){
   const active=walk.step(Math.min(.083,span))
   sound(walk.head.footfall,getTime())
   adapt(span,active||dirty)
-  if(!active&&!dirty&&(prefs.reduce||t-lastWind<65))return
-  lastWind=t
   const {x,z}=camera.position
+  const nearFire=x> -39&&x< -12&&z>59&&z<75&&!belowReturn(x,z)
+  // Let temporal filtering and exposure settle before parking an idle
+  // camera. Outside leaves, spring water, fire and mirrors keep moving.
+  if(active||dirty)settled=0
+  else{
+    if(prefs.reduce||t-lastWind<65)return
+    if(settled>=6&&!nearFire&&!needsRedraw())return
+    settled++
+  }
+  lastWind=t
   if(!prefs.reduce){
     updateTrees(t*.001)
     if(x>71&&z<14)updateSpring(t*.001)
-    if(x> -39&&x< -12&&z>59&&z<75){
+    if(nearFire){
       tickHearth(t*.001)
       hearthLight(hearthTime.value)
     }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {groupSurfaces,showSurface} from './staticGroups.js'
 import {interiors} from './openings.js'
 
 // Solid cross-sections well inside the terraces. A row can hide an entire
@@ -90,7 +91,7 @@ function throughOpening(box,planes,count){
   return false
 }
 
-export function visibility(world,{trim=true}={}){
+export function visibility(world,{trim=true,multi=false}={}){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   const planes=new Float64Array(walls.length*20)
   const openings=new Float64Array(20*Math.max(...interiors.map(r=>r.faces.length)))
@@ -120,6 +121,9 @@ export function visibility(world,{trim=true}={}){
     o.matrixWorldAutoUpdate=false
     return {o,sphere,box,owner,range,length,children}
   })
+  if(multi)groupSurfaces(world,items)
+  const foliage=world.children.filter(o=>o.material.userData.wind)
+  const water=world.children.filter(o=>o.material.userData.spring)
   // Skip a prefix and suffix without uploading any data. Gaps in the
   // middle remain covered by the same opaque surfaces as before.
   function span({o,length},start=0,end=length){
@@ -169,7 +173,9 @@ export function visibility(world,{trim=true}={}){
     }
     for(const item of items){
       const {o,sphere,range,children}=item
-      o.visible=sphere.center.distanceToSquared(p)<range&&shown(item)
+      const visible=sphere.center.distanceToSquared(p)<range&&shown(item)
+      if(!o){showSurface(item,visible,shown);continue}
+      o.visible=visible
       if(!o.visible||!children)continue
       if(!enable){span(item);continue}
       let last=children.length-1
@@ -180,8 +186,11 @@ export function visibility(world,{trim=true}={}){
       span(item,children[first].start,children[last].start+children[last].count)
     }
   }
+  filter.animated=({x,z})=>foliage.some(isVisible)||x>71&&z<14&&water.some(isVisible)
+  function isVisible(o){return o.visible}
   filter.reveal=()=>{
     for(const item of items){
+      if(!item.o){showSurface(item,true);continue}
       if(item.children)span(item)
       item.o.visible=true
     }

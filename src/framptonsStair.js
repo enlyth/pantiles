@@ -8,7 +8,7 @@ import {plate} from './dukeFinish.js'
 import {stop} from './dukeEntry.js'
 import {masonry,brick} from './masonry.js'
 import {grey,pale,die} from './framptonsHouse.js'
-import {bankStairs} from './framptonsFloor.js'
+import {bankStairs,bankTurn} from './framptonsFloor.js'
 import {gallery} from './framptonsPrints.js'
 
 const honey=ash.clone()
@@ -17,7 +17,7 @@ const wood=paint(0x2e2723,.346)
 const blue=grey.clone()
 blue.color.setRGB(.173,.258,.315)
 const {start,going,rise,count,front,left,right,rear,spine}=bankStairs
-const run=(count-1)*going,turn=start+run,mid=count*rise,top=mid*2
+const run=(count-1)*going,turn=bankTurn,mid=count*rise,top=mid*2
 const ceiling=top+2.56,gradient=rise/going,rail=.919
 const pitch=Math.atan(gradient)
 

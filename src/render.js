@@ -58,7 +58,8 @@ export async function prepare(ready,initial='day'){
     if(material.userData.sash)upperRoom(material)
   }
   scene.add(staticScene)
-  filterScene=visibility(staticScene,{trim:!window.pantilesCapture})
+  filterScene=visibility(staticScene,{trim:!window.pantilesCapture,
+    multi:!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
   reflect=reflections(renderer,scene,staticScene,filterScene)
   const deadline=performance.now()+25000
   const maps=new Set()
@@ -112,12 +113,15 @@ export function adapt(dt,active){
   elapsed=frames=0
   if(Math.abs(old-scale)>.02)resize()
 }
+let moving=true
+export function needsRedraw(){return moving||lighting.adjusting}
 export function draw(occlusion=true,temporal=false){
-  reflect(camera,economy())
+  const mirror=reflect(camera,economy())
   // Shadows are cached across the precinct. Rebuild from all casters, even
   // at a corner where the eye and the sun see entirely different blocks.
   if(renderer.shadowMap.needsUpdate)filterScene.reveal()
   else filterScene(camera,occlusion)
+  moving=mirror||filterScene.animated(camera.position)
   composite(scene,lighting.expose(camera.position),economy(),temporal)
 }
 resize()

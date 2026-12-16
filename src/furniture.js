@@ -694,6 +694,7 @@ export function updateSpring(elapsedSeconds){waterTime.value=elapsedSeconds}
 function waterMaterial(spout){
   // Drive the water from mesh UVs so the animation survives static world-space batching.
   const water=new T.MeshStandardMaterial({color:spout?0xb5cbc8:0x876138,roughness:.085,metalness:.16})
+  water.userData.spring=true
   water.customProgramCacheKey=()=>spout?'spring plume':'spring pool'
   water.onBeforeCompile=shader=>{
     shader.uniforms.waterTime=waterTime

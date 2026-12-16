@@ -14,6 +14,11 @@ export function onWcStair(x,z){
   return u>left&&u<right&&v>=top-.31&&v<=bottom
 }
 
+// Once below the return wall the fire and mirror are out of sight.
+export function belowReturn(x,z){
+  return x> -18.4+wcFlight.top+.38&&onWcStair(x,z)
+}
+
 // Both entrances fade into the interior over the length of the approach.
 export function pubInterior(x,z){
   if(inBar(x,z)||inAnnexe(x,z))return 1

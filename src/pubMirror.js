@@ -1,6 +1,7 @@
 // The public bar has a broad mirror over the lit fireplace. The frame is a
 // small off-axis window into the room, rendered from the reflected eye.
 import * as T from 'three'
+import {belowReturn} from './pubFloor.js'
 import {mesh,paint} from './core.js'
 
 const width=1.277,height=.847
@@ -55,7 +56,7 @@ export function reflections(renderer,scene,world,filterScene){
   let target
   return function reflect(camera,low){
     const eye=camera.position
-    if(eye.z<61.8||eye.z>71.8||eye.x> -12)return
+    if(eye.z<61.8||eye.z>71.8||eye.x> -12||belowReturn(eye.x,eye.z))return
     const distance=delta.subVectors(eye,centre).dot(normal)
     if(distance<.02)return
     camera.updateMatrixWorld()
@@ -90,5 +91,6 @@ export function reflections(renderer,scene,world,filterScene){
       panel.visible=true
       renderer.setRenderTarget(old)
     }
+    return true
   }
 }

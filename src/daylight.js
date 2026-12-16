@@ -438,9 +438,10 @@ export async function daylight(renderer,scene,compact,initial){
   // Let the eye adapt a little inside the passage. Use the light at
   // head height, independent of view direction and of which signs are lit.
   const previous=new T.Vector3(500,0,0)
-  let last=0
+  let last=0,adjusting=false
   return {
     shadows,
+    get adjusting(){return adjusting},
     expose(position){
       const s=times[current]
       let exposure=s.exposure
@@ -464,6 +465,7 @@ export async function daylight(renderer,scene,compact,initial){
       }
       const now=performance.now(),settle=previous.distanceToSquared(position)>12?1:1-Math.exp((last-now)*.0024)
       renderer.toneMappingExposure+=(exposure-renderer.toneMappingExposure)*settle
+      adjusting=Math.abs(renderer.toneMappingExposure-exposure)>.00005
       previous.copy(position);last=now
       return s.scatter
     },

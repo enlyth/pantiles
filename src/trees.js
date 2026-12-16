@@ -54,6 +54,7 @@ const foliage=new T.MeshLambertMaterial({
   map:texture('foliage'),side:T.DoubleSide,shadowSide:T.DoubleSide,
   alphaTest:.398,vertexColors:true,
 })
+foliage.userData.wind=true
 foliage.map.anisotropy=2
 const windTime={value:0}
 export function updateTrees(elapsedSeconds){windTime.value=elapsedSeconds}
