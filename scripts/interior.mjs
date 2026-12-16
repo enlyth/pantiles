@@ -21,7 +21,20 @@ try{
     const camera=new PerspectiveCamera(64,1.675,.113,310)
     camera.rotation.order='YXZ'
     const {hattonsPoint}=await import('/src/hattonsFloor.js')
+    const {raggedPoint}=await import('/src/raggedFloor.js')
+    const {winePoint}=await import('/src/wineFloor.js')
     const groups=[
+      ['The Ragged Trousers',[[0,1.56],[0,-1.252],[-.799,-3.644],[-.88,-6.132],[-.37,-7.353],[-.955,-9.183],[-.643,-10.979],[1.121,-13.032]].map(p=>raggedPoint(...p)),
+        p=>p.z> -8.42||p.z< -24.21||p.x<7.56||p.x>12.39],
+      ['The Wine Rooms',[[-.88,1.58],[-.863,-1.37],[-.775,-2.822],[.271,-4.947],[.933,-8.417],[.938,-9.422],[.716,-11.899],[.447,-13.791]].map(p=>winePoint(...p)),
+        p=>p.z> -8.53||p.z< -25.8||p.x<16.7||p.x>20.01],
+      ['Duke of York',[[43.59091,4.43197],[44.29732,5.31162],[45.66339,13.59859],[47.08809,9.80871],[46.91541,11.57305],[45.96476,14.67606],[46.43363,13.63342],[41.83574,13.47171]],
+        // Both outside approaches are closer via the terrace. Trips with an indoor endpoint must use the doors.
+        (p,a,b)=>p.z<4.03||p.z>18.12||p.x>50.31||p.x<((a[0]<44&&b[0]<44)?39.56:41.57)],
+      ['Sankey’s',[[34.52778,6.90169],[34.50247,8.62594],[34.50111,9.65461],[34.07229,12.48459],[32.74989,11.98793],[34.17838,14.17372],[32.60701,11.90155],[34.0699,15.12333]],
+        p=>p.z<6.7||p.z>16.72||p.x<31||p.x>38.21],
+      ['Mad Dog Taproom',[[2.022,16.616],[3.84,14.84],[5.03,13.3],[6.36,14.28],[5.72,13.45],[6.67,12.05],[10.03,12.1],[10.184,14.237]],
+        p=>p.z<10.7||p.z>16.83||p.x<1.83||p.x>13.74],
       ['Hattons',[[0,1.641],[0,-1.58],[.094,-5.075],[-2.226,-7.135],
         [1.493,-7.311],[2.098,-6.873],[-.643,-5.172],[1.647,-2.842]].map(p=>hattonsPoint(...p)),
         p=>p.z> -8.46||p.z< -18.52||p.x<20||p.x>26.3],
@@ -51,7 +64,7 @@ try{
             walk.step(1/fps)
             body=Math.min(body,route.clearance(p.x,p.z))
             rise=Math.max(rise,Math.abs(p.y-y))
-            if(outside(p))escapes++
+            if(outside(p,a,b))escapes++
             walk.head.draw(()=>head=Math.min(head,route.clearance(p.x,p.z)))
           }
           if(walk.walking)blocked++

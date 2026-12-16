@@ -1,3 +1,6 @@
+import {ragged} from './ragged.js'
+import {wineRooms} from './wine.js'
+import {innBounds} from './dukeEntry.js'
 import {hattons} from './hattons.js'
 import {cafeTerrace} from './cafeTerrace.js'
 import {mottram} from './mottram.js'
@@ -54,32 +57,29 @@ export function world(){
   const g=group(),rng=random(2496)
   g.add(terrain(),context())
   polygonBounds()
+  const arcadeRooms=new Map([
+    ['Pantiles Cameras',cameraShop],['Hattons',hattons],
+    ['The Ragged Trousers',ragged],['The Wine Rooms',wineRooms]
+  ])
   let seed=57
   function unit(x,z,X,Z,d,name,shopColor=ink,floors=3,style=plaster,opts={}){
     const width=Math.hypot(X-x,Z-z),rot=-Math.atan2(Z-z,X-x)
     const a=(x+X)/2,b=(z+Z)/2
     const openShop=name==='Trevor Mottram'
-    const y=opts.arcade?upper(a):openShop?lower(a,b):ground(a,b)
+    const inn=name==='Sankey’s'||name==='The Duke of York'
+    const y=opts.arcade?upper(a):openShop||inn?lower(a,b):ground(a,b)
     const obj=building({width,depth:d,name,shopColor,floors,style,seed:opts.seed??seed++,...opts})
     place(g,obj,a,y,b,rot)
     const plinth=a>36&&b>3?1.64:.7
     // Terrace and shopfront footprints at the spring meet at an acute
     // angle. A full rectangular foundation runs through the Futon window.
-    const photo=name==='Pantiles Cameras',deli=name==='Hattons'
+    const room=arcadeRooms.get(name)
     if(name==='The Bath House')box(obj,0x4c4842,0,.01-plinth/2,-.08,width,plinth,.28)
-    else if(!photo&&!openShop&&!deli)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
-    // Include projecting oriel windows and pilasters at both pubs.
-    const bay=name==='Sankey’s',portico=name==='The Duke of York'
-    const half=d/2-(bay?.17:.12)
-    if(deli)hattons(g)
-    else if(photo)cameraShop(g)
-    else if(portico){
-      const cut=1.16
-      const span=(u,v,w,d,r=0)=>hit(a+u*cos(rot)+v*sin(rot),b-u*sin(rot)+v*cos(rot),w,d,rot+r)
-      span(0,-(d+cut)/2,width+.22,d-cut+.04)
-      span(-cut/2,-cut/2,width-cut+.18,cut+.27)
-      span((width-cut)/2,-cut/2,cut*Math.SQRT2+.17,.38,PI/4)
-    }else if(!openShop)hit(a-sin(rot)*half,b-cos(rot)*half,width+(bay?.33:0),d+(bay?.52:.32),rot)
+    else if(!room&&!openShop)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
+    const half=d/2-.12
+    if(room)room(g)
+    else if(inn)innBounds(obj)
+    else if(!openShop)hit(a-sin(rot)*half,b-cos(rot)*half,width,d+.32,rot)
     if(name==='Corn Exchange'||name==='Royal Victoria House'){
       const manor=name==='Royal Victoria House'
       for(const s of [-1,1]){

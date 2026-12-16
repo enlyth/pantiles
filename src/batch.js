@@ -31,7 +31,7 @@ export function batch(root){
     const mapped=!!(m.map||m.normalMap)
     const key=[m.map?.id,m.normalMap?.id,m.roughnessMap?.id,m.normalScale.x,m.side,m.alphaTest,
       Math.round(m.metalness*6),Math.round(m.roughness*6),m.emissive.getHex(),m.emissiveIntensity,m.envMapIntensity,
-      m.userData.light,m.userData.pubLight,m.userData.indoorLamp,m.userData.paving].join('/')
+      m.userData.sash,m.userData.light,m.userData.pubLight,m.userData.indoorLamp,m.userData.paving].join('/')
     if(!mats.has(key)){
       const mat=m.clone();mat.color.set(0xffffff);mat.vertexColors=true;mats.set(key,mat)
     }
@@ -63,7 +63,7 @@ export function batch(root){
     let nv=0,ni=0
     const rest=[]
     for(const [geo,items] of parts){
-      if(items.length>=10&&!geo.attributes.color){
+      if(items.length>=10&&!geo.attributes.color&&!m.userData.sash){
         if(!imats.has(m)){const mat=m.clone();mat.vertexColors=false;imats.set(m,mat)}
         const obj=new T.InstancedMesh(geo,imats.get(m),items.length)
         items.forEach((o,i)=>{obj.setMatrixAt(i,o.matrixWorld);obj.setColorAt(i,o.material.color)})
@@ -75,11 +75,20 @@ export function batch(root){
     }
     if(!nv)continue
     const v=new Float32Array(nv*3),norm=new Float32Array(nv*3),uv=new Float32Array(nv*2),c=new Float32Array(nv*3)
+    const sash=m.userData.sash?new Float32Array(nv*3):null
     const ix=nv>65534?new Uint32Array(ni):new Uint16Array(ni)
     let i=0,k=0
     for(const o of rest){
       const {position,normal,color,uv:t}=o.geometry.attributes
       const mat=o.matrixWorld,rgb=o.material.color,idx=o.geometry.index
+      if(sash){
+        // Each flat sash is one unit plane with an independent transform.
+        // Preserve its metric width, height and stable variation across a batch.
+        const e=mat.elements
+        const seed=Math.abs(Math.sin(e[12]*51.96+e[13]*13.63+e[14]*29.82)*273.84)%1
+        const info=[Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),seed]
+        for(let j=0;j<position.count;j++)sash.set(info,(i+j)*3)
+      }
       nm.getNormalMatrix(mat)
       const count=idx?idx.count:position.count,neg=mat.determinant()<0
       for(let j=0;j<count;j++){
@@ -95,6 +104,7 @@ export function batch(root){
     }
     const b=new T.BufferGeometry()
     for(const [name,arr] of Object.entries({position:v,normal:norm,uv,color:c}))b.setAttribute(name,new T.BufferAttribute(arr,name==='uv'?2:3))
+    if(sash)b.setAttribute('sash',new T.BufferAttribute(sash,3))
     b.setIndex(new T.BufferAttribute(ix,1))
     emit(new T.Mesh(b,m),detail)
   }

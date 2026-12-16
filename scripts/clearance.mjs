@@ -51,7 +51,7 @@ async function scan({step,probe,eye,radius}){
   const root=world(),route=navigation(),{clearance}=route
   root.updateMatrixWorld(true)
   const built=performance.now()
-  const x0=-88,z0=-24,w=ceil(201/step)+1,h=ceil(107/step)+1,n=w*h
+  const x0=-88,z0=-29,w=ceil(206/step)+1,h=ceil(112/step)+1,n=w*h
   const X=k=>x0+(k%w)*step,Z=k=>z0+floor(k/w)*step
   const round2=v=>round(v*100)/100
   const open=new Uint8Array(n),queue=new Uint32Array(n)
@@ -62,6 +62,7 @@ async function scan({step,probe,eye,radius}){
   const evidence=new Map()
   // A second flood fill also covers places a walker can reach by steering
   // manually along the edge of a collider, outside the coarser A* cells.
+  let roof=-Infinity,cellar=Infinity
   let tail=1,automatic=0,escaped=0,manual=0
   const home=round((68.95-x0)/step)+w*round((2.87-z0)/step)
   queue[0]=home;open[home]=2
@@ -69,6 +70,8 @@ async function scan({step,probe,eye,radius}){
   for(let q=0;q<tail;q++){
     const k=queue[q],x=X(k),z=Z(k)
     base[k]=ground(x,z)
+    roof=max(roof,base[k]+eye+.55)
+    cellar=min(cellar,base[k]-2)
     clear[k]=clearance(x,z)
     if(route.inside(x,z)){open[k]=3;automatic++}else manual++
     if(k<w||k>=n-w||k%w===0||k%w===w-1){escaped++;continue}
@@ -179,7 +182,7 @@ async function scan({step,probe,eye,radius}){
     const bx=positions[b],by=positions[b+1],bz=positions[b+2]
     const cx=positions[c],cy=positions[c+1],cz=positions[c+2]
     const minY=min(ay,by,cy),maxY=max(ay,by,cy)
-    if(minY>5.4||maxY< -2.6)return
+    if(minY>roof||maxY<cellar)return
     const xa=max(0,ceil((min(ax,bx,cx)-probe-x0)/step))
     const xb=min(w-1,floor((max(ax,bx,cx)+probe-x0)/step))
     const za=max(0,ceil((min(az,bz,cz)-probe-z0)/step))
@@ -251,7 +254,7 @@ async function scan({step,probe,eye,radius}){
     if(!m.visible||m.alphaTest>.01||m.opacity<.08||o.isInstancedMesh){skip++;return}
     if(!g.boundingSphere)g.computeBoundingSphere()
     const sphere=g.boundingSphere.clone().applyMatrix4(o.matrixWorld)
-    if(sphere.center.y-sphere.radius>5.4||sphere.center.y+sphere.radius< -2.6)return
+    if(sphere.center.y-sphere.radius>roof||sphere.center.y+sphere.radius<cellar)return
     const e=o.matrixWorld.elements
     if(p.count*3>transformed.length)transformed=new Float64Array(p.count*3)
     const q=transformed
@@ -263,7 +266,7 @@ async function scan({step,probe,eye,radius}){
       const z=q[j*3+2]=e[2]*a+e[6]*b+e[10]*c+e[14]
       x1=min(x1,x);x2=max(x2,x);y1=min(y1,y);y2=max(y2,y);z1=min(z1,z);z2=max(z2,z)
     }
-    if(y1>5.4||y2< -2.6||x2<x0||x1>113||z2<z0||z1>83)return
+    if(y1>roof||y2<cellar||x2<x0||x1>x0+(w-1)*step||z2<z0||z1>z0+(h-1)*step)return
     let item=o
     while(!item.name&&item.parent&&item.parent!==root)item=item.parent
     const label=item.name||(item===root.children[0]?'Terrain':item.type)

@@ -2,8 +2,12 @@ import {chromium} from 'playwright'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-unsafe-swiftshader']})
 try{
   const pg=await browser.newPage({viewport:{width:+process.env.W||1440,height:+process.env.H||900}})
-  pg.on('pageerror',e=>console.error(e.message))
-  pg.on('console',m=>console.log(m.type(),m.text().slice(0,350)))
+  const errors=[]
+  pg.on('pageerror',e=>errors.push(e.message))
+  pg.on('console',m=>{
+    if(m.type()==='error')errors.push(m.text().slice(0,800))
+    if(!m.text().includes('INVALID_OPERATION'))console.log(m.type(),m.text().slice(0,500))
+  })
   const start=Date.now()
   await pg.goto(process.env.URL||'http://127.0.0.1:5190')
   await pg.waitForFunction(()=>window.pantiles,null,{timeout:90000})
@@ -16,7 +20,8 @@ try{
     const rows=[]
     for(const p of [[68.95,2.87,2.83,.145],[68.95,2.87,2.83,.145],[18,-8.5,-.19,.06],[-26.43,.1,4.02,.15],[7.42,26,-1.52,.03],[4.7,68,-3.05,.06],
       [-20.55,67.93,2.85,-.085],[8.44,4.98,-1.707,-.069],[15.14,7.45,-1.2,-.098],
-      [67.53,-10.84,1.445,-.06],[68.2,-15.1,-1.63,-.13]]){
+      [45.3992,13.55754,.9906,-.123],[33.99642,10.46836,5.44818,-.177],[5.03,13.3,-.38,-.11],
+      [19.29304,-18.77054,-2.5181,-.074],[9.07045,-16.39444,.4769,-.073],[67.53,-10.84,1.445,-.06],[68.2,-15.1,-1.63,-.13]]){
       const frames=[]
       view(...p)
       for(let i=0;i<55;i++){
@@ -32,4 +37,5 @@ try{
     }
     return rows
   }))
+  if(errors.length)throw Error(errors[0])
 }finally{await browser.close()}

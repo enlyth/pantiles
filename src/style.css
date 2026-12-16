@@ -75,18 +75,26 @@ button{-webkit-tap-highlight-color:transparent}
 .switch [aria-pressed=true],#reset{background:var(--ink);color:var(--paper)}
 #plan{display:block;width:100%;height:auto;background:#ede8dc;border:1px solid #2e43351a;border-radius:9px;stroke:none;overflow:hidden;cursor:crosshair}
 .pin{cursor:pointer}
-.pin .dot{fill:#263e34;stroke:#fffaf0;stroke-width:.6}
-.pin.over .dot{fill:#a45d37;stroke-width:1}
+[data-kind]{--pin:#263e34}
+[data-kind=pub]{--pin:#8d482f}
+[data-kind=shop]{--pin:#366471}
+.pin .dot{fill:var(--pin);stroke:#fffaf0;stroke-width:.6}
+.pin.over .dot{fill:#be642d;stroke-width:1}
 .pin text{text-anchor:middle;font-size:4.4px;fill:white}
 .map-text{font-size:2.85px;letter-spacing:.18px;fill:#877653;pointer-events:none}
 .legend{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#5c6a60;gap:8px}
 .legend span:first-child{display:flex;align-items:center;gap:6px;flex:none}
 #map-note{text-align:right}
 .legend b{background:#d46232;width:9px;height:9px;border-radius:8px}
+#categories{display:flex;justify-content:space-between;gap:2px;border-bottom:1px solid #263e3433;margin:8px 0 4px}
+#categories button{white-space:nowrap;font-size:13px;padding:9px 8px 11px;gap:6px;border-bottom:2px solid transparent;color:#5a635a}
+#categories button:not([data-kind=all]):before{content:'';height:8px;width:8px;border-radius:50%;background:var(--pin)}
+#categories button[aria-pressed=true],#categories button:hover{border-color:var(--pin);color:var(--pin)}
+#categories button[aria-pressed=true]{font-weight:bold}
 #places{display:grid;grid-template-columns:1fr 1fr;gap:1px 17px;margin:10px 0 16px}
 #places button{justify-content:start;text-align:left;padding:8px 6px;border-bottom:1px solid #21362d20}
 #places button.over{background:#2038290c}
-#places b{display:grid;place-items:center;background:#263e34;color:#fff;font-size:12px;width:23px;height:23px;border-radius:50%;font-weight:400;flex:none}
+#places b{display:grid;place-items:center;background:var(--pin);color:#fff;font-size:12px;width:23px;height:23px;border-radius:50%;font-weight:400;flex:none}
 #places button.over b{background:#a45d37}
 #places button:after{content:'↗';margin-left:auto;color:#80785f}
 .credit{font-size:11px;line-height:1.5;color:#69756b}
@@ -119,7 +127,10 @@ a{color:inherit}
  #panel:has(#guide:not([hidden])){width:min(94vw,1220px);padding:24px 28px 26px}
  #guide:not([hidden]){display:grid;grid-template-columns:1.27fr 1fr;column-gap:26px;grid-template-rows:auto auto auto 1fr}
  .guide-top{grid-column:1/-1}
- #places{grid-area:2/2/5/3;margin:0;gap:0 12px}
+ #directory{grid-area:2/2/5/3;min-width:0}
+ #categories{margin-top:-5px}
+ #places{margin:0;gap:0 12px}
+ #places button{min-height:38px}
  #places button{padding:5px 3px;gap:7px}
  #guide .credit{margin-top:12px}
  #plan{align-self:center}
@@ -144,6 +155,8 @@ a{color:inherit}
  #panel{padding:18px}
  #panel h2{font-size:27px}
  #close{right:13px;top:13px}
+ #categories button{font-size:11.5px;padding:10px 2px 9px;gap:4px;min-height:39px}
+ #categories button:not([data-kind=all]):before{width:6px;height:6px}
  #places button{font-size:12px;gap:6px;min-height:44px;padding:5px 2px}
  #places button:after{display:none}
  #places{gap:0 7px}
@@ -185,6 +198,8 @@ a{color:inherit}
  #tools{gap:3px;right:8px}
  #panel{padding:14px}
  #places button{font-size:11px}
+ #categories button{font-size:10.5px;padding:9px 1px}
+ #categories button:not([data-kind=all]):before{display:none}
  #where{font-size:14px}
 }
 @media(max-width:343px){
@@ -204,3 +219,22 @@ body.quiet #aim{display:none}
 #preferences input:disabled{opacity:.5;cursor:default}
 #preferences label:has(+input:disabled){opacity:.5}
 @media(pointer:coarse){#scene{cursor:default}}
+/* The two venue tabs show the actual room at the end of each walk. */
+#places img{display:none}
+#places.photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 11px;margin:13px 0 5px}
+#places.photos button{position:relative;display:block;border:0;padding:0;align-self:start;border-radius:8px;background:none;font-size:13px;line-height:1.22}
+#places.photos img{display:block;width:100%;height:auto;aspect-ratio:1.83;object-fit:cover;border-radius:7px;background:#e6e0d2}
+#places.photos span{display:block;padding:6px 1px 0}
+#places.photos button:after{display:none}
+#places.photos b{position:absolute;top:6px;left:6px;border:1px solid #fff9e2da;box-shadow:0 1px 6px #1e17104d}
+#places.photos button.over{color:var(--pin)}
+#places.photos button.over img{outline:2px solid var(--pin);outline-offset:1px}
+@media(max-width:540px){
+ #places.photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}
+ #places.photos button{font-size:12.5px}
+}
+@media(min-width:1060px) and (min-aspect-ratio:6/5) and (max-height:785px){
+ #places button{min-height:clamp(27px,calc((94dvh - 158px)/14),37px);padding:2px 3px}
+ #places.photos img{max-height:12dvh}
+ #places.photos{gap:11px}
+}

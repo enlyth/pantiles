@@ -1,58 +1,44 @@
+import {taps,fittings,snugTrim,column} from './dukeBar.js'
+import {soft,armchair,glassware,footShade,pint,plate} from './dukeFinish.js'
 // No. 17. The side of the pub is as important as the short gable front.
 // Its windows look into the oak bar and across the snug to the hearth.
 import * as T from 'three'
 import {box,bar,cyl,mesh,paint,PI,sin,cos,random,pbr} from './core.js'
 import {part,timber,light,turned,face,art,label,text,mahogany,brass,cast,ink,lamp,
   oxblood,fumed,elm} from './pubJoinery.js'
-import {oak,ash,cream,chrome,chair,tableCard,flowers,flute,bottlesOn,bottle,boards,
+import {oak,ash,cream,chair,tableCard,flowers,flute,bottlesOn,bottle,boards,
   saddle,walnut} from './dukeRoomsFit.js'
 
-export const clearPane=new T.MeshStandardMaterial({
-  color:0x748380,roughness:.092,metalness:.504,envMapIntensity:1.37,
-  transparent:true,depthWrite:false,opacity:.208
-})
+import {opening,stop,clearPane} from './dukeEntry.js'
 const plum=paint(0x64143e,.775),sage=paint(0x807e72,.768),bone=paint(0xe1d7b9,.757)
+const ceiling=pbr('weathered_planks',0xffffff,.515)
+ceiling.color.setRGB(4.29,4.91,5.33)
 const pale=ash.clone()
 pale.color.multiplyScalar(1.29)
 const toffee=oxblood.clone()
 toffee.color.setRGB(.488,.35,.419)
 
-// Glazing is one plane per door. Stiles, kick panels and the opening light
-// above the double doors are separate so light passes through both leaves.
+// Main and terrace doors are open. Keep the stairwell door and the
+// adjoining bar-side landing closed as seen in the operator's tour.
 export function dukeDoor(parent,x,w,trim,single=false){
+  if(!single){
+    opening(parent,x,w,trim)
+    const g=part(parent,x,0,0)
+    for(const s of [-1,1])curtain(g,s*(w*.5+.078),w>1.5?-.593:-.448,s)
+    return
+  }
   const g=part(parent,x,0,0)
-  const top=single?2.497:2.718,sill=single?1.234:1.025
-  const h=single?2.912:2.925,post=single?.123:.097
-  box(g,trim,0,(sill-.122)/2,.044,w,sill+.122,.147)
-  box(g,trim,0,(top+h)/2,.035,w,h-top,.156)
-  face(g,clearPane,0,(top+sill)/2,.054,w-.131,top-sill+.021)
+  box(g,trim,0,.556,.044,w,1.356,.147)
+  box(g,trim,0,2.704,.035,w,.414,.156)
+  face(g,clearPane,0,1.866,.054,w-.131,1.284)
   for(const s of [-1,1]){
-    box(g,trim,s*(w-post)/2,(top+sill)/2,.051,post,top-sill,.158)
-    if(!single){
-      box(g,trim,s*(w*.5-post-.021),1.705,.063,.056,1.467,.166)
-      for(const t of [-1,1]){
-        const u=s*(w*.5-.109)
-        box(g,brass,u,1.475+t*.362,.157,.019,.086,.026)
-      }
-    }
+    box(g,trim,s*(w-.123)/2,1.866,.051,.123,1.264,.158)
+    bar(g,brass,[.359,1.11+s*.099,.157],[.359,1.11+s*.099,.228],.013,6)
   }
-  if(!single){
-    box(g,trim,0,1.379,.110,.108,2.743,.091)
-    box(g,trim,0,2.436,.076,w-.157,.106,.123)
-    box(g,brass,0,2.43,.142,.029,.112,.031)
-  }
-  for(const s of single?[0]:[-1,1]){
-    const u=s*w*.246,r=single?w-.215:w/2-.203
-    box(g,0x101c21,u,sill*.495,.121,r,sill-.224,.049)
-    box(g,trim,u,sill*.495,.145,r-.074,sill-.301,.039)
-    const a=single?.359:s*.105
-    for(const t of [-1,1])bar(g,brass,[a,1.11+t*.099,.157],[a,1.11+t*.099,.228],.013,6)
-    cyl(g,brass,a,1.11,.228,.017,.017,.233,7)
-    box(g,brass,u,.106,.175,r+.026,.053,.019)
-  }
-  if(!single){
-    for(const s of [-1,1])curtain(g,s*(w*.5-.018),w>1.5?-.585:-.448,s)
-  }
+  box(g,0x101c21,0,.611,.121,w-.215,1.01,.049)
+  box(g,trim,0,.611,.145,w-.289,.933,.039)
+  cyl(g,brass,.359,1.11,.228,.017,.017,.233,7)
+  box(g,brass,0,.106,.175,w-.189,.053,.019)
 }
 
 function curtain(g,x,z,side){
@@ -67,11 +53,21 @@ function curtain(g,x,z,side){
   const m=plum.clone()
   m.side=T.DoubleSide
   mesh(g,geo,m,x,1.424,z)
+  stop(g,x+side*.049,z,.426,.149)
   for(const t of [-1,1])box(g,brass,x+side*.067,1.089+t*.023,z,.309,.016,.129)
 }
 
 function shell(g,w,d,wall,block){
   const half=w/2
+  // The clipped front and the return both have a clear opening.
+  stop(g,-.58,-.052,w-1.086,.487)
+  stop(g,-half+.147,-d*.5,.321,d)
+  stop(g,0,-d+.094,w,.397)
+  stop(g,-2.566,-1.804,1.265,3.574)
+  const sideDoor=.682*d
+  for(const [a,b] of [[1.16,sideDoor-.698],[sideDoor+.698,d]]){
+    stop(g,half-.044,-(a+b)*.5,.454,b-a)
+  }
   block(-half+.12,1.318,-d/2-.12,.24,3.208,d-.24,wall)
   block(.12,1.32,-d+.12,w-.24,3.204,.24,wall)
   function frontage(p,lo,hi,openings){
@@ -110,7 +106,7 @@ function shell(g,w,d,wall,block){
   const corner=part(g,half-.58,0,-.58,PI/4)
   for(const s of [-1,1])timber(corner,fumed,s*.808,1.473,-.115,.117,2.899,.261)
   for(const top of [false,true]){
-    const y=top?2.886:.043,m=top?pale:oak
+    const y=top?2.886:.043,m=top?ceiling:oak
     boards(g,0,y,-(d+1.16)/2,w-.026,d-1.16,top,m)
     boards(g,-.58,y,-.59,w-1.16,1.14,top,m)
     // Fill the triangular return only inside the clipped corner.
@@ -125,8 +121,10 @@ function shell(g,w,d,wall,block){
     timber(g,fumed,0,2.773,-u,w-.33,.211,.193)
   }
   timber(g,fumed,.738,2.787,-6.54,.22,.189,12.743)
-  for(const z of [-3.67,-7.731,-10.824]){
+  for(const z of [-3.67,-7.731]){
+    stop(g,.747,z,.458,.391)
     timber(g,fumed,.747,1.431,z,.153,2.79,.143)
+    column(g,.747,z)
     timber(g,elm,.744,1.164,z,.461,.04,.377)
   }
   timber(g,elm,-2.962,2.824,-6.553,.16,.137,12.493)
@@ -211,6 +209,7 @@ function clock(g,x,y,z){
 function sconce(p,x,y,z=.07,shade=false){
   const g=part(p,x,y,z)
   box(g,cast,0,.115,0,.107,.264,.039)
+  stop(g,0,.17,.263,.342)
   bar(g,brass,[0,.203,0],[0,.203,.207],.012,6)
   cyl(g,brass,0,.138,.203,.023,.021,.131,8)
   turned(g,lamp,0,0,.203,[[0,-.072],[.033,-.054],[.049,-.017],[.044,.036],[.018,.081]],9)
@@ -242,8 +241,9 @@ function bunting(g,x,z,X,Z,n=11){
 // A rack of upside-down glasses, brass engines, a card terminal, optics
 // and a tiled splashback break up the long oak bar in the owner's panorama.
 function barRoom(g){
-  const r=part(g,-2.977,0,-6.769,PI/2)
+  const r=part(g,-3.371,0,-6.769,PI/2)
   const start=-2.94,end=3.181,w=end-start,x=(start+end)/2
+  stop(r,x,1.433,w+.138,2.459)
   timber(r,pale,x,.539,2.148,w,1.025,.581)
   timber(r,oak,x,1.081,2.172,w+.113,.104,.806)
   timber(r,pale,x,1.126,2.191,w+.144,.061,.843)
@@ -264,25 +264,26 @@ function barRoom(g){
     timber(r,pale,X,.534,1.568,.154,1.028,1.519)
     timber(r,oak,X,1.11,1.49,.222,.088,1.494)
   }
-  timber(r,walnut,x,1.332,.078,w+.183,2.629,.143)
-  timber(r,oak,x,.541,.369,w,.972,.467)
-  timber(r,pale,x,1.048,.386,w+.051,.074,.546)
-  timber(r,oak,x,2.559,.281,w+.161,.144,.542)
+  const cabinet=part(r,0,0,.394)
+  timber(cabinet,walnut,x,1.332,.078,w+.183,2.629,.143)
+  timber(cabinet,oak,x,.541,.369,w,.972,.467)
+  timber(cabinet,pale,x,1.048,.386,w+.051,.074,.546)
+  timber(cabinet,oak,x,2.559,.281,w+.161,.144,.542)
   const mirror=paint(0xb89b75,.184,.59)
   for(let i=0;i<3;i++){
     const u=start+w*(i+.5)/3
-    box(r,mirror,u,1.832,.164,w/3-.093,1.381,.025)
+    box(cabinet,mirror,u,1.832,.164,w/3-.093,1.381,.025)
     for(const h of [1.131,1.531,1.928]){
-      timber(r,oak,u,h,.28,w/3-.059,.046,.298)
-      box(r,brass,u,h+.019,.431,w/3-.089,.019,.012)
-      if(i<2||h>1.3)bottlesOn(r,u,h+.023,.303,i===1?10:12,Math.floor(100*h)+i,false,.134)
-      else for(let k=0;k<5;k++)flute(r,u+(k-2)*.147,h-.035,.413,true)
+      timber(cabinet,oak,u,h,.28,w/3-.059,.046,.298)
+      box(cabinet,brass,u,h+.019,.431,w/3-.089,.019,.012)
+      if(i<2||h>1.3)bottlesOn(cabinet,u,h+.023,.303,i===1?10:12,Math.floor(100*h)+i,false,.134)
+      else for(let k=0;k<5;k++)flute(cabinet,u+(k-2)*.147,h-.035,.413,true)
     }
-    box(r,lamp,u,2.409,.386,1.742,.019,.086)
-    light(r,u,2.305,.555,1.55)
-    timber(r,pale,u-w/6,1.797,.331,.101,1.468,.407)
+    box(cabinet,lamp,u,2.409,.386,1.742,.019,.086)
+    light(cabinet,u,2.305,.555,1.55)
+    timber(cabinet,pale,u-w/6,1.797,.331,.101,1.468,.407)
   }
-  timber(r,pale,end-.021,1.801,.319,.087,1.462,.395)
+  timber(cabinet,pale,end-.021,1.801,.319,.087,1.462,.395)
   for(const s of [-1,1])timber(r,fumed,start+.217+(s+1)*1.729,1.936,1.786,.142,1.642,.142)
   for(let j=0;j<2;j++){
     const z=1.943+.147*j
@@ -290,40 +291,23 @@ function barRoom(g){
     for(let k=0;k<19;k++)flute(r,-2.39+k*.159,2.264,z,true)
   }
   for(const x of [-2.578,-1.044,.656])bar(r,brass,[x,2.823,2.003],[x,2.278,2.003],.013,6)
-  // Tall black pulls on the cask engines and a curved brass tap bridge.
-  for(let i=0;i<4;i++){
-    const x=-2.326+i*.283
-    box(r,fumed,x,1.202,2.088,.245,.078,.251)
-    const lever=part(r,x,1.235,2.072)
-    lever.rotation.x=-.21
-    cyl(lever,brass,0,.129,0,.026,.021,.286,8)
-    turned(lever,ink,0,.205,0,[[.033,0],[.051,.018],[.039,.055],[.024,.15],[.051,.246],[.047,.269],[0,.277]],8)
-    cyl(r,brass,x,1.376,2.165,.083,.085,.077,10).rotation.x=PI/2
-    cyl(r,[0xae2635,0x357783,0xefe1bd,0x42352c][i],x,1.376,2.21,.069,.071,.024,10).rotation.x=PI/2
-    box(r,bone,x,1.378,2.225,.119,.021,.009)
-  }
-  bar(r,brass,[-1.062,1.49,2.181],[.311,1.49,2.181],.044,9)
-  for(const x of [-1.054,.307])cyl(r,brass,x,1.319,2.181,.044,.035,.357,8)
-  for(let j=0;j<6;j++){
-    const x=-.87+j*.202
-    cyl(r,[0xad2f23,0x235b4d,0xdaa857][j%3],x,1.482,2.245,.061,.067,.076,9).rotation.x=PI/2
-    cyl(r,chrome,x,1.395,2.164,.011,.018,.153,7)
-  }
+  taps(r)
+  fittings(r)
   box(r,cast,1.727,1.187,2.103,.524,.059,.44)
   box(r,ink,1.732,1.356,2.181,.421,.316,.085).rotation.x=.285
-  box(r,brass,1.73,1.394,2.239,.091,.031,.016).rotation.x=.285
   bottlesOn(r,2.646,1.156,2.103,4)
   chalk(r,.924,1.444,2.188,.421,.541,0)
   flowers(r,-2.754,1.156,2.369,12)
   light(r,-1.491,2.465,2.621,1.25)
   light(r,1.529,2.457,2.576,1.32)
-  clock(r,.752,2.389,1.86)
+
 }
 function booth(g,x,z,a,w){
   const b=part(g,x,0,z,a)
+  stop(b,0,.32,w,.658)
   box(b,walnut,0,.216,.3,w,.392,.581)
-  box(b,toffee,0,.452,.328,w-.019,.126,.502)
-  box(b,toffee,0,.74,.112,w,.691,.159).rotation.x=-.115
+  soft(b,toffee,0,.452,.328,w-.019,.126,.502,.051)
+  soft(b,toffee,0,.74,.112,w,.691,.159,.047).rotation.x=-.115
   cyl(b,saddle,0,1.073,.072,.054,.054,w,8).rotation.z=PI/2
   const n=Math.round(w/.213)
   for(let j=0;j<n;j++)for(const k of [0,1]){
@@ -333,19 +317,24 @@ function booth(g,x,z,a,w){
 }
 function lunch(g,x,z,a=0,round=false,id=1,wood=oak){
   const p=part(g,x,0,z,a)
+  if(round)stop(p,0,0,.414)
+  else stop(p,0,0,.826,.731)
   cyl(p,cast,0,.442,0,.093,.067,.614,8)
   cyl(p,cast,0,.108,0,.292,.171,.119,9)
   cyl(p,cast,0,.704,0,.099,.21,.126,8)
-  if(round)cyl(p,wood,0,.793,0,.411,.413,.056,18)
-  else timber(p,wood,0,.793,0,.826,.056,.728)
+  if(round)cyl(p,wood,0,.793,0,.411,.413,.056,30)
+  else soft(p,wood,0,.793,0,.826,.056,.728,.012)
   tableCard(p,.026,.821,.012,id)
+  if(id%2===0)pint(p,.201,.821,.219,id===2)
 }
 function highTable(g,x,z,id){
   const t=part(g,x,0,z)
+  stop(t,0,0,1.03,.823)
   for(const s of [-1,1])for(const k of [-1,1])timber(t,elm,s*.425,.561,k*.323,.084,1.054,.082)
-  timber(t,oak,0,1.121,0,1.026,.091,.819)
+  soft(t,oak,0,1.121,0,1.026,.077,.819,.013)
   timber(t,elm,0,.269,0,.931,.059,.079)
-  tableCard(t,.192,1.166,.023,id)
+  tableCard(t,.192,1.1595,.023,id)
+  pint(t,-.215,1.1595,id===1?.262:-.264,id===3)
   for(const s of [-1,1]){
     chair(t,.123,.649*s,s===1?.041:PI-.113,{height:.751,back:true,wood:ash,ply:true})
     chair(t,-.331,.638*s,s===1?-.091:PI+.124,{height:.751,back:false,wood:ash,ply:true})
@@ -354,6 +343,8 @@ function highTable(g,x,z,id){
 
 function snug(g,side,d){
   const back=part(g,0,0,-d+.244)
+  stop(back,0,.189,6.064,.476)
+  stop(back,-.067,.491,1.94,.706)
   for(let k=0;k<25;k++){
     const x=(k-12)*.244
     timber(back,k%4===1?elm:oak,x,1.383,.045,.241,2.76,.086,0,k)
@@ -386,12 +377,7 @@ function snug(g,side,d){
   box(back,paint(0x827365,.113,.721),offset,1.87,.624,.99,.767,.024)
   // The narrow return behind the bar has a glazed service door.
   timber(back,sage,-1.989,1.329,.124,1.972,2.519,.096)
-  timber(back,fumed,-1.873,1.181,.179,1.027,2.256,.09)
-  box(back,walnut,-1.873,.727,.227,.809,1.106,.038)
-  box(back,paint(0x695f52,.151,.429),-1.873,1.764,.245,.852,.734,.047)
-  for(const i of [-1,0,1])box(back,elm,-1.873+i*.221,1.764,.273,.033,.762,.036)
-  box(back,elm,-1.873,1.788,.271,.872,.034,.028)
-  cyl(back,brass,-1.495,1.057,.278,.029,.032,.074,8).rotation.x=PI/2
+  snugTrim(back,side)
   for(const y of [1.601,1.889]){
     timber(back,elm,1.347,y,.147,.693,.041,.179)
     for(let j=-2;j<=2;j++)bottle(back,1.343+j*.112,y+.021,.165,j+3,.66)
@@ -399,25 +385,20 @@ function snug(g,side,d){
   sconce(back,1.892,1.812,.106)
   picture(back,2.467,2.043,.093,.464,.456,1)
   picture(back,2.454,1.501,.095,.459,.477,2)
-  picture(side,-10.028,1.675,.265,.452,.475,3)
-  sconce(side,-9.749,1.924,.262,true)
-  clock(side,-10.417,2.102,.267)
+  picture(side,-10.028,1.675,.324,.452,.475,3)
+  sconce(side,-9.689,1.924,.337,true)
+  clock(side,-10.417,2.102,.329)
   booth(back,1.911,.111,0,1.989)
   booth(side,-11.071,.264,0,2.397)
   lunch(g,1.819,-11.744,.016,false,2,ash)
   chair(g,1.196,-11.682,-PI/2-.125,{wood:walnut})
   chair(g,1.689,-11.107,.168)
   lunch(g,1.909,-10.528,0,true,4,elm)
-  chair(g,1.269,-10.612,-1.591)
+  armchair(g,1.269,-10.612,-1.591,true)
   chair(g,1.812,-9.909,.123,{wood:saddle})
-  lunch(g,-.453,-11.261,.073,false,1)
-  chair(g,-1.121,-11.278,-1.643,{wood:walnut})
-  chair(g,-.434,-10.666,.149)
-  chair(g,.174,-11.335,1.677)
   const left=part(g,-3.004,0,-11.306,PI/2)
-  chalk(left,-.242,1.717,.005,1.053,.791,1)
-  sconce(left,.527,2.012,.005,true)
-  picture(left,.994,1.763,.008,.417,.498,3)
+  sconce(left,-.523,2.012,.005,true)
+  picture(left,1.321,1.763,.008,.417,.498,3)
   light(g,-.061,2.409,-11.348,1.319)
 }
 
@@ -426,6 +407,7 @@ export function dukeRoom(g,w,d,wall,block){
   const front=part(g,0,0,-.263,PI)
   const party=part(g,-1.945,0,-1.876,PI/2)
   picture(party,-.457,1.751,0,.754,.611,1)
+  plate(party,.959,1.202,.039,.484,.079,"PRIVATE STAIRS")
   sconce(party,.22,1.974,.038,true)
   chalk(party,.915,1.786,0,.687,.931,2)
   picture(party,.023,2.412,.004,.464,.329,0)
@@ -434,23 +416,27 @@ export function dukeRoom(g,w,d,wall,block){
   sconce(side,-5.579,1.889,.263,true)
   sconce(side,-7.626,1.91,.263)
   picture(side,-7.873,1.548,.267,.437,.428,2)
-  for(const s of [-1,1])timber(front,elm,s*1.279,1.001,.181,.114,.356,.186)
-  timber(front,oak,.103,1.129,.182,3.296,.065,.405)
+  for(const s of [-1,1])timber(front,elm,.25+s*1.082,1.001,.181,.114,.356,.186)
+  timber(front,oak,.288,1.129,.182,2.926,.065,.405)
+  stop(front,.288,.211,2.926,.494)
   flowers(front,-.677,1.162,.193,11)
   flowers(front,1.126,1.162,.221,4)
   chalk(front,-.102,1.439,.198,.396,.532,1)
   chalk(front,.582,1.422,.176,.369,.498,0)
-  chair(front,-.963,.617,0,{height:.751,back:false,wood:oak,ply:true})
-  highTable(g,2.388,-2.363,3)
-  highTable(g,2.393,-4.568,1)
+  chair(front,-.635,.617,0,{height:.751,back:false,wood:oak,ply:true})
+  highTable(g,2.398,-2.811,3)
+  highTable(g,2.393,-4.982,1)
   lunch(g,-1.097,-1.931,.103,false,1,ash)
   chair(g,-1.145,-2.551,PI+.12,{wood:walnut})
   chair(g,-1.117,-1.329,.08,{wood:saddle})
-  chair(g,-.47,-1.977,1.269)
+  armchair(g,-.469,-1.957,1.272)
   lunch(g,2.162,-6.721,.011,true,3,elm)
   chair(g,2.132,-6.132,-.049)
   chair(g,1.539,-6.684,-1.558,{wood:walnut})
   chair(g,2.135,-7.325,PI-.215,{wood:saddle})
+  lunch(g,.514,-5.456,.059,true,0)
+  armchair(g,.527,-4.842,.182)
+  armchair(g,.563,-6.106,PI-.129)
   flowers(g,.745,1.188,-3.554,12)
   barRoom(g)
   snug(g,side,d)
@@ -458,4 +444,6 @@ export function dukeRoom(g,w,d,wall,block){
   bunting(g,.802,-3.728,2.943,-7.492,9)
   bunting(g,-2.686,-8.022,2.883,-9.662,11)
   bunting(g,2.92,-9.779,2.91,-12.349,6)
+  glassware(g)
+  for(const child of g.children)if(child.userData.dukeFloor)footShade(g,child)
 }

@@ -99,7 +99,7 @@ try{
   assert.equal(stone.groups('bed').length,4)
   assert(stone.rms>.001&&stone.steps.length>=2)
   assert(stone.steps.every(n=>n>=.45&&n<3.65))
-  await pose(18,-8.5,Math.PI/2)
+  await pose(14.52,-8.5,Math.PI/2)
   await pg.keyboard.down('w')
   await until(()=>pantiles.camera.position.z< -9.72);await wait(350)
   await capture('approach')

@@ -54,14 +54,24 @@ export function trio(ctx,destination,{bass,keys,lead}){
     out.connect(destination)
     return {out,bar,next:0}
   }
-  const bandstand=player(0),pub=player(8)
+  const players=new Map()
+  const styles={
+    bandstand:[0,86,0,1],pub:[8,78,-2,1],
+    'Inside Duke of York':[12,81,-3,.68],
+    'Sankey’s':[6,73,2,0],
+    'The Wine Rooms':[8,68,-2,.23],
+    'The Ragged Trousers':[4,84,-1,.35],
+    'Mad Dog Taproom':[20,89,-5,.39]
+  }
   let playing
   return venue=>{
     const now=ctx.currentTime
     if(!venue)return
     // A map jump can put us across town mid-bar. Keep queued notes at
     // their original venue, and let each arrangement keep its place.
-    const current=venue==='pub'?pub:bandstand
+    const [opening,bpm,shift,melody]=styles[venue]??styles.pub
+    if(!players.has(venue))players.set(venue,player(opening))
+    const current=players.get(venue)
     if(current!==playing){
       playing?.out.gain.setTargetAtTime(0,now,.022)
       current.out.gain.setTargetAtTime(1,now,.036)
@@ -69,19 +79,18 @@ export function trio(ctx,destination,{bass,keys,lead}){
     }
     const {out,bar,next}=current
     if(next>now+.48)return
-    const beat=60/(venue==='pub'?78:86)
+    const beat=60/bpm
     const [low,a,b,c,d,tune]=bars[bar%bars.length]
     const t=Math.max(next,now+.015)
-    const shift=venue==='pub'?-2:0
     bass(out,t,low+shift,.295)
     if(bar%4!==3)bass(out,t+beat*2,low+shift+(low>39?-5:7),.222)
     const comp=(notes,start,s)=>notes.forEach((n,i)=>keys(out,start+i*.015,n+shift,s))
     comp([a,b,c,d],t+beat*(bar%4===1?.57:.042),.101)
     if(bar%4!==3)comp([b,d,c],t+beat*(bar%3?2.52:2.03),.061)
     // In the second chorus the trio trades a few phrases with the keys.
-    if(bar<16||bar%8>=4){
+    if(melody&&(bar<16||bar%8>=4)){
       const rhythm=bar%2?[.07,1.56,2.06]:[.54,1,2,2.58]
-      tune.forEach((n,i)=>lead(out,t+beat*rhythm[i],n+shift,.166-.019*i))
+      tune.forEach((n,i)=>lead(out,t+beat*rhythm[i],n+shift,melody*(.166-.019*i)))
     }
     current.next=t+4*beat
     current.bar=(bar+1)%32

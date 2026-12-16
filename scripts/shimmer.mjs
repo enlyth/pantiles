@@ -10,8 +10,9 @@ const server=process.env.URL?null:await preview({preview:{host:'127.0.0.1',port:
 const browser=await chromium.launch({channel:'chromium'})
 try{
   const pg=await browser.newPage({viewport:{width:1116,height:670}})
-  pg.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,400))})
-  pg.on('pageerror',e=>console.error(e))
+  const errors=[]
+  pg.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,600))})
+  pg.on('pageerror',e=>errors.push(e.message))
   await pg.goto(process.env.URL||server.resolvedUrls.local[0])
   await pg.waitForFunction(()=>window.pantiles,null,{timeout:90000})
   if(process.env.LOW){
@@ -20,6 +21,7 @@ try{
     await pg.click('#close')
   }
   const rows=await pg.evaluate(measure,{step:Number(process.env.STEP||.21),count:Number(process.env.FRAMES||20)})
+  assert.deepEqual(errors,[])
   mkdirSync('screenshots',{recursive:true})
   writeFileSync('screenshots/'+(process.env.OUT||'shimmer')+'.json',JSON.stringify(rows))
   console.table(rows)

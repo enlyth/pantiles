@@ -2,7 +2,8 @@
 // Local x follows the pub wall towards Pink Alley. Positive z is the pavement.
 import * as T from 'three'
 import {group,place,box,cyl,bar,mesh,buffers,paint,PI,sin,cos,random} from './core.js'
-import {ground,hit} from './ground.js'
+import {ground,lower,hit} from './ground.js'
+import {dukeLevel,sideDoor,stepRun} from './dukeFloor.js'
 import {plank} from './timber.js'
 import {parasol} from './furniture.js'
 import {artwork,plate,caption,masonry,blockStone,lead,iron,zinc,brass} from './masonry.js'
@@ -198,12 +199,22 @@ export function dukeTerrace(g){
   const front=position(-1.026,-3.228,1.78,1.438,PI/2-.018)
   picnic(front,18,true);service(front,1)
   notice(position(1.061,2.697,.653,.526,-.982))
-  const floor=ground(47,4.785)
   {
-    const u=.682*13.1
-    const count=Math.max(1,Math.round((floor-ground(...xy(u,.636)))/.15)),d=.19+count*.272
-    const f=position(u,d/2,1.55,d,0,true)
-    const h=floor-f.position.y
+    const count=2,d=stepRun
+    const [x,z]=xy(sideDoor,d/2)
+    const f=place(root,group(),x,lower(x,z),z,angle)
+    const h=dukeLevel-f.position.y
+    for(const s of [-1,1]){
+      const u=.713*s
+      const [X,Z]=xy(sideDoor+u,d/2)
+      hit(X,Z,.083,d+.127,angle,false)
+      for(const k of [-1,1]){
+        const y=h*(k<0?1:.5)
+        cyl(f,iron,u,y+.387,k*.294,.018,.018,.814,7)
+        cyl(f,brass,u,y+.772,k*.294,.029,.029,.061,8)
+      }
+      bar(f,iron,[u,h+.792,-.327],[u,h*.5+.792,.349],.023,8)
+    }
     for(let j=0;j<count;j++){
       const top=h-j*h/count,run=d-(count-1-j)*.272
       masonry(f,blockStone,0,top-.113,(run-d)/2,1.527+j*.004,.22,run)

@@ -1,9 +1,7 @@
 import {DefaultLoadingManager} from 'three'
 import {clamp,lerp,ramp,random} from './core.js'
 import {diagonal} from './grades.js'
-import {hattonsInterior} from './hattonsFloor.js'
-import {cameraInterior} from './camerasFloor.js'
-import {mottramInterior} from './mottramFloor.js'
+import {enclosure,venueAt,venues} from './venues.js'
 import {pubInterior} from './pubFloor.js'
 import {streetTrees} from './trees.js'
 import {instruments,trio} from './music.js'
@@ -16,14 +14,13 @@ const choose=(count,last)=>{
   return n>=last?n+1:n
 }
 
-const enclosure=(x,z)=>Math.max(pubInterior(x,z),cameraInterior(x,z),mottramInterior(x,z),hattonsInterior(x,z))
-
 // Four families of sole impacts. The fifth row in the sound bank is a
 // light water layer used only on exposed paving after rain.
 function surface(x,z,inside){
   const dx=Math.abs(x+32.52),dz=Math.abs(z-6.91)
   if(x>=-32.83&&x<=-30.4&&z>68.28&&z<=69.66)return 0
-  if(inside>.44||dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return 3
+  if(inside>.44)return venueAt(x,z,.44)?.floor??3
+  if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return 3
   if(x< -12&&z>-.4&&z<10.5&&z<diagonal(x))return 2
   if(z<1.4||x>71&&z<19||x< -40.4&&z>70||x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return 0
   return 1
@@ -159,12 +156,22 @@ function mix(ctx,master,bank,camera,prefs){
     const porch=.14*ramp(Math.hypot(x+17.2,z-66.8),8,1)
     const garden=.1*ramp(Math.hypot(x+31.5,z-69.3),6,1)
     const pub=pubInterior(x,z)*.67+Math.max(porch,garden)
-    const strength=Math.max(stage**1.55,pub)
+    let strength=Math.max((1-inside)*stage**1.55,pub)
+    let source=stage>0?'bandstand':'pub'
+    let bearing=stage?pan(-32.52,6.91):pan(-20.6,65)
+    for(const room of venues){
+      if(!room.music)continue
+      const [u,v,volume]=room.music
+      const level=room.inside(x,z)*volume*(.48+.52*ramp(Math.hypot(x-u,z-v),12,2))
+      if(level<=strength)continue
+      strength=level
+      source=room.place[0]
+      bearing=pan(u,v)
+    }
     const amount=strength*prefs.music*.01
-    music.set(amount*.68,.53*(stage?pan(-32.52,6.91):pan(-20.6,65)),t,.14)
+    music.set(amount*.68,.53*bearing,t,.14)
     tone.frequency.setTargetAtTime(560+5450*strength,t,.12)
-    const venue=amount>.003?(stage?'bandstand':'pub'):''
-    score(venue)
+    score(amount>.003?source:'')
   }
   function footfall(contact){
     const {x,z}=camera.position,inside=enclosure(x,z)

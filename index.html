@@ -56,9 +56,17 @@
    <h2 id="map-title">Explore the walks</h2>
    <div class="switch" role="group" aria-label="How to get there"><button id="jump-mode" aria-pressed="true">Jump to</button><button id="walk-mode" aria-pressed="false">Walk to</button></div>
   </div>
-  <svg id="plan" viewBox="-91 -24 207 110" aria-label="Map of the Pantiles, Coach and Horses Passage and Sussex Mews"></svg>
+  <svg id="plan" viewBox="-91 -29 207 115" aria-label="Map of the Pantiles, Coach and Horses Passage and Sussex Mews"></svg>
   <div class="legend"><span><b></b>You are here</span><span id="map-note"></span></div>
-  <div id="places"></div>
+  <div id="directory">
+   <div id="categories" role="group" aria-label="Places to explore">
+    <button data-kind="all" aria-pressed="true">All</button>
+    <button data-kind="pub" aria-pressed="false">Pubs &amp; bars</button>
+    <button data-kind="shop" aria-pressed="false">Shops &amp; cafés</button>
+    <button data-kind="street" aria-pressed="false">Landmarks</button>
+   </div>
+   <div id="places"></div>
+  </div>
   <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Elevations © Environment Agency 2018, 2022</div>
  </section>
  <section id="controls" hidden>

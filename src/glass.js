@@ -61,17 +61,33 @@ export const probes=[
   // Hattons, the Duke's public bar and snug, and the Fish Market.
   [23.124,3.58,-13.39,3.02,1.50,3.06],
   [23.083,3.58,-17.89,3.02,1.50,3.37],
-  [46.383,2.685,9.993,3.16,1.482,4.58],
+  [46.917,2.685,10.111,3.16,1.482,4.58],
   [45.658,2.626,14.917,3.11,1.472,2.533],
   [33.734,2.572,12.169,3.234,1.594,4.018],
   // Under the arcade beside the café screens.
   [18.09,3.78,-8.637,9.26,1.745,2.36],
+  // Mad Dog taproom. The bar and the book-lined snug are below the shops.
+  [4.45,.94,13.55,1.61,1.34,2.21],
+  [6.44,.94,14.01,1.35,1.34,1.94],
+  [11.55,.94,13.88,2.06,1.34,2.29],
+  // The Ragged Trousers and The Wine Rooms, each deeper than four bays.
+  [9.916,3.7,-13.152,2.211,1.578,2.87],
+  [9.03,3.7,-17.325,1.31,1.578,2.626],
+  [9.82,3.7,-21.577,2.161,1.578,2.614],
+  [17.739,3.68,-13.269,.902,1.58,2.901],
+  [19.293,3.68,-18.204,.646,1.58,3.105],
+  [19.143,3.68,-22.532,.728,1.58,3.166],
 ]
 export const columns=4
+// One row per capture. Keep the list out of the fragment uniform budget
+// on mobile GPUs as the number of rooms grows.
+const rows=new Float32Array(probes.length*8)
+probes.forEach(([x,y,z,u,v,w],i)=>rows.set([x,y,z,0,u,v,w,0],8*i))
+const frames=new T.DataTexture(rows,2,probes.length,T.RGBAFormat,T.FloatType)
+frames.needsUpdate=true
 export const reflectionUniforms={
   streetViews:{value:null},
-  sampleAt:{value:probes.map(p=>new T.Vector3().fromArray(p))},
-  bounds:{value:probes.map(p=>new T.Vector3().fromArray(p,3))}
+  reflectionBoxes:{value:frames}
 }
 
 // Store differently lit sets of panoramic captures on disk. Only
@@ -97,9 +113,11 @@ export async function loadGlass(mode){
 }
 export const reflectShader=`
 uniform highp sampler2DArray streetViews;
-uniform vec3 sampleAt[${probes.length}],bounds[${probes.length}];
+uniform highp sampler2D reflectionBoxes;
 int district(vec3 p){
   float x=p.x,z=p.z;
+  if(x>2.8&&x<13.8&&z>11.34&&z<16.46&&x-z> -11.88&&p.y<1.98)
+    return x<5.34?58:(x<8.5?59:60);
   if(x>20.12&&x<26.1&&z<-10.51&&z>-22.3&&p.y<5.32)return z<-15.62?53:52;
   if(x>42.91&&x<50.3&&z>4.61&&z<18.05&&p.y<3.99){
     vec2 d=p.xz-vec2(46.653,11.326);
@@ -110,6 +128,8 @@ int district(vec3 p){
     vec2 d=p.xz-vec2(34.597,12.472);
     if(abs(dot(d,vec2(.9993,.03729)))<3.17&&abs(dot(d,vec2(-.03729,.9993)))<3.91)return 56;
   }
+  if(x>7.56&&x<12.3&&p.y<5.38&&z<-10.41&&z>-24.25)return z<-19.66?63:(z<-15.41?62:61);
+  if(x>16.75&&x<19.94&&p.y<5.35&&z<-10.47&&z>-25.76)return z<-20.37?66:(z<-15.41?65:64);
   if(x>8.1&&x<29.61&&p.y<5.22&&z<-6.911)return 57;
   if(x>4.35&&x<24.23&&p.y<4.38&&z>3.7&&z<11.74){
     vec2 d=p.xz-vec2(8.55,3.8154);
@@ -171,13 +191,15 @@ vec3 streetReflection(vec3 p,vec3 n,float roughness){
   int id=district(p);
   // Intersect the reflected ray with the opposite row. Re-project from
   // the capture position so nearby reflections slide across the glass.
-  vec3 extent=bounds[id],center=sampleAt[id];
+  vec3 center=texelFetch(reflectionBoxes,ivec2(0,id),0).xyz;
+  vec3 extent=texelFetch(reflectionBoxes,ivec2(1,id),0).xyz;
+  float floorY=center.y-extent.y;
   if(id<36||(id>39&&id<44)||id==57)extent.y=max(13.,extent.y);
   vec3 rel=clamp(p-center,-extent+.025,extent-.025);
   vec3 dir=reflect(normalize(p-cameraPosition),n);
   vec3 side=extent-rel*sign(dir);
   vec3 distanceToPlane=side/max(abs(dir),vec3(.00001));
-  float floorDist=(p.y-(center.y-bounds[id].y))/max(.00001,-dir.y);
+  float floorDist=(p.y-floorY)/max(.00001,-dir.y);
   float t=min(min(distanceToPlane.x,distanceToPlane.z),distanceToPlane.y);
   if(dir.y<0.)t=min(t,max(.18,floorDist));
   float fade=smoothstep(.2,4.,t);

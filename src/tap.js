@@ -1,3 +1,5 @@
+import {emblem} from './tapGraphics.js'
+import {cellar,entrance} from './tapRoom.js'
 import * as T from 'three'
 import {pavement} from './paving.js'
 import {group,box,cyl,mesh,bar,place,PI,pbr,random,lerp} from './core.js'
@@ -143,15 +145,15 @@ function outsideTable(g,x,z,seed,yaw=0){
 function taproom(g){
   // The chamfered entrance faces into the beer garden.
   const flank=wallFrame(g,2.716,10.49,2.716,14.735,true)
-  const bay=wallFrame(g,2.716,14.735,4.486,16.505,true)
+  const bay=wallFrame(g,2.716,14.735,4.486,16.505)
   const last=wallFrame(g,4.486,16.505,4.94,16.505,true)
-  const sash=[[.947,.29,1.126,1.524,'carpet'],[2.868,.29,1.117,1.524,'carpet']]
+  const sash=[[.947,.29,1.126,1.524,'void'],[2.868,.29,1.117,1.524,'void']]
   for(const [y,h] of [[2.727,1.429],[5.49,1.781],[8.224,1.539]]){
     for(const x of [1.09,3.18])sash.push([x,y,1.048,h,'sash'])
   }
   elevation(flank,honey,-.78,10.561,sash,{soldiers:true})
   elevation(bay,honey,-.78,10.561,[
-    [.71,-.479,1.109,2.288,'solid'],[1.665,2.727,1.151,1.473,'sash'],
+    [.899,-.479,1.424,2.288,'void'],[1.665,2.727,1.151,1.473,'sash'],
     [1.211,5.49,1.091,1.781,'sash'],[1.211,8.224,1.12,1.539,'sash']
   ],{soldiers:true})
   elevation(last,honey,-.78,10.561)
@@ -164,16 +166,15 @@ function taproom(g){
   canopy(last,-.292,.461)
   // Enamel sign, chalkboard, fine lights, brass fittings and downpipe.
   box(bay,dark,1.21,1.85,.611,1.863,.574,.104)
-  const sign=caption(bay,['MAD DOG','BREWERY CO.','TAPROOM'],1.21,1.852,.669,1.825,.567,'#141a1b','#fff7db',{style:'bold',font:'Arial',border:false,size:.95,track:.034})
+  emblem(bay,.562,1.853,.671,.211)
+  const sign=caption(bay,['MAD DOG','BREWERY CO.','TAPROOM'],1.432,1.852,.669,1.343,.547,'#141a1b','#fff7db',{style:'bold',font:'Arial',border:false,size:.95,track:.034})
   sign.material.emissiveMap=sign.material.map;sign.material.emissive.set(0xffdfaa);sign.material.emissiveIntensity=1.44
   for(const x of [.295,2.162]){
     cyl(bay,iron,x,.874,.593,.031,.031,2.696,10)
     cyl(bay,iron,x,-.379,.593,.074,.053,.221,10)
     disc(2.716+(x-.593)/Math.SQRT2,14.735+(x+.593)/Math.SQRT2,.055)
   }
-  caption(bay,['ON TAP','~Unfiltered Lager','~Kentish Pale Ale','~American IPA','~Milk Stout','~New England IPA','~Hazy Pale','~Guest Cask','~Cider'],1.866,.842,.032,.996,1.031,'#262624','#f4e9d4',{style:'italic'})
-  box(bay,iron,.684,.935,-.037,.871,1.106,.03)
-  for(const k of [-1,1])box(bay,0x483f28,.685+k*.19,.948,-.015,.359,.985,.018)
+  entrance(flank,bay,sash)
   pipe(flank,.109,-.516,10.59)
   lampBracket(flank,2,2.032)
   slabRoof(g,roofTile,[[2.716,10.49],[5.4,10.49],[5.4,16.506],[4.486,16.506],[2.716,14.735]],10.547)
@@ -212,6 +213,5 @@ export function tapTerrace(parent,footprints){
   landing(g)
   taproom(g)
   footprints.push([[2.71,10.24],[14.43,10.72],[14.43,16.5],[4.477,16.5],[2.71,14.735]])
-  hit(9.925,13.395,11.017,5.998)
-  hit(3.572,12.525,1.685,4.372)
+  cellar(g)
 }

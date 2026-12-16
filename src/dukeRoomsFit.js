@@ -1,14 +1,14 @@
-// Small fittings shared by the two closed rooms at the end of the arcade.
+import {soft,champagne,tableSteel} from './dukeFinish.js'
+import {stop} from './dukeEntry.js'
+// Small fittings shared by the two rooms at the end of the arcade.
 // All object coordinates use the existing frontage frame, with +Z outdoors.
-// Keep these visual only. The building footprints remain in world.js.
 import * as T from 'three'
 import {bar,box,cyl,mesh,paint,PI,sin,cos,random} from './core.js'
-import {lamp,part,light,turned,art,label,text,brass,steel,cast,ink} from './pubJoinery.js'
+import {lamp,part,light,turned,art,label,text,brass,cast,ink} from './pubJoinery.js'
 import {oak,ash,cream,chrome} from './mottramFit.js'
 
 export const walnut=paint(0x562d1d,.37),saddle=paint(0x874528,.36)
 export const teal=paint(0x265155,.255,.17),salt=paint(0xf0eee6,.25)
-const amber=paint(0xc68635,.205,.34),stem=paint(0xb7c8c3,.153,.61)
 const neck=paint(0xdfbb71,.288,.44)
 const bottles=[0x15332c,0x66431f,0x836225,0x172d1c,0x142422,0x4d2013,0x899c84,0x312226].map(c=>paint(c,.184,.174))
 const decals=new Map()
@@ -60,20 +60,11 @@ export function bottlesOn(g,x,y,z,count,seed=8,fizz=false,dx=.104){
     bottle(g,x+dx*(i-(count-1)*.5),y,z+r()*.021,id,fizz?1:.72+r()*.37,fizz)
   }
 }
-export function flute(g,x,y,z,upsidedown=false){
-  const wine=part(g,x,y,z)
-  if(upsidedown)wine.rotation.x=PI
-  turned(wine,stem,0,0,0,[[.032,0],[.032,.005],[.005,.012],[.004,.083],[.026,.107],[.021,.209]],7)
-  if(!upsidedown)cyl(wine,amber,0,.134,0,.027,.024,.064,8)
-}
+export const flute=champagne
 export function setting(g,x,y,z,a){
   const p=part(g,x,y,z,a)
   turned(p,teal,0,0,0,[[.08,.001],[.126,.019],[.126,.024],[.084,.015],[0,.014]],14)
-  box(p,cream,.157,.009,0,.054,.015,.2)
-  for(const s of [-1,1]){
-    box(p,steel,s*.153,s<0?.006:.02,.02,.013,.006,.18)
-    box(p,chrome,s*.153,s<0?.009:.023,-.059,s<0?.024:.016,.004,.063)
-  }
+  tableSteel(p)
   flute(p,.188,0,-.141)
 }
 
@@ -138,6 +129,7 @@ export function tableCard(g,x,y,z,id=0){
 // The high stools are ply with bent legs. Low tables have spindle chairs.
 export function chair(g,x,z,a,{height=.472,back=true,wood=walnut,ply=false}={}){
   const c=part(g,x,.048,z,a)
+  stop(c,0,.012,.464,.459)
   const r=ply?.168:.195
   for(const s of [-1,1])for(const t of [-1,1]){
     box(c,ply?cast:wood,s*r,height*.5,t*r,ply?.022:.037,height,.029).rotation.z=s*.044
@@ -148,13 +140,23 @@ export function chair(g,x,z,a,{height=.472,back=true,wood=walnut,ply=false}={}){
       box(c,cast,0,.229,r*side,.323,.022,.023)
     }
     cyl(c,wood,0,height,0,.215,.209,.045,10)
-  }else box(c,wood,0,height,0,.451,.053,.426)
+  }else{
+    soft(c,wood,0,height,0,.451,.058,.426,.022)
+    for(const s of [-1,1]){
+      box(c,wood,s*.182,height*.372,0,.024,.021,.395)
+      box(c,wood,0,height*.447,s*.187,.398,.02,.022)
+      box(c,wood,s*.163,height-.061,0,.037,.064,.371)
+    }
+  }
   if(!back)return
   for(const s of [-1,1])box(c,ply?cast:wood,s*r,height+.188,.181,.029,.384,.027).rotation.x=.078
   if(!ply){
     for(const k of [-1,0,1])box(c,wood,k*.093,height+.212,.183,.033,.382,.017).rotation.x=.071
   }
-  box(c,wood,0,height+.365,.195,.457,ply?.153:.089,.046).rotation.x=.074
+  soft(c,wood,0,height+.365,.195,.457,ply?.153:.089,.046,.017).rotation.x=.074
+  for(const s of [-1,1]){
+    cyl(c,brass,s*.166,height+.374,.222,.009,.009,.012,7).rotation.x=PI/2
+  }
 }
 
 export function downlight(g,x,y,z,depth=.5,power=.9,shell=cast,wide=false){
@@ -170,10 +172,11 @@ export function downlight(g,x,y,z,depth=.5,power=.9,shell=cast,wide=false){
 // Reuse the art atlas and photograph-derived floorboards already present
 // in the Sussex Arms and Trevor Mottram rather than loading extra maps.
 export function boards(g,x,y,z,w,d,top=false,m=oak){
-  const geo=new T.PlaneGeometry(w,d)
+  const geo=new T.PlaneGeometry(w,d,top?1:Math.ceil(w/.098),top?1:Math.ceil(d/.098))
   const uv=geo.attributes.uv
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/2.01,uv.getY(i)*d/2.01)
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/(top?1.21:2.01),uv.getY(i)*d/2.01)
   const q=mesh(g,geo,m,x,y,z)
   q.rotation.x=top?PI/2:-PI/2
+  if(!top)q.userData.dukeFloor=true
 }
 export {oak,ash,cream,chrome}

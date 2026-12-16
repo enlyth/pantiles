@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {dukeRoom,dukeDoor,clearPane} from './dukeRooms.js'
+import {dukeRoom,dukeDoor} from './dukeRooms.js'
+import {opening,clearPane} from './dukeEntry.js'
 import {fishRoom} from './dukeRoomsFish.js'
 import {shopRoom} from './shopRooms.js'
 import {textureFile} from './core.js'
@@ -306,7 +307,12 @@ function joinery(color) {
 }
 // Sash windows have a separate box frame, glazing bars and a shaded, reflective
 // inner pane. Blinds and curtains sit visually behind the exterior reflection.
-function glazing(variant) {
+function glazing(variant,room=false) {
+  if(room)return cached('room'+variant,()=>{
+    const pane=glazing(variant).clone()
+    pane.userData.sash=true
+    return pane
+  })
   return cached('glass'+variant,()=>{
     const map=canvas(192,256,(c,w,h)=>{
       const g=c.createLinearGradient(0,0,0,h)
@@ -681,7 +687,7 @@ export function building({
       box(0,s*(height-.075)/2,.062,W-2*surround,.078,.093,outer,g)
     }
     if(shade==='taproom')face(0,0,.066,W-2*surround+.008,height-.143,clearPane,g)
-    else face(0,0,.095,W-2*surround,height-.15,glazing(shade),g)
+    else face(0,0,.095,W-2*surround,height-.15,glazing(shade,true),g)
     box(0,-height/2-.01,.11,W+.17,.085,.21,darkSill?iron:cream,g)
     if (details) {
       for(const end of [-1,1]){
@@ -942,7 +948,9 @@ export function building({
     const X=u=>(u-.5)*side
     box(X(.384),3.323,.067,side*.768,.551,.186,store,parent)
     for(const y of [3.019,3.619])box(X(.384),y,.105,side*.768,.073,.274,iron,parent)
-    box(.58,-.155,.029,side-1.16,.898,.108,store,parent)
+    for(const [a,b] of [[1.16,.682*side-.68],[.682*side+.68,side]]){
+      box((a+b-side)/2,-.155,.029,b-a,.898,.108,store,parent)
+    }
     letter('The Duke of York',store,ink,X(.393),3.326,.161,side*.529,.467,0,parent)
     letter('Fuller’s',0x8f2029,cream,X(.156),5.068,.015,1.206,.311,0,parent)
     for(const u of [.283,.545,.822])sash(parent,X(u),5.089,.018,1.029,1.684,1,2,cream)
@@ -1024,20 +1032,20 @@ export function building({
     for(const [x,z,a,W] of [[0,0,0,w],[0,-d,Math.PI,w],[half,-d/2,Math.PI/2,d],[-half,-d/2,-Math.PI/2,d]]) {
       const g=pivot(x,0,z,a)
       const front=a===0
-      face(0,1.94,.07,W-.041,2.09,clearPane,g)
+      if(front){
+        opening(g,0,W/3,iron,true)
+        for(const s of [-1,1])face(s*W/3,1.94,.07,W/3-.041,2.09,clearPane,g)
+      }else face(0,1.94,.07,W-.041,2.09,clearPane,g)
       const divisions=front?3:Math.round(W/1.08)
       for(let j=0;j<divisions;j++) {
         const X=(j+.5-divisions/2)*W/divisions
         const door=j===1&&front
         const U=W/divisions
-        box(X,.49,.05,U,.98,.115,door?iron:cream,g)
+        if(door)continue
+        box(X,.49,.05,U,.98,.115,cream,g)
         if(!front) {
           box(X,2.57,.097,U,.07,.12,coal,g)
           box(X,2.79,.084,.04,.51,.055,coal,g)
-        }else if(door){
-          for(const s of [-1,1])box(X+s*(U*.5-.168),1.883,.121,.062,1.956,.084,iron,g)
-          box(X,1.59,.092,.06,2.8,.12,iron,g)
-          box(X-.08,1.13,.19,.035,.28,.08,brass,g)
         }
       }
       for(let j=0;j<=divisions;j++) {
@@ -1049,7 +1057,10 @@ export function building({
           for(const h of [.94,1.08,2.85,3.02]) box(X,h,.15,.24,.068,.25,iron,g)
         }
       }
-      for(const dy of [.09,.93,3.02,3.16]) box(0,dy,.12,W+.1,.105,.19,iron,g)
+      for(const dy of [.09,.93,3.02,3.16]){
+        if(front&&dy<1)for(const s of [-1,1])box(s*W/3,dy,.12,W/3+.109,.105,.19,iron,g)
+        else box(0,dy,.12,W+.1,.105,.19,iron,g)
+      }
       if (W===w) {
         add(triangle(w,peak),stucco,0,height,.011,1,1,1,g)
         box(0,3.71,.075,w*.69,.089,.12,cream,g)
@@ -1486,7 +1497,7 @@ export function building({
     const centre=ripples||pet||kitchen||camera||w>6.5||rng()<.48
     const start=-half+.27,stop=half-.27
     const left=-half+doorW/2+.386
-    const doorX=name==='The Wine Rooms'?left:hills?stop-doorW/2-.07:pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
+    const doorX=name==='The Wine Rooms'?left:hills?stop-doorW/2-.1:pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
     const packed=cocktail||eggs||/restaurant|café|coffee|tap|bar|cake|trousers|hotel|hatton|wine/i.test(name)
     const doorHeight=pet?2.51:camera||kitchen?2.44:2.36
     const sill=hills?.603:cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
@@ -1682,7 +1693,7 @@ export function building({
   }
   if(special)portico()
   else if(duke)tavernFront()
-  else if(camera||name==='Hattons')arcadeBrand()
+  else if(camera||name==='Hattons'||name==='The Wine Rooms'||name==='The Ragged Trousers')arcadeBrand()
   else if(!kitchen)shopfront()
 
   const spanD=d+(veranda?0:P)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {street,rooms,atlasSize,placeVolume,length as volumeBytes,roomUV} from './lightVolumes.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
@@ -42,15 +43,18 @@ export function hearthLight(seconds){
 }
 const fieldUniforms={
   hearthPulse,
-  lightField:{value:null},pubField:{value:null},mottramField:{value:null},cameraField:{value:null},hattonsField:{value:null},
+  lightField:{value:null},roomField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
   moon:{value:0},lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
-async function lightTexture(name,x,y,z){
+async function loadVolume(name,bytes){
   const buf=await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./lighting/'+name+'.bin')
   const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
   const data=new Uint8Array(await new Response(stream).arrayBuffer())
-  if(data.length!==x*y*z*4)throw Error('Unexpected dimensions for '+name)
+  if(data.length!==bytes)throw Error('Unexpected dimensions for '+name)
+  return data
+}
+function lightTexture(data,x,y,z){
   const t=new T.Data3DTexture(data,x,y,z)
   t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=t.magFilter=T.LinearFilter
   t.needsUpdate=true
@@ -58,23 +62,28 @@ async function lightTexture(name,x,y,z){
 }
 async function loadField(){
   if(!('DecompressionStream' in window))return false
-  const [street,pub,mottram,cameras,hattons]=await Promise.all([
-    lightTexture('irradiance',416,36,228),lightTexture('taproom',152,44,192),
-    lightTexture('mottram',184,48,192),lightTexture('cameras',104,44,256),
-    lightTexture('hattons',64,40,224)
+  const [w,h,d]=atlasSize
+  const atlas=new Uint8Array(2*volumeBytes(atlasSize))
+  const [outside]=await Promise.all([
+    loadVolume('irradiance',volumeBytes(street.size)),
+    ...Object.entries(rooms).map(async([name,r])=>{
+      const data=await loadVolume(name,2*volumeBytes(r.size))
+      placeVolume(atlas,data,r)
+    })
   ])
-  fieldUniforms.lightField.value=street
-  fieldUniforms.pubField.value=pub
-  fieldUniforms.mottramField.value=mottram
-  fieldUniforms.cameraField.value=cameras
-  fieldUniforms.hattonsField.value=hattons
+  fieldUniforms.lightField.value=lightTexture(outside,...street.size)
+  fieldUniforms.roomField.value=lightTexture(atlas,w,h,2*d)
   return true
 }
 // A continuous half-metre grid spans both walks, the mews and the west
 // return. Sample just in front of the wall to avoid including its interior.
 const fieldShader=`
 #define LIGHT_FIELD
-uniform highp sampler3D lightField,pubField,mottramField,cameraField,hattonsField;
+uniform highp sampler3D lightField,roomField;
+vec3 roomCoord(vec3 p,vec3 origin,vec3 size,vec3 corner){
+  vec3 texel=clamp((p-origin)*8.,vec3(0.),size-1.);
+  return (texel+.5+corner)/vec3(textureSize(roomField,0));
+}
 uniform vec3 skyFactor,solarFactor;
 uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse,moon;
 // Signed inset from the two connected rooms. Keep exterior paving and
@@ -93,8 +102,8 @@ float shopInset(vec3 p,vec2 axis,vec2 extent,float top){
   return min(min(d.x,d.y),top-p.y);
 }
 vec4 readField(vec3 p) {
-  vec3 grid=2.*(p+vec3(92.,1.8,28.));
-  vec4 field=texture(lightField,(grid+.5)/vec3(416.,36.,228.));
+  vec3 grid=2.*(p-vec3(${street.origin}));
+  vec4 field=texture(lightField,(grid+.5)/vec3(${street.size}));
   float outer=max(max(abs(p.x-12.)-99.,abs(p.z-29.)-52.),p.y-12.);
   field=field*field*vec4(1.6,.6,.6,7.);
   return mix(field,vec4(.87,.1,.078,0.),smoothstep(.0,5.,outer));
@@ -105,38 +114,61 @@ const indirect=`
   vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
   vec4 field=readField(wp+wn*.305);
   vec3 testPoint=wp+wn*.114;
-  float bar=pubInset(testPoint);
-  float mottram=shopInset(testPoint-vec3(14.274,0.,7.61),vec2(.99873,.050394),vec2(9.66,3.5),4.38);
-  float cameras=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
-  float hattons=shopInset(testPoint-vec3(23.0966,0.,-16.3873),vec2(.99996,-.008902),vec2(3.15,6.),5.34);
-  float shop=max(max(mottram,cameras),hattons);
-  float indoor=smoothstep(-.055,.235,max(bar,shop));
-  float retail=indoor*step(-.055,shop);
+  // Rotate each point into the local room frame to test its distance
+  // past the reveal. Read the baked grid in world coordinates.
+  vec3 roomSample=wp+wn*.084;
+  float inset=-1.;
+  vec3 uvw=vec3(0.);
+  vec3 tint=vec3(1.,.607,.328);
+  if(testPoint.y<5.65){
+    if(testPoint.z>61.&&testPoint.x< -17.){
+      inset=pubInset(testPoint);
+      uvw=${roomUV('taproom')};
+    }else if(testPoint.z<-6.){
+      if(testPoint.x>61.){
+        inset=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
+        uvw=${roomUV('cameras')};
+        tint=vec3(1.,.91,.81);
+      }else if(testPoint.x>7.43&&testPoint.x<19.86){
+        inset=max(shopInset(testPoint-vec3(9.943,0.,-17.249),vec2(.99996,-.008902),vec2(2.303,6.98),5.38),
+                  shopInset(testPoint-vec3(18.366,0.,-18.066),vec2(.99996,-.008902),vec2(1.565,7.72),5.36));
+        uvw=${roomUV('north')};
+        tint=testPoint.x<13.?vec3(1.,.754,.52):vec3(1.,.81,.592);
+      }else if(testPoint.x>=19.86&&testPoint.x<26.55){
+        inset=shopInset(testPoint-vec3(23.0966,0.,-16.3873),vec2(.99996,-.008902),vec2(3.15,6.),5.34);
+        uvw=${roomUV('hattons')};
+        tint=vec3(1.,.718,.465);
+      }
+    }else if(testPoint.z>10.79&&testPoint.z<16.66&&testPoint.x>2.45&&testPoint.x<14.&&testPoint.y<2.07){
+      // At the old Gloster the top of the cellar and the back of the
+      // cookware shop nearly meet. Clip the terrace at its diagonal door.
+      vec2 d=testPoint.xz;
+      float side=shopInset(testPoint-vec3(8.228,0.,13.915),vec2(1.,0.),vec2(5.51,2.58),1.99);
+      inset=min(side,(d.x-d.y+12.019)*.7071);
+      uvw=${roomUV('cellar')};
+    }else if(testPoint.x>30.7&&testPoint.x<50.7&&testPoint.z<18.35){
+      if(testPoint.x>40.){
+        vec3 local=testPoint-vec3(46.653,0.,11.326);
+        inset=shopInset(local,vec2(.9986,.05296),vec2(3.305,6.55),3.99);
+        // The entrance is chamfered across the corner.
+        inset=min(inset,dot(testPoint.xz-vec2(44.248,5.22),vec2(.669,.744)));
+      }else{
+        inset=shopInset(testPoint-vec3(34.597,0.,12.472),vec2(.9993,.03729),vec2(3.352,4.1),4.09);
+        tint=vec3(1.,.74,.52);
+      }
+      uvw=${roomUV('market')};
+    }else if(testPoint.x>4.2&&testPoint.x<24.5){
+      inset=shopInset(testPoint-vec3(14.274,0.,7.61),vec2(.99873,.050394),vec2(9.66,3.5),4.38);
+      uvw=${roomUV('mottram')};
+      tint=vec3(1.,.81,.61);
+    }
+  }
+  float indoor=smoothstep(-.055,.235,inset);
   vec3 arrival=vec3(0.);
   float roomAO=1.;
   if(indoor>.0){
-    // Lower half stores energy as in the street volume. Upper half
-    // contains the first directional moment of local lamps and short AO.
-    vec3 p=wp+wn*.084;
-    vec3 offset=vec3(0.,0.,.5);
-    vec4 room,detail;
-    if(mottram>-.055){
-      vec3 uvw=((p-vec3(3.,.5,2.))*8.+.5)/vec3(184.,48.,192.);
-      room=texture(mottramField,uvw);
-      detail=texture(mottramField,uvw+offset);
-    }else if(hattons>-.055){
-      vec3 uvw=((p-vec3(19.,1.5,-23.25))*8.+.5)/vec3(64.,40.,224.);
-      room=texture(hattonsField,uvw);
-      detail=texture(hattonsField,uvw+offset);
-    }else if(cameras>-.055){
-      vec3 uvw=((p-vec3(61.,.5,-21.625))*8.+.5)/vec3(104.,44.,256.);
-      room=texture(cameraField,uvw);
-      detail=texture(cameraField,uvw+offset);
-    }else{
-      vec3 uvw=((p-vec3(-34.5,-1.25,61.))*8.+.5)/vec3(152.,44.,192.);
-      room=texture(pubField,uvw);
-      detail=texture(pubField,uvw+offset);
-    }
+    vec4 room=texture(roomField,uvw);
+    vec4 detail=texture(roomField,uvw+vec3(0.,0.,.5));
     field=mix(field,room*room*vec4(1.6,.6,.6,7.),indoor);
     arrival=indoor*(2.*detail.rgb-1.);
     roomAO=mix(1.,.43+.634*detail.w,indoor);
@@ -146,14 +178,8 @@ const indirect=`
   vec3 skyLight=skyFactor*(.15+pow(skyAccess,.81)*.93)*(.8+.29*wn.y);
   vec3 bounced=solarFactor*groundGlow*(1.-.35*wn.y);
   float wrap=clamp(1.+1.18*dot(wn,arrival),.17,2.04);
-  vec3 lampColor=mix(vec3(1.,.51,.21),vec3(1.,.607,.328),indoor);
-  lampColor=mix(lampColor,hattons>-.055?vec3(1.,.718,.465):mottram>-.055?vec3(1.,.81,.61):vec3(1.,.91,.81),retail);
-  // The glazed pub and fish market share the street grid. Their
-  // bar fittings remain lit at lunchtime with the street lights off.
-  float duke=shopInset(testPoint-vec3(46.653,0.,11.326),vec2(.9986,.05296),vec2(3.305,6.55),3.99);
-  float fish=shopInset(testPoint-vec3(34.597,0.,12.472),vec2(.9993,.03729),vec2(3.352,4.1),4.09);
-  float counter=smoothstep(.005,.31,max(duke,fish));
-  float power=mix(lampFactor,max(lampFactor,.63),counter);
+  vec3 lampColor=mix(vec3(1.,.51,.21),tint,indoor);
+  float power=lampFactor;
   // Let light from the town and the striped spill from the street lamps
   // pick out tread tops. Keep the vertical risers and shop walls darker.
   #ifdef PAVING
@@ -162,7 +188,7 @@ const indirect=`
     power*=1.+moon*.48*upward;
   #endif
   vec3 practical=lampColor*field.w*mix(power,1.17,indoor)*wrap;
-  if(bar>-.055){
+  if(indoor>0.&&wp.z>61.&&wp.x< -17.){
     vec3 fire=wp-vec3(-29.51,.161,68.677);
     float d2=dot(fire,fire);
     float fade=(1.-smoothstep(1.6,7.,d2))*smoothstep(-.15,.12,fire.x);
@@ -369,13 +395,14 @@ export async function daylight(renderer,scene,compact,initial){
       let exposure=s.exposure
       if(field){
         const data=fieldUniforms.lightField.value.image.data
-        const a=(position.x+92)*2,b=(position.y+1.8)*2,d=(position.z+28)*2
+        const [ox,oy,oz]=street.origin,[W,H,D]=street.size
+        const a=(position.x-ox)*2,b=(position.y-oy)*2,d=(position.z-oz)*2
         const x=Math.floor(a),y=Math.floor(b),z=Math.floor(d)
-        if(x>=0&&x<415&&y>=0&&y<35&&z>=0&&z<227){
+        if(x>=0&&x<W-1&&y>=0&&y<H-1&&z>=0&&z<D-1){
           let sky=0,glow=0
           for(let k=0;k<8;k++){
             const i=x+(k&1),j=y+((k>>1)&1),h=z+(k>>2)
-            const n=(i+416*(j+36*h))*4
+            const n=(i+W*(j+H*h))*4
             const w=(1-Math.abs(a-i))*(1-Math.abs(b-j))*(1-Math.abs(d-h))
             sky+=data[n]*w/255
             glow+=data[n+3]*w/255

@@ -1,3 +1,7 @@
+import {raggedFloor} from './raggedFloor.js'
+import {wineFloor} from './wineFloor.js'
+import {dukeFloor,fishFloor} from './dukeFloor.js'
+import {tapFloor} from './tapFloor.js'
 import {hattonsFloor} from './hattonsFloor.js'
 import {mottramFloor} from './mottramFloor.js'
 import {cameraFloor} from './camerasFloor.js'
@@ -22,6 +26,18 @@ const lineScale=Math.hypot(turn,1)
 const bathGrade=(x,z)=>upper(x)+.7*ramp(-z,7,20.3)
 const woodsGrade=(x,z)=>lower(x,z)+1.18*ramp(-z,3.1,13.58)
 export function ground(x,z){
+  if(x>30.94&&x<50.43&&z>4.43&&z<18.2){
+    const floor=x<40?fishFloor(x,z):dukeFloor(x,z)
+    if(floor!==null)return floor
+  }
+  if(x>2.7&&x<13.82&&z>10.79&&z<16.38){
+    const floor=tapFloor(x,z)
+    if(floor!==null)return floor
+  }
+  if(x>7.53&&x<20.06&&z< -10.215){
+    const floor=x<13?raggedFloor(x,z):wineFloor(x,z)
+    if(floor!==undefined)return floor
+  }
   if(x>19.82&&x<26.39&&z< -10.309){
     const floor=hattonsFloor(x,z)
     if(floor!==undefined)return floor
@@ -70,7 +86,7 @@ export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:co
 export const disc=(x,z,r)=>planes.push({x,z,r})
 // Keep a fallback outside the scene. The visible objects should stop
 // every approach before the camera can make contact with these lines.
-const outside=[[-86,-15],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[59,-16],[29,-15.6],[27,-23.5],[19,-23.5],[17,-15.6],[-86,-15]]
+const outside=[[-86,-15],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[59,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-15.6],[-86,-15]]
 const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
 export const perimeters=[outside,island]
 export function polygonBounds(){
@@ -149,7 +165,10 @@ export function terrain(){
   patch(-75,-12,10.5,27,lower,road,3.1)
   patch(-12,76,edge,10.53,lower,red,3.9)
   patch(-12,-2.05,10.53,18.75,lower,red,3.9)
-  patch(4.94,76,10.53,18.75,lower,red,3.9)
+  // The back of the sunken taproom sits below the surrounding pavement.
+  patch(4.94,13.86,10.53,11.251,lower,red,3.9)
+  patch(4.94,13.86,16.354,18.75,lower,red,3.9)
+  patch(13.86,76,10.53,18.75,lower,red,3.9)
   patch(-12,76,18.75,23.5,lower,red,3.9)
   patch(-2.05,4.94,10.53,17.56,()=>-.48,bricks,2.06)
   patch(-75,-12,27,42,lower,asphalt,4)

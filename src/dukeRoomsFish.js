@@ -1,3 +1,6 @@
+import {oyster as halfShell,lobster as legs,citrus,kitchenTools,champagneCabinet,menu} from './dukeSeafood.js'
+import {soft,footShade,glassware} from './dukeFinish.js'
+import {stop} from './dukeEntry.js'
 // The Old Fishmarket is a glazed pavilion. Place the seven seats on the
 // open-kitchen side and the two sixes opposite, leaving the front-to-back
 // sightline clear. Original cast-iron mullions and pediments stay outside.
@@ -24,6 +27,7 @@ function garnish(p,m,x,y,z,w,h,d,a=0){
 function shellfish(p,x,y,z,a,lobster=false){
   const g=part(p,x,y,z,a)
   if(lobster){
+    legs(g)
     garnish(g,crab,0,0,0,.064,.041,.093)
     for(let j=0;j<5;j++)garnish(g,crab,0,.009-j*.008,.067+j*.021,.047-j*.005,.032,.029)
     for(const s of [-1,1]){
@@ -34,9 +38,7 @@ function shellfish(p,x,y,z,a,lobster=false){
       bar(g,crab,[s*.019,.014,-.068],[s*.048,.08,-.177],.0037,4)
     }
   }else{
-    garnish(g,oyster,0,.002,0,.049,.02,.071)
-    garnish(g,shell,0,.014,.003,.043,.017,.066)
-    garnish(g,cream,0,.024,.014,.031,.011,.037)
+    halfShell(g)
   }
 }
 function platter(g,x,y,z){
@@ -51,11 +53,12 @@ function platter(g,x,y,z){
     garnish(p,herb,.147*cos(a+.12),.295,.149*sin(a+.12),.036,.034,.026)
   }
   shellfish(p,0,.333,0,.621,true)
-  garnish(p,lemon,-.114,.336,.037,.038,.039,.047,.469)
+  citrus(p,-.114,.336,.037,.469)
 }
 
 function six(p,x,z,id){
   const g=part(p,x,0,z,PI/2)
+  stop(g,0,0,2.17,1.037)
   for(const side of [-1,1]){
     timber(g,oak,side*.908,.469,0,.111,.833,.793)
     timber(g,elm,side*.908,.111,0,.134,.123,.871)
@@ -66,7 +69,7 @@ function six(p,x,z,id){
     }
   }
   timber(g,oak,0,.897,0,2.071,.122,.918)
-  timber(g,ash,0,1.001,0,2.167,.096,1.022)
+  soft(g,ash,0,1.001,0,2.167,.096,1.022,.014)
   if(id===1){
     platter(g,-.177,1.049,.018)
     flowers(g,.839,1.049,.021,4,1)
@@ -115,7 +118,7 @@ function service(g){
   box(r,black,0,.529,0,length,.984,.684)
   tiled(r,0,.354,0,length)
   for(const s of [-1,1])tiled(r,s*(length*.5+.013),0,s*PI/2,.702,3)
-  timber(r,granite,0,1.079,.053,length+.134,.073,.862)
+  soft(r,granite,0,1.079,.053,length+.134,.073,.862,.011)
   timber(r,ash,0,.891,-.439,length+.039,.055,.244)
   bar(r,brass,[-2.539,.247,.557],[2.539,.247,.557],.024,8)
   for(let j=-2;j<=2;j++)bar(r,brass,[j*1.23,.245,.374],[j*1.23,.245,.571],.016,6)
@@ -152,9 +155,11 @@ function service(g){
   for(const side of [-1,1]){
     for(let k=-2;k<=2;k++)shellfish(stand,.242*k,1.175,side*.165,fish()*PI)
     shellfish(stand,side*.724,1.189,side*.028,.579+fish()*.421,true)
-    garnish(stand,lemon,side*.883,1.164,-.149,.044,.041,.052)
+    citrus(stand,side*.883,1.164,-.149)
     garnish(stand,herb,side*.849,1.183,-.095,.093,.058,.071)
   }
+  menu(stand,-.522,1.237,-.267,'Native Oysters','THE OLD FISH MARKET')
+  menu(stand,.531,1.237,.253,'Whitstable Rock','KENT • OYSTERS').rotation.y=PI
   downlight(stand,0,3.136,0,.851,1.357,nickel,true)
 }
 // Freestanding cook line set inside the long sash windows. Low glazed
@@ -222,6 +227,7 @@ function kitchen(g){
   timber(r,ash,.707,1.059,.509,1.014,.057,.458)
   for(let k=0;k<4;k++)garnish(r,lemon,.431+.113*k,1.124,.449+.053*cos(5*k),.063,.044,.044,.292*sin(k))
   bottlesOn(r,-.171,1.034,.365,4,28)
+  kitchenTools(r)
 }
 
 function chalkboard(g,x,y,z,index){
@@ -244,6 +250,7 @@ function chalkboard(g,x,y,z,index){
 function wineRack(g){
   const p=part(g,-.317,0,-7.798)
   box(p,black,0,.539,.21,4.781,.969,.477)
+  champagneCabinet(p)
   timber(p,granite,0,1.052,.252,4.847,.085,.581)
   box(p,black,0,1.861,-.074,2.643,1.839,.13)
   timber(p,elm,0,2.719,.038,4.861,.114,.432)
@@ -265,6 +272,7 @@ function wineRack(g){
     c.strokeStyle='#ecbc6f';c.strokeRect(4,5,w-8,h-10)
     text(c,'THE OLD FISH MARKET',w/2,h/2,26,w-46,'#fff1cd')
   })
+  menu(p,.016,1.176,.471,'Champagne','BY THE GLASS')
   box(p,brass,0,2.692,.273,2.783,.347,.107)
   label(p,title,0,2.689,.337,2.729,.319)
   // Slatted wine cabinet and brass trim are visible from Pink Alley.
@@ -293,11 +301,20 @@ function mosaic(g,w,d){
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.repeat.set(w/.226,d/.226)
   const mat=new T.MeshStandardMaterial({map,roughness:.504})
-  mesh(g,new T.PlaneGeometry(w-.067,d-.062),mat,0,.041,-d*.5).rotation.x=-PI/2
+  const floor=mesh(g,new T.PlaneGeometry(w-.067,d-.062,63,82),mat,0,.041,-d*.5)
+  floor.rotation.x=-PI/2
+  footShade(g,floor)
 }
 
 export function fishRoom(g,w,d){
-  mosaic(g,w,d)
+  // Preserve a straight entrance between the counter stools and tables.
+  stop(g,0,.369-d,w+.292,.974)
+  for(const s of [-1,1]){
+    stop(g,s*w*.5,-d*.5,.399,d+.374)
+    stop(g,s*w/3,.082,w/3+.17,.438)
+  }
+  stop(g,-1.887,-3.92,2.89,6.29)
+  stop(g,-.341,-7.561,4.916,.851)
   timber(g,cream,0,3.142,-d*.5,w-.15,.064,d-.066)
   for(let j=0;j<5;j++)timber(g,black,0,2.982,-.176-j*(d-.346)/4,w-.151,.227,.135)
   for(const s of [-1,1]){
@@ -313,4 +330,6 @@ export function fishRoom(g,w,d){
   six(g,1.951,-1.936,1)
   six(g,1.958,-5.337,2)
   wineRack(g)
+  glassware(g)
+  mosaic(g,w,d)
 }

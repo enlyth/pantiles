@@ -3,6 +3,7 @@ import {graphicsBudget} from './textures.js'
 import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
+import {upperRoom} from './upperRoom.js'
 import {brickwork} from './brickwork.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
@@ -52,7 +53,10 @@ export async function prepare(ready,initial='day'){
   await new Promise(r=>setTimeout(r,45))
   const {model,route}=walkableWorld()
   staticScene=batch(model)
-  for(const {material} of staticScene.children)brickwork(material)
+  for(const {material} of staticScene.children){
+    brickwork(material)
+    if(material.userData.sash)upperRoom(material)
+  }
   scene.add(staticScene)
   filterScene=visibility(staticScene)
   reflect=reflections(renderer,scene,staticScene,filterScene)

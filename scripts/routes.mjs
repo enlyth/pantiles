@@ -115,6 +115,41 @@ try{
     }
     const fade=Array.from({length:19},(_,i)=>hattonsInterior(...hp(0,-i*.1)))
     if(hattonsInterior(...hp(3.34,-4))||fade[0]!==0||fade.at(-1)!==1||fade.some((a,i)=>i&&a<fade[i-1]))throw Error('Bad No 38 doorway')
+    const {raggedPoint:rp,raggedInterior}=await import('/src/raggedFloor.js')
+    const {winePoint:wp,wineInterior}=await import('/src/wineFloor.js')
+    for(const [name,start,target] of [
+      ['No44: from street',origin,rp(0,-1.252)],
+      ['No44: dining',rp(0,-1.252),rp(-.143,-2.582)],
+      ['No44: specials',rp(-.143,-2.582),rp(-.799,-3.644)],
+      ['No44: stools',rp(-.799,-3.644),rp(-1.001,-4.99)],
+      ['No44: bar',rp(-1.001,-4.99),rp(-.88,-6.132)],
+      ['No44: taps',rp(-.88,-6.132),rp(-.37,-7.353)],
+      ['No44: cask ales',rp(-.37,-7.353),rp(-.646,-8.116)],
+      ['No44: service',rp(-.646,-8.116),rp(-.955,-9.183)],
+      ['No44: patio table',rp(-.955,-9.183),rp(-.643,-10.979)],
+      ['No44: London Road',rp(-.643,-10.979),rp(1.121,-13.032)],
+      ['No44: to street',rp(.748,-12.811),rp(.044,1.96)],
+      ['No40: from street',origin,wp(-.863,-1.37)],
+      ['No40: front tables',wp(-.863,-1.37),wp(-.775,-2.822)],
+      ['No40: chandelier',wp(-.775,-2.822),wp(-.623,-4.061)],
+      ['No40: art',wp(-.623,-4.061),wp(.271,-4.947)],
+      ['No40: bar',wp(.271,-4.947),wp(.919,-6.533)],
+      ['No40: rack',wp(.919,-6.533),wp(.956,-7.416)],
+      ['No40: tasting',wp(.956,-7.416),wp(.933,-8.417)],
+      ['No40: end',wp(.933,-8.417),wp(.938,-9.422)],
+      ['No40: rear',wp(.938,-9.422),wp(.716,-11.899)],
+      ['No40: private rooms',wp(.716,-11.899),wp(.447,-13.791)],
+      ['No40: to street',wp(.447,-13.791),wp(-.878,1.91)],
+      ['No44 to No40',rp(-.853,-8.411),wp(.933,-8.417)],
+      ['No40 to No38',wp(.971,-9.177),hp(.096,-5.075)]
+    ])check(name,start,target)
+    for(const [name,pt,interior,u] of [['No44',rp,raggedInterior,0],['No40',wp,wineInterior,-.88]]){
+      const fade=Array.from({length:25},(_,i)=>interior(...pt(u,-i*.1)))
+      if(interior(...pt(2.514,-2))||fade[0]!==0||fade.at(-1)!==1||fade.some((a,i)=>i&&a<fade[i-1]))throw Error(name+' doorway')
+    }
+    for(const v of [-5.94,-7.01,-8.89]){
+      if(route.inside(...rp(1.16,v))||route.inside(...wp(-.781,v)))throw Error('Bar counter reachable')
+    }
     const pink=[[40.12,21.14],[49,21.366],[53.81,22.03],[64,23.725],[71.47,24.65],
       [78.375,26.853],[82.1,28.33],[84.112,23.91],[84.643,19.38],[85.49,15.344],[86,7.83]]
     for(let i=1;i<pink.length;i++){
@@ -135,12 +170,12 @@ try{
       check('Deck return '+i,terrace[i],terrace[i-1])
     }
     const canvas=document.createElement('canvas')
-    canvas.width=1006;canvas.height=536
+    canvas.width=1031;canvas.height=561
     const ctx=canvas.getContext('2d')
     ctx.fillStyle='#122932';ctx.fillRect(0,0,canvas.width,canvas.height)
     const jumps=new Map()
     for(let i=0;i<canvas.width;i++)for(let j=0;j<canvas.height;j++){
-      const x=i/5-88,z=j/5-24
+      const x=i/5-88,z=j/5-29
       if(!route.inside(x,z))continue
       const y=ground(x,z)
       const cliff=[[.2,0],[0,.2],[-.2,0],[0,-.2]].some(([a,b])=>route.inside(x+a,z+b)&&Math.abs(ground(x+a,z+b)-y)>.209)
@@ -150,8 +185,8 @@ try{
     }
     const curve=route({x:origin[0],z:origin[1]},{x:-16.5,z:66.8})
     ctx.beginPath();ctx.strokeStyle='#fffef5';ctx.lineWidth=1.9
-    ctx.moveTo((origin[0]+88)*5,(origin[1]+24)*5)
-    for(const {x,z} of curve)ctx.lineTo((x+88)*5,(z+24)*5)
+    ctx.moveTo((origin[0]+88)*5,(origin[1]+29)*5)
+    for(const {x,z} of curve)ctx.lineTo((x+88)*5,(z+29)*5)
     ctx.stroke()
     return {area:route.area,raster,jumps:[...jumps.values()],paths,map:canvas.toDataURL(),curve}
   })

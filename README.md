@@ -26,7 +26,7 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 - **Click once** in the scene for first-person mouse look. Move the mouse freely to turn. **Esc** releases the cursor and stops any guided walk. **Space** toggles mouse capture.
 - Walk with **W A S D** and hold **Shift** to sprint. The arrow keys also move and turn.
 - Aim the central dot at the paving and press **E** or click to walk there. With the cursor free, use **Shift + click** on the ground.
-- Press **M** for the map. Choose **Walk to** and select **Inside Sussex Arms** for a guided walk via Coach and Horses Passage and the glazed lobby. Select **Beer garden** from the bar to walk out of the rear room. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.
+- Press **M** for the map. Use **Pubs & bars** or **Shops & cafés** to preview the rooms. Choose **Walk to** and select **Inside Sussex Arms** for a guided walk via Coach and Horses Passage and the glazed lobby. Select **Beer garden** from the bar to walk out of the rear room. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.
 - **V** or the speaker button toggles sound. The first click, tap or key press enables browser audio. Under **H**, adjust the overall volume and music level separately. Set the music to zero to keep just the footsteps and surroundings.
 - **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour, dusk, night and after rain. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
 - Select **Performance** under **H** for smaller textures, lighter shadows and a lower drawing resolution. **Adaptive** selects the smaller textures on phones and low-memory devices.
@@ -42,9 +42,13 @@ The outdoor route includes both walks, the bandstand deck, Fish Market, Bath Squ
 
 The Sussex Arms is open. Follow the aisle past the bar and fireplace, look in the snug and take the door near the clock into the parlour. The garden door leads down to the picnic tables. The [reference photographs and construction notes](data/sussex/interior.md) explain the estimated room layout and furniture. The cellar venue, upper floor and staff areas stay closed.
 
+In the Fish Market, the [Duke of York and Sankey’s](data/architecture/dukeRooms.md) have separate public rooms. Enter the Duke through its corner doors, walk along the oak bar and return to the benches through the door by the steps. At Sankey’s the customer aisle wraps around the oyster bar. The [Mad Dog Taproom](data/architecture/taproom.md), formerly The Pantiles Tap, is down on the sunken terrace opposite the Corn Exchange. Its low brick cellar leads past the taps to a snug.
+
+On the Upper Walk, the central door at No. 44 opens into [The Ragged Trousers](data/architecture/ragged.md). Go between the tables to the dark timber bar and the view of the little yard. At [The Wine Rooms](data/architecture/wine.md), No. 40, go in through the left door, past the chandelier and along the bottle racks to the rear tables.
+
 Walk into [Trevor Mottram](data/architecture/mottram.md) through the open door at No. 37. Follow the aisle past the till and up the short flight to the mug room. Beyond it, two steps descend to the double bow windows at No. 33. Across the walk, [Pantiles Cameras](data/architecture/cameras.md) at No. 22 has a recessed entrance, sales cabinets, printing desk and a small passport portrait corner. At [Hattons](data/architecture/hattons.md) at No. 38, go through the central door and along the tables to the cake counter and the pantry shelves. All three appear as map destinations. The back doors stay closed. [Other furnished shops](data/architecture/shopRooms.md) are visible from outside.
 
-Footsteps change with the surface. The birds, foliage, water, traffic, footsteps and fire use [CC0 recordings](public/CREDITS.txt) from other locations. The bandstand and pub play quiet [original instrumental music](src/music.js).
+Footsteps change with the surface. The birds, foliage, water, traffic, footsteps and fire use [CC0 recordings](public/CREDITS.txt) from other locations. The bandstand and bars play quiet [original instrumental music](src/music.js).
 
 This is an artistic reconstruction. The terrace alignments, height changes and major landmarks follow mapped geometry and survey samples. The model uses estimated dimensions for individual bays, stepped surfaces, signs, furnishings and roof details. Some tenants and signs come from different years. The trees depict summer foliage. There are no people. The result is unsuitable for measuring the site or assessing access.
 
@@ -68,7 +72,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `npm run build` | Create the static site in `dist/` for HTTP hosting |
 | `npm run portable` | Rebuild the site and embed its assets in `release/The Pantiles.html` |
 | `npx playwright install chromium firefox webkit` | Install the browser engines for the test scripts |
-| `npm test` | Check corner sliding, build, then exercise 27 routes, the map, mouse look, keyboard movement into the shops and through both pub doors, reset and emulated touch controls |
+| `npm test` | Check corner sliding, build, then exercise 32 routes, the map, mouse look, keyboard movement into the shops and through both pub doors, reset and emulated touch controls |
 | `node scripts/clearance.mjs --strict` | Probe the walkable area every 5 cm for geometry and headroom problems |
 | `node scripts/edges.mjs` | Check whether the ground below the model shows through from street level. Use `EXTRA=2000` to include random positions |
 | `node scripts/visibility.mjs` | Compare rendered views with hidden scenery enabled and disabled |
@@ -78,8 +82,8 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/seams.mjs` | Identify the overlapping meshes and their local coordinates after a depth scan |
 | `node scripts/props.mjs --strict` | Check pavement furniture, feet on slopes, canopy spacing and overlaps with buildings |
 | `SAVE=1 node scripts/flicker.mjs` | Vary the depth range without moving the camera, highlighting unstable surfaces. Repeat with `FALLBACK=1` for logarithmic depth |
-| `node scripts/routes.mjs` | Check 136 walks including the full circuit, both directions through the pub and the eastern passages |
-| `node scripts/interior.mjs` | Walk 2,016 combinations of shop and pub routes, frame rates and speeds, checking body and head clearance |
+| `node scripts/routes.mjs` | Check 160 walks including the full circuit, both directions through the pub and the eastern passages |
+| `node scripts/interior.mjs` | Walk 4,536 combinations of shop and pub routes, frame rates and speeds, checking body and head clearance |
 | `node scripts/collision.mjs` | Sprint at walls and around furniture at varying frame rates |
 | `node scripts/reload.mjs` | Verify that a dev server update rebuilds collision shapes and pathfinding together |
 | `node scripts/audio.mjs` | Check audio output, muting, footsteps and music in Chromium. Repeat with `ENGINE=firefox` and `ENGINE=webkit` |
@@ -94,7 +98,7 @@ URL="file://$PWD/release/The%20Pantiles.html" node scripts/test.mjs
 URL="file://$PWD/release/The%20Pantiles.html" node scripts/engines.mjs
 ```
 
-With clip control and multisampled floating point depth, the renderer uses reversed depth to preserve thin details at a distance. Other devices use logarithmic depth. During motion, a depth-aware filter reprojects the previous view, clamps its colour against the current neighbourhood and rejects stale samples at occluding edges. A jump or change of light clears the accumulated image. The rendering code groups static meshes by section and material and instances repeated geometry. The window reflections use 58 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A half-metre grid stores indirect light and visibility for the sky, two solar positions and warm lamps. Finer 12.5 cm grids add directional lighting and near-surface occlusion inside the pub and shops. The mirror above the fire renders the room from the reflected eye position. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting. At night a [moonlit sky](https://polyhaven.com/a/qwantani_moonrise_puresky), cooler shadows, pools of light from the lanterns and the glow behind the glass replace the sun. Birds fall silent and distant traffic recedes. After rain, the weathered paving collects water according to surface relief and exposure to the sky. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement. Manual movement sweeps a disc along the requested step and preserves motion parallel to the walls at each contact.
+With clip control and multisampled floating point depth, the renderer uses reversed depth to preserve thin details at a distance. Other devices use logarithmic depth. During motion, a depth-aware filter reprojects the previous view, clamps its colour against the current neighbourhood and rejects stale samples at occluding edges. A jump or change of light clears the accumulated image. The rendering code groups static meshes by section and material and instances repeated geometry. The window reflections use 67 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A half-metre grid stores indirect light and visibility for the sky, two solar positions and warm lamps. Finer 12.5 cm grids add directional lighting and near-surface occlusion inside the pubs and shops. Both light and direction data are packed into a shared 3D texture. Upper sashes project the view through the glass into shallow rooms with separate blinds, fixtures and back walls. The mirror above the fire renders the room from the reflected eye position. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting. At night a [moonlit sky](https://polyhaven.com/a/qwantani_moonrise_puresky), cooler shadows, pools of light from the lanterns and the glow behind the glass replace the sun. Birds fall silent and distant traffic recedes. After rain, the weathered paving collects water according to surface relief and exposure to the sky. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement. Manual movement sweeps a disc along the requested step and preserves motion parallel to the walls at each contact.
 
 Five brick scans use [parallax occlusion mapping](src/brickwork.js) nearby. The diffuse and normal textures follow the same displaced coordinates as the packed occlusion, height and roughness maps. The relief fades to normal mapping at distance. Run `node scripts/brickwork.mjs` with curl, ffmpeg and cwebp to regenerate the packed files from the [Poly Haven](https://polyhaven.com/textures/brick) scans listed in the credits.
 
@@ -102,21 +106,17 @@ Most placements are in [world.js](src/world.js), terrace and navigation logic in
 
 ### Rebuilding the light and reflection data
 
-The game loads the files already under `public/lighting`. After editing geometry, run the following from the repository root to regenerate the lighting. This optional step needs Playwright Chromium, a C++17 compiler, gzip, and Embree 4 headers and libraries on your compiler's search path.
+The game loads the files already under `public/lighting`. After editing geometry, run the following from the repository root to regenerate the lighting. This optional step needs Playwright Chromium, a C++17 compiler and Embree 4 headers and libraries on your compiler's search path.
 
 ```sh
 work=$(mktemp -d)
 c++ -O3 -std=c++17 scripts/lighting/bake.cpp -lembree4 -o "$work/bake"
 node scripts/lighting/export.mjs "$work/scene.bin"
-"$work/bake" "$work/scene.bin" "$work/street.raw" 192
-"$work/bake" "$work/scene.bin" "$work/pub.raw" 192 pub
-gzip -n -9c "$work/street.raw" > public/lighting/irradiance.bin
-gzip -n -9c "$work/pub.raw" > public/lighting/taproom.bin
-for room in mottram cameras hattons; do
-  "$work/bake" "$work/scene.bin" "$work/$room.raw" 192 "$room"
-  gzip -n -9c "$work/$room.raw" > "public/lighting/$room.bin"
-done
+node scripts/lighting/fields.mjs "$work/bake" "$work/scene.bin"
+node scripts/lighting/check.mjs
 node scripts/lighting/glass.mjs
 ```
 
 The last command captures panoramas using the street and interior lighting grids. Run it again when changing the list of probe positions in [glass.js](src/glass.js).
+
+To refresh the map images, run `npm run build` and `node scripts/previews.mjs`. The following build will include the new images.

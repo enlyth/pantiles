@@ -139,7 +139,7 @@ export function navigation(bounds,discs){
   // Capture the spatial index in the same closure as the path grid. A
   // freshly assembled scene must never change an existing walker's walls.
   const {clearance,slide,move}=obstacles(bounds,discs)
-  const X=-88,Z=-29,scale=5,W=1006,H=561,N=W*H
+  const X=-88,Z=-29,scale=5,W=1031,H=561,N=W*H
   const point=i=>({x:X+i%W/scale,z:Z+floor(i/W)/scale})
   const cell=(x,z)=>round((x-X)*scale)+round((z-Z)*scale)*W
   const gap=new Uint8Array(N).fill(100)
@@ -234,7 +234,7 @@ export function navigation(bounds,discs){
     return true
   }
   function route(from,to){
-    if(!Number.isFinite(to.x+to.z)||to.x< -86||to.x>112||to.z< -22||to.z>80)return []
+    if(!Number.isFinite(to.x+to.z)||to.x<X+1||to.x>X+(W-1)/scale-1||to.z<Z+1||to.z>80)return []
     const a=find(from,4),b=find(to,6,true)
     if(a<0||b<0||a===b)return []
     const bx=b%W,bz=floor(b/W)

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A walk through The Pantiles, Royal Tunbridge Wells",
   "scripts": {
-    "test": "node scripts/corners.mjs && npm run build && node scripts/test.mjs",
+    "test": "node scripts/lighting/check.mjs && node scripts/corners.mjs && npm run build && node scripts/test.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",

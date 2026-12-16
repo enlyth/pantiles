@@ -66,7 +66,25 @@ try{
   await pg.keyboard.press('m')
   await snap(pg,'map')
   assert(await pg.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-  assert.equal(await pg.locator('#places button').count(),19)
+  assert.equal(await pg.locator('#places button').count(),24)
+  for(const kind of ['shop','pub','street','all']){
+    await pg.click('#categories [data-kind='+kind+']')
+    const count=await pg.locator('#places button:visible').count()
+    assert(count>0)
+    assert.equal(await pg.locator('#plan .pin:visible').count(),count)
+    if(kind!=='all')assert.equal(await pg.locator('#places button[data-kind='+kind+']').count(),count)
+    const spacing=await pg.locator('#plan .pin:visible').evaluateAll(pins=>{
+      const points=pins.map(p=>p.transform.baseVal[0].matrix)
+      return Math.min(...points.flatMap((a,i)=>points.slice(i+1).map(b=>Math.hypot(a.e-b.e,a.f-b.f))))
+    })
+    assert(spacing>10.2,kind+' map pin spacing '+spacing)
+    if(kind==='pub'||kind==='shop'){
+      const photos=pg.locator('#places img:visible')
+      assert.equal(await photos.count(),count)
+      await photos.evaluateAll(pics=>Promise.all(pics.map(p=>p.decode())))
+      await snap(pg,kind+'-map')
+    }
+  }
   await pg.locator('#places button').first().click()
   assert((await pos(pg))[0]<-20)
   await pg.mouse.click(330,380)
@@ -87,8 +105,8 @@ try{
   await pg.waitForFunction(()=>pantiles.camera.fov<60)
   await pg.keyboard.press('r')
   assert(Math.abs(await pg.evaluate(()=>pantiles.camera.fov)-64)<.01)
-  // Hold Shift+W against a shopfront, then keep pushing after contact.
-  await pg.evaluate(()=>pantiles.view(18,-8.5,Math.PI/2,.02))
+  // Hold Shift+W against the closed café at No. 42, then keep pushing after contact.
+  await pg.evaluate(()=>pantiles.view(14.52,-8.5,Math.PI/2,.02))
   await pg.keyboard.down('Shift');await pg.keyboard.down('w')
   await pg.waitForFunction(()=>pantiles.camera.position.z< -9.75,null,{timeout:8000})
   await pg.waitForTimeout(700)
@@ -96,19 +114,29 @@ try{
   const wall=await pos(pg)
   console.log('Shopfront stop',wall)
   assert(wall[2]>-9.92&&wall[2]<-9.78)
-  // Enter the shops and both pub doorways by keyboard, including the steps.
-  for(const [pose,arrived] of [
-    [[23.16,-8.62,1.5797,0],'Hattons'],
-    [[66.924,-5.902,1.44478,0],'Pantiles Cameras'],
-    [[8.646,1.918,-1.62121,0],'Trevor Mottram'],
-    [[-15.7,66.8,Math.PI,0],'Sussex Arms bar'],
-    [[-31.206,69.9,Math.PI/2,0],'The parlour']
+  // Cross each threshold using the same held W key as a player. Measure
+  // forward progress along the door normal as well as the location label.
+  for(const [pose,arrived,distance] of [
+    [[23.16,-8.62,1.5797,0],'Hattons',3.48],
+    [[66.924,-5.902,1.44478,0],'Pantiles Cameras',4.16],
+    [[8.646,1.918,-1.62121,0],'Trevor Mottram',3.31],
+    [[-15.7,66.8,Math.PI,0],'Sussex Arms bar',3.07],
+    [[-31.206,69.9,Math.PI/2,0],'The parlour',1.81],
+    [[43.59091,4.43197,5.40868,0],'Duke of York bar',2.06],
+    [[41.83574,13.47171,-.02339,0],'Duke of York bar',2.34],
+    [[34.52778,6.90169,4.63638,0],'Sankey’s',2.61],
+    [[10.019,-8.71,1.5797,0],'The Ragged Trousers',2.97],
+    [[17.569,-8.76,1.5797,0],'The Wine Rooms',2.99],
+    [[2.022,16.616,.785,0],'Mad Dog Taproom',2.61]
   ]){
     await pg.evaluate(args=>pantiles.view(...args),pose)
     await pg.keyboard.down('w')
     try{
-      await pg.waitForFunction(label=>document.querySelector('#where').textContent===label,arrived,{timeout:8000})
-      await pg.waitForFunction(()=>{const {x,z}=pantiles.camera.position;return x>63?z< -10.03:x>20?z< -12.1:x>4?z>5.21:x< -30?z<68.1:x< -18.73},null,{timeout:8000})
+      await pg.waitForFunction(({pose:[a,b,yaw],arrived,distance})=>{
+        const {x,z}=pantiles.camera.position
+        return document.querySelector('#where').textContent===arrived&&
+          (x-a)*Math.cos(yaw)+(b-z)*Math.sin(yaw)>distance
+      },{pose,arrived,distance},{timeout:8000})
     }finally{await pg.keyboard.up('w')}
     console.log(arrived,await pos(pg))
   }
@@ -138,7 +166,7 @@ try{
   await pg.keyboard.press('h');await pg.click('#defaults');await pg.click('#reset')
   await pg.keyboard.press('m')
   await pg.click('#walk-mode')
-  await pg.getByText('Sussex Arms',{exact:true}).click()
+  await pg.locator('#places').getByText('Sussex Arms',{exact:true}).click()
   await pg.waitForFunction(()=>pantiles.walking&&pantiles.remaining>100)
   await pg.keyboard.press('Escape')
   assert(!await pg.evaluate(()=>pantiles.walking))
