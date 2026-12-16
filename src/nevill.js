@@ -6,7 +6,8 @@ import {nevillOffset} from './grades.js'
 import {ground,hit,disc} from './ground.js'
 import {pavement} from './paving.js'
 import {rearPaving} from './church.js'
-import {bitmap,flowers} from './architecture.js'
+import {mahogany,elm,timber} from './pubJoinery.js'
+import {flowers} from './architecture.js'
 import {iron,lead,ivory,brass,blockStone,render,roofTile,artwork,plate,caption,wallFrame,masonry,
   slabRoof,elevation,pipe,stack} from './masonry.js'
 
@@ -187,25 +188,169 @@ const glass=new T.MeshStandardMaterial({color:0x435650,metalness:.58,roughness:.
   opacity:.306,depthWrite:false,envMapIntensity:1.52})
 const lamp=new T.MeshStandardMaterial({color:0xead9a0,emissive:0xffc26d})
 lamp.userData.light='pendant'
-const rooms=new T.MeshBasicMaterial({map:bitmap('decor_shop'),color:0x827760})
-rooms.userData.light='shop'
-function shopFloor(g,bottom,top,depth,mid=.56){
-  // Follow the angle of each party wall into the shop. Rectangular
-  // backdrops would poke through the display next door at the chamfers.
-  const [left,right]=g.ends
-  const a=.015,b=g.len-.015,A=a+depth*left,B=b-depth*right
-  const geom=new T.PlaneGeometry(B-A,top-bottom),uv=geom.attributes.uv
-  for(let i=0;i<4;i++)uv.setXY(i,mid+(uv.getX(i)-.5)*Math.min(.443,g.len*.062),.516+(uv.getY(i)-.5)*.331)
-  mesh(g,geom,rooms,(A+B)/2,(bottom+top)/2,-depth)
-  const base=buffers([a,bottom,0,b,bottom,0,B,bottom,-depth,A,bottom,-depth],[0,1,2,0,2,3],[0,0,1,0,1,1,0,1])
-  mesh(g,base,0x735641)
-  const ceiling=base.clone()
-  ceiling.setIndex([0,2,1,0,3,2])
-  ceiling.computeVertexNormals()
-  mesh(g,ceiling,0x4c4033,0,top-bottom,0)
-  for(const [u,v] of [[a,A],[b,B]]){
-    box(g,0x655341,(u+v)/2,(bottom+top)/2,-depth/2,.037,top-bottom,Math.hypot(depth,u-v)+.02,Math.atan2(u-v,depth))
+// Connect all the facets of a shop to a single room. Vertices apply to the
+// same frontage as the glazing. Keep furnishings and outside party walls
+// within the mapped block, including the diagonal return into Pink Alley.
+const wainscot=paint(0xa19680,.704),linen=paint(0xf5ecdd,.827)
+const lampGlass=paint(0x5a615b,.166,.456)
+function shopFloor(g,y,h,points,walls){
+  const floor=mahogany.clone()
+  floor.roughness=.526
+  floor.color.setRGB(1.035,1.053,1.038)
+  slabRoof(g,floor,points,y-.132,.132)
+  slabRoof(g,linen,points,h,.113)
+  for(const i of walls){
+    const q=wallFrame(g,...points[(i+1)%points.length],...points[i])
+    const w=q.len,x=w/2
+    masonry(q,plaster,x,(h+y)/2,-.049,w+.07,h-y+.048,.1)
+    box(q,wainscot,x,y+.373,.014,w,.747,.034)
+    for(const [a,m] of [[y+.06,rosewood],[y+.746,linen],[h-.101,linen],[h-.045,wainscot]]){
+      box(q,m,x,a,.045,w,.068,.061)
+    }
+    const n=Math.round(w/.917)
+    for(let k=0;k<=n;k++)box(q,linen,w*k/n,y+.381,.034,.036,.649,.017)
   }
+}
+const velvet=new T.SphereGeometry(1,12,8)
+{
+  const p=velvet.attributes.position
+  const soft=t=>Math.abs(t)<1e-6?0:Math.sign(t)*Math.abs(t)**.492
+  for(let i=0;i<p.count;i++){
+    const x=soft(p.getX(i)),y=soft(p.getY(i)),z=soft(p.getZ(i))
+    p.setXYZ(i,x*(1-.052*Math.cos(y*5.4)),y,z*(1-.042*Math.sin(x*6.3)))
+  }
+  velvet.computeVertexNormals()
+  // SphereGeometry duplicates the poles for the UV seam.
+  const n=velvet.attributes.normal
+  for(let i=0;i<n.count;i++)if(Math.abs(p.getY(i))>.999)n.setXYZ(i,0,Math.sign(p.getY(i)),0)
+}
+function pillow(g,c,x,y,z,w,h,d){
+  const p=mesh(g,velvet,c,x,y,z)
+  p.scale.set(w/2,h/2,d/2)
+  return p
+}
+// Pulled-back curtain panels with a cord and pleats gathered at waist height.
+function drapes(g,x,z,y,h,w,m){
+  const p=[],u=[],i=[],shade=[]
+  for(let v=0;v<=8;v++){
+    const t=v/8,d=Math.exp(-((t-.365)**2)*19)
+    for(let j=0;j<=21;j++){
+      const a=j/21,k=p.length/3
+      const f=cos(j*PI*2/3),s=.852+.17*f-.22*d
+      p.push(x+w*a*(1-.685*d),y+h*t+.024*f*(1-t),z+(.051-.024*d)*f)
+      u.push(a,t);shade.push(s,s,s)
+      if(v&&j){
+        if(w>0)i.push(k-23,k-22,k,k-23,k,k-1)
+        else i.push(k-23,k,k-22,k-23,k-1,k)
+      }
+    }
+  }
+  mesh(g,buffers(p,i,u,null,shade),m)
+  const a=y+h*.365
+  bar(g,gilt,[x,a,z+.026],[x+w*.334,a-.042,z+.037],.014,6)
+  bar(g,gilt,[x+w*.323,a-.045,z+.05],[x+w*.341,a-.224,z+.076],.009,6)
+  cyl(g,bronze,x+w*.341,a-.267,z+.076,.041,.014,.091,7)
+}
+function dresser(g,x,z,w,y){
+  const p=place(g,group(),x,y,z)
+  timber(p,mahogany,0,.428,0,w,.766,.444)
+  timber(p,elm,0,.821,0,w+.041,.056,.487)
+  for(const s of [-1,1]){
+    for(const t of [-1,1])box(p,rosewood,s*(w/2-.08),.048,.163*t,.089,.096,.08)
+    for(let k=0;k<3;k++){
+      const a=.19+.243*k,u=s*w*.244
+      timber(p,elm,u,a,.244,w*.473,.216,.048,0,k)
+      box(p,gilt,u,a,.286,.088,.023,.04)
+    }
+  }
+  return p
+}
+function mirror(g,x,y,z,w,h){
+  timber(g,mahogany,x,y,z,w,h,.051)
+  box(g,gilt,x,y,z+.032,w-.063,h-.063,.026)
+  box(g,lampGlass,x,y,z+.05,w-.103,h-.103,.016)
+}
+function pendant(g,x,y,z){
+  bar(g,bronze,[x,y+.011,z],[x,y-.35,z],.009,6)
+  cyl(g,brass,x,y-.354,z,.057,.048,.091,8)
+  cyl(g,lamp,x,y-.459,z,.196,.108,.202,14)
+  cyl(g,gilt,x,y-.56,z,.196,.196,.014,14)
+}
+function bedroom(g){
+  const d=5.081,w=g.len
+  shopFloor(g,.429,3.007,[[0,0],[w,0],[w+1.867,-2.324],[w+.729,-d],[0,-d]],[2,3,4])
+  box(g,rosewood,w/2,.356,-.286,1.378,.153,.413)
+  for(let i=0;i<3;i++){
+    const x=[2.003,w/2,9.977][i]
+    const q=dresser(g,x,-d+.373,1.664,.43)
+    mirror(g,x,2.034,-d+.081,1.043,1.27)
+    pendant(g,x,3.008,-3.224)
+    for(let a=0;a<3;a++)pillow(q,[linen,0x9ca796,0xf3e2ce][a],-.411,.911+a*.085,.045,.551,.091,.327)
+    ball(q,ivory,.495,1.016,.018,.113,.177,.113)
+    cyl(q,brass,.495,1.17,.018,.049,.029,.206,8)
+    cyl(q,lamp,.495,1.326,.018,.169,.114,.181,12)
+  }
+  // A rack of folded linens is visible through the central door.
+  for(const x of [3.698,7.508]){
+    timber(g,elm,x,1.521,-4.831,1.29,2.186,.375)
+    box(g,0x4e3f33,x,1.531,-4.642,1.196,2.047,.032)
+    for(let j=0;j<5;j++){
+      const y=.551+.401*j
+      timber(g,elm,x,y,-4.499,1.283,.054,.292)
+      for(const s of [-1,1])for(let i=0;i<3;i++){
+        const tone=[linen,0x93786f,0x859887,0xd4bda2][(i+j+(s===1?1:2))%4]
+        box(g,tone,x+s*.292,y+.079+i*.102,-4.491,.514,.099,.292)
+      }
+    }
+  }
+  // The front room is visible from both the main window and the chamfer.
+  for(const s of [-1,1])drapes(g,s<0?.128:w-.105,-.316,.505,2.445,-.46*s,0xb28e7c)
+  for(const x of [w*.4,w*.6])drapes(g,x,-.544,.493,2.424,x<w/2?-.357:.357,0xa98477)
+  const q=place(g,group(),w+1.042,0,-2.914,.684)
+  const chest=dresser(q,0,0,1.082,.437)
+  for(let i=0;i<3;i++)pillow(chest,i===1?0x97726c:linen,.031,.928+.158*i,.018,.866,.168,.379).rotation.y=.05*i
+  box(g,0xb5a386,w/2,.437,-1.911,1.561,.018,2.907)
+  for(const s of [-1,1])box(g,0x704c37,w/2+.667*s,.448,-1.911,.039,.008,2.794)
+}
+function boutique(q){
+  const d=6.425,w=q.len
+  shopFloor(q,.151,2.924,[[0,0],[w,0],[w,-d],[-.659,-d],[-.837,-1.622]],[1,2])
+  // Low cabinets follow the two sides. The angled door looks down a real
+  // aisle towards a wall of jewellery cases, with a till off to one side.
+  for(const [x,z,yaw,length] of [[2.51,-5.986,0,4.479],[4.523,-3.393,-PI/2,4.458]]){
+    const p=place(q,group(),x,0,z,yaw)
+    dresser(p,0,0,length,.15)
+    timber(p,mahogany,0,1.758,-.182,length,1.576,.094)
+    box(p,ink,0,1.761,-.124,length-.099,1.452,.048)
+    for(let i=0;i<=3;i++){
+      const u=(i/3-.5)*(length-.083)
+      box(p,bronze,u,1.791,.008,.059,1.489,.367)
+      if(i===3)continue
+      const t=(i/3-1/3)*length
+      box(p,lamp,t,2.419,.128,1.27,.022,.047)
+      for(let j=0;j<3;j++){
+        const y=1.026+.462*j
+        box(p,gilt,t,y,.043,1.441,.032,.299)
+        for(let k=0;k<4;k++){
+          const x=t+(k-1.5)*.323
+          if(j===1&&k%2===0)jewellery(p,x,y+.017,.038,i+k)
+          else{
+            box(p,j%2?enamel:0x69403a,x,y+.063,.061,.22,.092,.16)
+            box(p,gilt,x,y+.112,.066,.197,.009,.155)
+            box(p,j%2?enamel:0x764d43,x,y+.141,.055,.218,.054,.172)
+          }
+        }
+      }
+    }
+    box(p,rosewood,0,2.514,0,length+.049,.096,.418)
+  }
+  for(const x of [1.231,2.847])pendant(q,x,2.928,-3.053)
+  const till=dresser(q,1.868,-4.506,2.225,.155)
+  box(till,sable,.563,.934,0,.382,.183,.316)
+  box(till,ink,.563,1.083,0,.319,.158,.221)
+  box(till,0x86999d,.563,1.088,.119,.258,.102,.011)
+  for(let k=0;k<3;k++)jewellery(till,-.813+.35*k,.853,0,k+5)
+  box(q,0x81634b,1.595,.161,-2.588,1.751,.018,2.317)
 }
 const panes=[]
 function pane(seed){
@@ -258,18 +403,16 @@ function sash(q,[x,y,w,h],seed,style){
     }
   }
 }
-function doorSet(g,x,y,w,h,m,glazed=true){
+function doorSet(g,x,y,w,h,m){
   const q=place(g,group(),x,y,-.119)
-  const s=glazed?1:-1
-  if(glazed)plate(q,glass,0,h*.5,.012,w,h)
-  else plate(q,pane(0),0,h*.5,-.111,w,h)
+  plate(q,glass,0,h*.5,.012,w,h)
   for(const t of [-1,1]){
     box(q,m,t*(w/2-.048),h/2,.025,.096,h,.133)
     box(q,m,0,h/2+t*(h/2-.081),.027,w-.163,.162,.127)
   }
   box(q,m,0,.278,.03,w-.13,.289,.091)
   box(q,m,0,.443,.037,w-.128,.068,.104)
-  const u=s*(w/2-.083)
+  const u=w/2-.083
   bar(q,brass,[u,.906,.176],[u,1.287,.176],.019)
   for(const a of [.916,1.274])bar(q,brass,[u,a,.192],[u,a,.058],.021)
   box(q,brass,0,.091,.101,w-.222,.119,.021)
@@ -312,15 +455,17 @@ const enamel=paint(0xe4d9c6,.61),ink=paint(0x283237,.63)
 const gem=[0x368891,0x901f3d,0x79a061,0xdef0f8].map(c=>paint(c,.23,.41))
 const bust=new T.LatheGeometry([[.096,0],[.095,.039],[.126,.131],[.123,.152],[.057,.177],
   [.043,.202],[.041,.242],[.011,.243]].map(p=>new T.Vector2(...p)),10)
-const chain=new T.TorusGeometry(.078,.004,4,17,PI*1.123)
+// Keep the chain against the neck and curved front of the display bust.
+const chain=new T.TubeGeometry(new T.CatmullRomCurve3([[-.04,.228,.002],[-.064,.206,.04],[-.076,.188,.067],
+  [-.054,.152,.075],[0,.122,.085],[.054,.152,.075],[.076,.188,.067],[.064,.206,.04],[.04,.228,.002]]
+  .map(v=>new T.Vector3(...v))),16,.004,4,false)
 function jewellery(g,x,y,z,k){
   const q=place(g,group(),x,y,z,.22*sin(k*1.728))
   const linen=k%3===0?ink:enamel,m=k%2?brass:gilt
   box(q,0x302719,0,.016,0,.248,.031,.163)
   mesh(q,bust,linen,0,.031,0).scale.z=.62
-  const o=mesh(q,chain,m,0,.218,.069)
-  o.rotation.z=PI-.18;o.scale.y=1.184
-  ball(q,gem[k%4],0,.109,.071,.016,.023,.012)
+  mesh(q,chain,m)
+  ball(q,gem[k%4],0,.112,.086,.016,.023,.012)
   box(q,ivory,.077,.045,.101,.052,.029,.004).rotation.x=-.31
 }
 function jeweller(g,corner=false){
@@ -328,7 +473,6 @@ function jeweller(g,corner=false){
   const [left,right]=g.ends
   const sill=.834,lid=2.936
   if(corner){
-    shopFloor(g,.153,lid,.614,.712)
     doorSet(g,w/2,.169,w-.419,2.427,rosewood)
     for(const s of [-1,1]){
       box(g,rosewood,w/2+s*(w/2-.143),1.44,-.089,.251,2.9,.467)
@@ -337,7 +481,6 @@ function jeweller(g,corner=false){
     plate(g,pane(4),w/2,2.77,-.083,w-.347,.415)
     centre(g,.096,.002,w,.099,.18,blockStone)
   }else{
-    shopFloor(g,sill,lid,.978,.354)
     displayBase(g,teal,sill,3)
     plate(g,glass,w/2,(lid+sill)/2,.054,w-.03,lid-sill)
     for(const y of [sill+.101,sill+.592,sill+1.135]){
@@ -352,6 +495,7 @@ function jeweller(g,corner=false){
       caption(g,'GLITTERATI',mid,2.756,-.006,(w-.184)/3-.033,.378,'#c7bcac','#504437',
         {border:false,size:.589,font:'Arial,sans-serif',track:.073})
       box(g,lamp,mid,2.517,-.211,.764,.038,.058)
+      for(const s of [-1,1])box(g,bronze,mid+.354*s,2.722,-.209,.012,.392,.016)
       for(let k=0;k<4;k++){
         const u=mid+(k-1.5)*.302,n=k+j*4
         jewellery(g,u,1.445,-.183,n)
@@ -429,6 +573,30 @@ function noFiveUpper(q,n){
     }
   }
 }
+// A woven runner drapes over both edges of the bed. The narrow bands
+// follow the seam instead of being an image on the front of the window.
+function runner(q,cover){
+  const p=[],i=[],uv=[]
+  const profile=[[-.847,.237],[-.834,.423],[-.816,.578],[-.788,.606],[-.719,.629],
+    [-.49,.617],[-.172,.626],[.031,.62],[.219,.63],[.503,.623],[.729,.628],
+    [.79,.605],[.816,.581],[.832,.423],[.85,.244]]
+  for(let j=0;j<8;j++)for(let k=0;k<profile.length;k++){
+    const [x,h]=profile[k],n=p.length/3,N=profile.length
+    const wave=sin(.8*k+2.521*j)
+    p.push(x+.007*wave,h+.012*wave,.323+.096*j+.009*sin(x*6.48))
+    uv.push(k/(N-1),j/7)
+    if(j&&k)i.push(n-N-1,n-1,n,n-N-1,n,n-N)
+  }
+  const m=new T.MeshStandardMaterial({color:cover,roughness:.882,side:T.DoubleSide})
+  mesh(q,buffers(p,i,uv),m)
+  for(const j of [2,3,6]){
+    for(let k=1;k<profile.length;k++){
+      const a=(j*profile.length+k)*3
+      const at=t=>[p[t]+Math.sign(p[t])*.004,p[t+1]+.005,p[t+2]]
+      bar(q,0xdbc8a6,at(a-3),at(a),.004,4)
+    }
+  }
+}
 function bed(g,x,y,k){
   const finish=[0x83695c,0x878585,0xb9936f][k%3],cover=[0x922f42,0x5e7772,0x998d64][k%3]
   const q=place(g,group(),x,y,-1.348,.113*(k%2?1:-1))
@@ -436,23 +604,32 @@ function bed(g,x,y,k){
     for(const t of [-1,1])cyl(q,rosewood,s*.664,.085,t*.838,.045,.053,.172,8)
     box(q,0x4a3322,s*.759,.212,0,.087,.168,1.946)
   }
-  box(q,finish,0,.649,-.932,1.656,1.271,.127)
-  box(q,0xd3c7a8,0,.316,.035,1.545,.243,1.918)
-  box(q,0xe8e4d8,0,.5,.117,1.583,.137,1.849)
-  box(q,cover,0,.591,.652,1.623,.052,.614)
-  for(let i=-2;i<=2;i++)box(q,0xf1d8af,0,.627,.701+i*.056,1.624,.009,.014)
+  pillow(q,finish,0,.677,-.932,1.665,1.311,.151)
   for(const s of [-1,1]){
-    box(q,cover,s*.797,.421,.652,.047,.409,.614)
+    cyl(q,rosewood,s*.819,.693,-.928,.051,.041,1.384,8)
+    ball(q,brass,s*.819,1.396,-.928,.055,.061)
+  }
+  box(q,0xd3c7a8,0,.316,.035,1.545,.243,1.918)
+  pillow(q,linen,0,.5,.117,1.602,.187,1.849)
+  runner(q,cover)
+  box(q,0xc8b287,0,.231,1.006,1.443,.014,.019)
+  box(q,rosewood,0,.354,1.018,.234,.073,.022)
+  box(q,gilt,0,.353,1.031,.176,.049,.009)
+  for(const s of [-1,1]){
     for(let i=-3;i<=3;i++)ball(q,0x695446,i*.207,.977+s*.128,-.859,.019)
-    const pillow=ball(q,0xf7ebdf,s*.392,.713,-.552,.381,.176,.366)
-    pillow.rotation.x=.271
-    const cushion=ball(q,cover,s*.301,.717,-.188,.25,.245,.098)
+    const bolster=pillow(q,0xf7ebdf,s*.392,.733,-.552,.756,.31,.636)
+    bolster.rotation.x=.298
+    const cushion=pillow(q,cover,s*.301,.783,-.176,.508,.418,.175)
     cushion.rotation.x=-.308
-    ball(q,brass,s*.301,.717,-.083,.019)
+    ball(q,brass,s*.301,.782,-.083,.019)
   }
 }
 function readingLamp(g,x,y,z){
-  box(g,rosewood,x,y+.285,z,.415,.569,.457)
+  timber(g,mahogany,x,y+.285,z,.415,.569,.457)
+  for(let j=0;j<2;j++){
+    timber(g,elm,x,y+.159+.253*j,z+.228,.388,.227,.026,0,j)
+    box(g,gilt,x,y+.161+.253*j,z+.256,.077,.023,.031)
+  }
   box(g,0xb98057,x,y+.578,z,.44,.038,.479)
   ball(g,ivory,x,y+.799,z,.132,.207,.13)
   cyl(g,brass,x,y+1.016,z,.027,.032,.123)
@@ -466,23 +643,20 @@ function andSoToBed(q,n){
   for(const [h,d,z,m] of [[3.348,.725,.214,green],[3,.102,.257,green],[2.928,.039,.248,sable],
     [3.642,.049,.254,green],[3.718,.079,.279,lead]])band(q,m,h,d,-.129,z,left,right)
   if(corner){
-    // The angled window is a shallow vitrine. Its far jamb meets
-    // the narrower pavement and the return into Pink Alley.
-    shopFloor(q,.472,3.14,.941,.34)
+    // Tie back the corner curtains just inside the glazing.
     displayBase(q,green,.47,2)
-    for(let i=-1;i<=1;i++){
-      const p=place(q,group(),q.len/2+i*.589,.684,-.338,i*.18)
-      for(let j=0;j<3;j++)ball(p,[0xac7860,0xf5ecda,0xa3ac92][j],0,j*.226,0,.309,.148,.221)
-    }
+    drapes(q,q.len-.161,-.372,.481,2.466,-.797,0xb18977)
+    bar(q,bronze,[.125,2.9,-.368],[q.len-.088,2.9,-.368],.02)
+    readingLamp(q,q.len*.426,.434,-.654)
     caption(q,'AND SO TO BED',q.len/2,3.337,.239,q.len-.119,.473,'#253836','#fff6df',{track:.044})
   }else{
-    shopFloor(q,.393,3.07,2.947,.556)
+    bedroom(q)
     for(const h of [0,1]){
       const x=w*(1+3*h)
       for(const s of [-1,1]){
-        bed(q,x+s*w/2,.456,h===0?1:2)
+        bed(q,x+s*w/2,.433,(h===0?1:2)+(s>0?3:0))
       }
-      readingLamp(q,x,.474,-.851)
+      readingLamp(q,x,.431,-.851)
       const centreOfSign=x+(h===0?0:.018)
       caption(q,'AND SO TO BED',centreOfSign,3.349,.243,3.778,.526,'#253836','#fff6df',{track:.05})
     }
@@ -511,7 +685,7 @@ function andSoToBed(q,n){
     eyebrow(q,x,2.597,w-.035,.358,.253,.022,.152,green)
     arc(q,x,2.606,w-.086,.23,.19,.014,lintel)
     box(q,green,x,.451,.111,w,.075,.169)
-    if(i===0||i===n-1){
+    if(!corner&&(i===0||i===n-1)){
       const v=x+(i===0?-.24:.234)*w
       caption(q,['S A L E','~FINE LINENS'],v,1.942,-.129,.658,.581,'#a12651','#ffeadd',{size:.8,border:false})
       for(const s of [-1,1])bar(q,sable,[v+s*.279,2.228,-.129],[v+s*.279,3,-.129],.004,4)
@@ -540,16 +714,83 @@ function boards(q,cuts){
     centre(q,y,.046,q.len,h,d,m)
   }
 }
+function privateRoom(q){
+  const w=q.len
+  shopFloor(q,.233,2.86,[[0,0],[w,0],[w,-3.567],[0,-3.567]],[1,2,3])
+  centre(q,.081,-.113,w,.288,.149,teal)
+  centre(q,2.767,-.108,w,.149,.16,teal)
+  for(const [u,d] of [[.109,.211],[1.786,.298],[3.377,.472]]){
+    box(q,teal,u,1.429,-.099,d,2.751,.156)
+  }
+  box(q,teal,.92,.341,-.089,1.498,.385,.156)
+  box(q,teal,.92,.532,-.048,1.557,.072,.254)
+  doorSet(q,2.546,.207,1.218,2.496,teal)
+  plate(q,glass,.926,1.646,-.11,1.462,2.246)
+  const wall=place(q,group(),w-.082,0,-1.863,-PI/2)
+  for(const s of [-1,1]){
+    const x=.562*s
+    timber(wall,mahogany,x,1.654,0,.94,1.215,.061)
+    box(wall,gilt,x,1.654,.047,.904,1.179,.021)
+    box(wall,linen,x,1.654,.067,.874,1.153,.022)
+    box(wall,s===1?ink:0x46554b,x,1.654,.079,.717,.992,.009)
+    const piece=place(wall,group(),x,1.654,.11,s===1?.12:-.12)
+    mesh(piece,roundel,gilt).scale.set(3.359,3.359,1.18)
+    ball(piece,gem[s+2],0,.214,0,.074,.082,.041)
+  }
+  for(let j=0;j<8;j++)box(q,wainscot,.922,2.664-.065*j,-.224,1.397,.062,.039).rotation.x=-.252
+  for(const s of [-1,1])box(q,ivory,.926+.531*s,2.444,-.203,.011,.596,.012)
+  mirror(q,2.444,1.827,-3.421,1.022,1.278)
+  const console=dresser(q,2.408,-3.162,1.532,.24)
+  box(console,ink,-.311,.909,.045,.48,.119,.279)
+  box(console,gilt,-.311,.977,.045,.499,.023,.286)
+  ball(console,linen,.443,.989,.018,.094,.164,.107)
+  cyl(console,lamp,.443,1.267,.018,.181,.133,.19,12)
+  pendant(q,1.301,2.856,-1.907)
+  const desk=dresser(q,.933,-.825,1.347,.232)
+  for(let i=0;i<3;i++)jewellery(desk,(i-1)*.394,.853,.064,7+i)
+  for(const [x,z,angle] of [[.591,-2.566,.682],[1.328,-1.825,-2.271]]){
+    const seat=place(q,group(),x,.235,z,angle)
+    for(const s of [-1,1])for(const t of [-1,1])box(seat,rosewood,.187*s,.214,.189*t,.044,.427,.044)
+    pillow(seat,claret,0,.457,0,.553,.132,.514)
+    pillow(seat,claret,0,.719,-.245,.54,.598,.116)
+  }
+}
+function textileDisplay(q){
+  const w=q.len,u=w/5
+  shopFloor(q,.403,2.981,[[.098,0],[w-.097,0],[w-.097,-1.598],[.098,-1.598]],[2])
+  plate(q,glass,w/2,1.687,.035,w-.114,2.783)
+  // Viewed from the Nevill Street gates. Rolls and fabric samples catch
+  // raking light behind a pair of partially lowered Venetian blinds.
+  for(let j=0;j<5;j++){
+    const x=u*(j+.5)
+    if(j%2===0){
+      box(q,lamp,x,2.728,-.443,1.101,.028,.052)
+      for(const sign of [-1,1])box(q,bronze,x+.482*sign,2.859,-.443,.016,.244,.017)
+      for(let i=0;i<6;i++){
+        const h=[1.47,1.704,1.869,1.691,1.548,1.793][i]
+        const tone=[0xb8a389,0x68766e,0x795052,0xd7be97,0x667175,0x655849][(j+i)%6]
+        const a=x+(i-2.5)*.331
+        cyl(q,tone,a,.407+h/2,-.614,.151,.151,h,9)
+        cyl(q,linen,a,.403+h*.618,-.614,.154,.154,.104,9)
+        cyl(q,0x514336,a,.407+h,-.614,.069,.071,.011,8)
+      }
+    }else{
+      for(let k=0;k<17;k++)box(q,linen,x,2.84-k*.078,-.163,u-.159,.082,.051).rotation.x=-.381
+      for(let k=0;k<6;k++){
+        const tone=[0x9e7263,0x5a5f5b,0xaa966e,0xb9a983,0x7f9392,0x70484b][k]
+        box(q,tone,x+(k-2.5)*.37,1.426,-.825,.356,1.821,.053)
+      }
+    }
+  }
+}
 function numberThree(q){
   const x=q.len/2
   boards(q,[[x,4.592,1.172,1.954,'void'],[x,7.363,1.149,1.846,'void']])
   centre(q,3.291,.039,q.len,.938,.273,teal)
   centre(q,3.714,.071,q.len,.127,.419,lead)
   centre(q,2.867,.097,q.len,.101,.38,teal)
-  centre(q,1.31,-.359,q.len,3.162,.251,teal)
+  privateRoom(q)
   centre(q,.147,-.039,q.len,.088,.45,blockStone)
-  doorSet(q,2.546,.207,1.218,2.496,teal,false)
-  plate(q,pane(1),.926,1.64,-.089,1.418,2.27)
   for(let i=0;i<=3;i++)box(q,teal,.216+i*.474,1.648,-.063,.065,2.318,.105)
   for(let i=0;i<5;i++)box(q,teal,.926,.535+i*.554,-.059,1.482,.061,.105)
   for(const u of [.099,x,q.len-.12])ribbedPier(q,u,teal,2.856,.207,.153)
@@ -581,9 +822,9 @@ function returnShops(g){
   const q=wallFrame(g,...left,...side),w=q.len
   q.name='Nevill Street return'
   boards(q,[[w/2,4.34,1.516,2.04,'void'],[w/2,7.346,1.494,1.797,'void']])
+  textileDisplay(q)
   for(let i=0;i<5;i++){
     const x=w*(i+.5)/5
-    plate(q,pane(i+2),x,1.687,.035,w/5,2.783)
     for(const y of [5.32,8.257])if(i!==2){
       box(q,ivory,x,y,.087,1.357,1.976,.11)
       plate(q,pane(i),x,y,.197,1.214,1.826)
@@ -620,6 +861,7 @@ function terrace(g,footprints){
   box(c,green,c.len-.034,1.809,.058,.213,3.833,.136)
   andSoToBed(c,1)
   numberThree(t)
+  boutique(right)
   jeweller(left)
   jeweller(entry,true)
   jeweller(right)

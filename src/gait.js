@@ -3,7 +3,7 @@ import {sin,cos,PI,hypot,clamp,lerp} from './core.js'
 
 // The feet own the collision position. Only the rendered camera moves with
 // the head. Bob cannot leak into the path finder, the compass or a later frame.
-export function gait(camera,prefs){
+export function gait(camera,prefs,clearance){
   let phase=0,weight=0,run=0,lean=0,contact=0
   const base=new T.Vector3(),rotation=new T.Euler()
   const motion={lateral:0,vertical:0,forward:0,pitch:0,roll:0}
@@ -51,9 +51,13 @@ export function gait(camera,prefs){
     const p=camera.position,r=camera.rotation
     base.copy(p);rotation.copy(r)
     const {lateral,vertical,forward,pitch,roll}=motion
-    p.x+=cos(r.y)*lateral-sin(r.y)*forward
+    // Leave room for the near plane when leaning past a cabinet or door
+    // jamb. Only damp the horizontal sway, never the player's translation.
+    const space=clamp((clearance(p.x,p.z)-.205)/.088)
+    const sway=space*space*(3-2*space)
+    p.x+=(cos(r.y)*lateral-sin(r.y)*forward)*sway
     p.y+=vertical
-    p.z-=sin(r.y)*lateral+cos(r.y)*forward
+    p.z-=(sin(r.y)*lateral+cos(r.y)*forward)*sway
     const damping=Math.min(1,camera.fov/64)
     r.x+=pitch*damping;r.z+=roll*damping
     try{render()}finally{

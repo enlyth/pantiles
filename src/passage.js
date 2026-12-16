@@ -193,7 +193,7 @@ function lobby(f,x,name){
   // between real brick returns and a pair of lift doors beyond.
   box(q,litPaint,0,y/2,-d,w,y,.08)
   masonry(q,blockStone,0,.005,-d/2,w,.052,d)
-  box(q,litPaint,0,y,-d/2,w,.056,d)
+  box(q,litPaint,0,y,-d/2-.013,w,.056,d-.026)
   for(const s of [-1,1]){
     box(q,litPaint,s*1.023,y/2,-2.012,.062,y,2.22)
     box(q,0x435050,s*.51,1.111,-d+.084,.727,2.17,.072)

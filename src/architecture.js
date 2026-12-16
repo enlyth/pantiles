@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {shopRoom} from './shopRooms.js'
 import {textureFile} from './core.js'
 import {hangingBasket} from './furniture.js'
 
@@ -1535,7 +1536,8 @@ export function building({
   }
 
   function shopfront(){
-    const recess=Math.min(1.5,d*.32),panel=signY-.305
+    const rooms=!camera&&!kitchen
+    const recess=rooms?Math.min(d-.35,5.15):Math.min(1.5,d*.32),panel=signY-.305
     const dark=joinery(store)
     const whiteTrim=kitchen||pet||bakehouse
     const panes=bakehouse||jenner||(!front&&(clapboard||rng()>.6))
@@ -1547,7 +1549,7 @@ export function building({
     if(arcade)for(const s of [-1,1]){
       box(s*(half-.028),first*.5,-.578,.184,first+.14,.132,0x645e58)
     }
-    interior(g,w-.252,3.26,recess-.025)
+    if(!rooms)interior(g,w-.252,3.26,recess-.025)
     const doorW=Math.min(w*.30,hills?1.167:pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
     const centre=ripples||pet||kitchen||camera||w>6.5||rng()<.48
     const start=-half+.27,stop=half-.27
@@ -1558,14 +1560,26 @@ export function building({
     const sill=hills?.603:cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
     const edges=eggs?[doorX,-doorX]:[doorX]
     const glassMat=glass(pet||camera||ripples||kitchen?1:jewel?2:0)
+    const jambs=[[-half+.173,.254],[half-.173,.254]]
+    for(const x of edges)jambs.push([x-doorW/2,.139],[x+doorW/2,.139])
     function pilaster(x,W){
       const side=W>.2
       const column=hills&&side?joinery(iron):whiteTrim&&side?joinery(cream):dark
       const top=hills&&side?iron:whiteTrim&&side?chalk:storeEdge
       box(x,1.58,.092,W,3.16,.236,column)
       if(!eggs&&!ripples)box(x,1.58,.214,W*.57,2.13,.029,top)
-      for(const [y,b,h] of [[.16,1.29,.32],[.38,1.19,.048],[2.75,1.15,.069],[2.89,1.18,.195],[3.02,1.29,.068]])
-        box(x,y,.126,W*b,h,.293,h>.1?column:top)
+      // For doors tight against a corner, share the space between the two
+      // pilasters. Without the joint their bases overlap in the same plane.
+      for(const [y,b,h] of [[.16,1.29,.32],[.38,1.19,.048],[2.75,1.15,.069],[2.89,1.18,.195],[3.02,1.29,.068]]){
+        let lo=x-W*b*.5,hi=x+W*b*.5
+        for(const jamb of jambs){
+          if(jamb[0]===x)continue
+          const seam=x+(jamb[0]-x)*W/(W+jamb[1])
+          if(jamb[0]>x)hi=Math.min(hi,seam-.001)
+          else lo=Math.max(lo,seam+.001)
+        }
+        if(hi>lo)box((lo+hi)*.5,y,.126,hi-lo,h,.293,h>.1?column:top)
+      }
       if((kitchen||jewel)&&side){
         for(const s of [-1,1])box(x+s*.074,1.567,.233,.013,2.174,.016,kitchen?store:brass)
       }
@@ -1620,6 +1634,7 @@ export function building({
       last=x+doorW/2
     }
     openings.push([last,stop])
+    const dressed=rooms&&shopRoom(g,{name,number,seed,width:w-.32,height:3.26,depth:recess-.025,openings})
     for(const [a,b] of openings){
       const span=b-a
       if(span<.22)continue
@@ -1667,7 +1682,7 @@ export function building({
       const fanlights=hills?2:Math.max(1,Math.round(span/(pet?.845:eggs?.243:cocktail?1.04:.495)))
       for(let j=1;j<fanlights;j++)box(a+j*span/fanlights,(panel+doorHeight)*.5,.093,.025,panel-doorHeight,.043,dark)
       if(pet||jewel||eggs)box(X,(panel+doorHeight)*.5,.097,span,.028,.051,dark)
-      display(X,span,sill,packed)
+      if(!dressed)display(X,span,sill,packed)
     }
     const fascia=arcade?.50:.56
     box(0,signY,.087,w-.05,fascia,.315,dark)
@@ -1680,7 +1695,7 @@ export function building({
       decal(num,s*(half-.421),signY,.25,.363,.227)
     }
     for(const [dy,z,h,b,c] of [[-.29,.114,.062,.34,storeEdge],[.291,.115,.061,.36,storeShadow],[.347,.147,.067,.424,storeEdge],[.405,.165,.059,.47,lead]])
-      box(0,signY+dy,z,w,h,b,c)
+      box(0,signY+dy,z,w-.024,h,b,c)
     block(0,3.727,-.06,w,.45,.12,wall)
     arcadeBrand()
     if (!arcade&&awning) {
@@ -1700,7 +1715,12 @@ export function building({
   function portico(){
     const W=corn?3.05:2.65
     const x0=victoria?-w*.196:0
-    block(0,first/2-.14,-d/2,w,first+.28,d,stucco)
+    // The Bath House turns around the Pharmacy and its neighbouring bar.
+    // Keep the street wall intact and pull its service core back from both.
+    if(bath){
+      block(0,first/2-.14,-.054,w,first+.28,.108,stucco)
+      block((3.07-w)/2,first/2-.14,-d*.5-.054,3.07,first+.28,d-.108,stucco)
+    }else block(0,first/2-.14,-d/2,w,first+.28,d,stucco)
     block(0,first,-.144,w-.082,.185,.151,stucco)
     if(bath) return // The spring enclosure has its own ground-floor openings.
     for(let i=0;i<n;i++){
@@ -1730,7 +1750,8 @@ export function building({
   }
   if(special)portico()
   else if(duke)tavernFront()
-  else shopfront()
+  else if(camera)arcadeBrand()
+  else if(!kitchen)shopfront()
 
   const spanD=d+(veranda?0:P)
   if(floors>1) {
@@ -1789,7 +1810,7 @@ export function building({
           rod(x,ceiling-.098,.799,.151,.187,cream)
         }
         for(let i=0;i<13;i++)box(w*((i+.5)/13-.5),ceiling-.125,.739,.072,.147,.191,iron)
-        box(0,ceiling,.474,w,.125,1.072,lead)
+        box(0,ceiling,.474,w+.043,.125,1.072,lead)
         box(0,ceiling+.047,.51,w+.134,.083,1.19,iron)
         for(const x of [-1,1])sash(group,x*w*.234,y-.17,.041,w*.372,2.21,2,3,cream)
         continue
@@ -1821,7 +1842,7 @@ export function building({
         }else if(pet&&level===2){
           sash(group,x,y,.012,1.478,1.969,1,2,cream,true,0)
           for(const dy of [-.827,-.721])box(x,y+dy,.239,1.709,.029,.041,iron)
-        }else if (bay && !camera && number!==35 && level===1 && unit>=2.22) {
+        }else if (bay && number!==35 && level===1 && unit>=2.22) {
           const W=unit*.77,front=W*.595,run=(W-front)/2,D=.42
           const glassW=Math.hypot(run,D)
           const g=pivot(x,y,P)

@@ -74,6 +74,25 @@ try{
     }
     check('Direct aisle to garden',[-20.55,67.93],[-35.973,64.03])
     paths.at(-1).ok&&=paths.at(-1).length<26
+    const {cameraPoint:cp,cameraInterior}=await import('/src/camerasFloor.js')
+    for(const [name,start,target] of [
+      ['No22: entrance',origin,cp(0,-3.36)],
+      ['No22: left cabinet',cp(0,-3.36),cp(-1.158,-5.095)],
+      ['No22: right cabinet',cp(-1.158,-5.095),cp(1.153,-6.14)],
+      ['No22: rear desk',cp(1.153,-6.14),cp(-1.724,-9.375)],
+      ['No22: portrait',cp(-1.724,-9.375),cp(1.28,-10.341)],
+      ['No22: door',cp(1.28,-10.341),cp(0,-11.316)],
+      ['No22: return',cp(0,-11.316),cp(0,1.621)],
+      ['No22: from Flat House',[73,-13.2],cp(0,-7.73)],
+      ['No22: to Flat House',cp(0,-10.816),[73,-13.2]],
+      ['No22: gallery',cp(0,-2.351),cp(2.744,-3.834)],
+      ['No22: optics',cp(2.744,-3.834),cp(2.744,-8.927)],
+      ['No22: negatives',cp(2.744,-8.927),cp(-2.744,-8.927)],
+      ['No22: cameras',cp(-2.744,-8.927),cp(-2.744,-3.851)],
+      ['No22: to arcade',cp(-2.744,-3.851),origin]
+    ])check(name,start,target)
+    const sweep=Array.from({length:29},(_,i)=>cameraInterior(...cp(0,-i*.1)))
+    if(cameraInterior(73,-13.2)||sweep[0]!==0||sweep.at(-1)!==1||sweep.some((a,i)=>i&&a<sweep[i-1]))throw Error('Bad doorway sound transition')
     const pink=[[40.12,21.14],[49,21.366],[53.81,22.03],[64,23.725],[71.47,24.65],
       [78.375,26.853],[82.1,28.33],[84.112,23.91],[84.643,19.38],[85.49,15.344],[86,7.83]]
     for(let i=1;i<pink.length;i++){
@@ -94,12 +113,12 @@ try{
       check('Deck return '+i,terrace[i],terrace[i-1])
     }
     const canvas=document.createElement('canvas')
-    canvas.width=1006;canvas.height=506
+    canvas.width=1006;canvas.height=536
     const ctx=canvas.getContext('2d')
     ctx.fillStyle='#122932';ctx.fillRect(0,0,canvas.width,canvas.height)
     const jumps=new Map()
     for(let i=0;i<canvas.width;i++)for(let j=0;j<canvas.height;j++){
-      const x=i/5-88,z=j/5-18
+      const x=i/5-88,z=j/5-24
       if(!route.inside(x,z))continue
       const y=ground(x,z)
       const cliff=[[.2,0],[0,.2],[-.2,0],[0,-.2]].some(([a,b])=>route.inside(x+a,z+b)&&Math.abs(ground(x+a,z+b)-y)>.209)
@@ -109,8 +128,8 @@ try{
     }
     const curve=route({x:origin[0],z:origin[1]},{x:-16.5,z:66.8})
     ctx.beginPath();ctx.strokeStyle='#fffef5';ctx.lineWidth=1.9
-    ctx.moveTo((origin[0]+88)*5,(origin[1]+18)*5)
-    for(const {x,z} of curve)ctx.lineTo((x+88)*5,(z+18)*5)
+    ctx.moveTo((origin[0]+88)*5,(origin[1]+24)*5)
+    for(const {x,z} of curve)ctx.lineTo((x+88)*5,(z+24)*5)
     ctx.stroke()
     return {area:route.area,raster,jumps:[...jumps.values()],paths,map:canvas.toDataURL(),curve}
   })

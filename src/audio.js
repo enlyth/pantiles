@@ -1,6 +1,8 @@
 import {DefaultLoadingManager} from 'three'
 import {clamp,lerp,ramp,random} from './core.js'
 import {diagonal} from './grades.js'
+import {cameraInterior} from './camerasFloor.js'
+import {mottramInterior} from './mottramFloor.js'
 import {pubInterior} from './pubFloor.js'
 import {streetTrees} from './trees.js'
 import {instruments,trio} from './music.js'
@@ -12,6 +14,8 @@ const choose=(count,last)=>{
   const n=Math.floor(Math.random()*(count-1))
   return n>=last?n+1:n
 }
+
+const enclosure=(x,z)=>Math.max(pubInterior(x,z),cameraInterior(x,z),mottramInterior(x,z))
 
 // Four families of sole impacts. The fifth row in the sound bank is a
 // light water layer used only on exposed paving after rain.
@@ -121,7 +125,7 @@ function mix(ctx,master,bank,camera,prefs){
   function spatial(t){
     const {x,z}=camera.position,yaw=camera.rotation.y
     const pan=(u,v)=>clamp(((u-x)*Math.cos(yaw)-(v-z)*Math.sin(yaw))/Math.max(3,Math.hypot(u-x,v-z)),-1,1)
-    const inside=pubInterior(x,z)
+    const inside=enclosure(x,z)
     exterior.gain.setTargetAtTime(1-inside*.852,t,.07)
     outside.frequency.setTargetAtTime(11800*.049**inside,t,.09)
     const covered=x>4.5&&x<13&&z>23&&z<62||z< -4||x>81&&z>13&&x<88
@@ -135,7 +139,7 @@ function mix(ctx,master,bank,camera,prefs){
     road.set((.067+.119*near)*(weather==='dusk'?.68:1),.42*direction,t)
     const d=Math.hypot(x-93.43,z-3.67)
     spring.set(.294*ramp(d,15,2)**2,.78*pan(93.43,3.67),t)
-    fire.set(.22*inside*ramp(Math.hypot(x+29.7,z-68.7),9,1),.66*pan(-29.7,68.7),t)
+    fire.set(.22*pubInterior(x,z)*ramp(Math.hypot(x+29.7,z-68.7),9,1),.66*pan(-29.7,68.7),t)
     if(t>birdAt&&inside<.15){
       const trees=streetTrees.filter(([,u,v])=>Math.hypot(u-x,v-z)<36)
       perch=trees[Math.floor(Math.random()*trees.length)]
@@ -153,7 +157,7 @@ function mix(ctx,master,bank,camera,prefs){
     const stage=ramp(Math.hypot(x+32.52,z-6.91),27,3)
     const porch=.14*ramp(Math.hypot(x+17.2,z-66.8),8,1)
     const garden=.1*ramp(Math.hypot(x+31.5,z-69.3),6,1)
-    const pub=inside*.67+Math.max(porch,garden)
+    const pub=pubInterior(x,z)*.67+Math.max(porch,garden)
     const strength=Math.max(stage**1.55,pub)
     const amount=strength*prefs.music*.01
     music.set(amount*.68,.53*(stage?pan(-32.52,6.91):pan(-20.6,65)),t,.14)
@@ -162,7 +166,7 @@ function mix(ctx,master,bank,camera,prefs){
     score(venue)
   }
   function footfall(contact){
-    const {x,z}=camera.position,inside=pubInterior(x,z)
+    const {x,z}=camera.position,inside=enclosure(x,z)
     const type=surface(x,z,inside),speed=Math.abs(contact)
     const step=(kind,level,rate)=>{
       const index=last[kind]=choose(8,last[kind])
@@ -170,7 +174,7 @@ function mix(ctx,master,bank,camera,prefs){
     }
     const run=ramp(speed,2.13,4.65)
     const level=(.34+.13*run)*randomBetween(.87,1.03)*ramp(speed,.075,1.18)
-    const mat=inside>.44&&x> -19
+    const mat=inside>.44&&(x> -19&&z>60||x>63&&z> -9.62)
     step(type,level*(mat?.42:type===2?.8:1),randomBetween(.924,1.05)+run*.064)
     if(weather==='overcast'&&inside<.22&&z> -4.2&&type!==3){
       step(4,level*randomBetween(.066,.273),randomBetween(.82,1.03))

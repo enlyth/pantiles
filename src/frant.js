@@ -415,7 +415,7 @@ function regency(g,plants){
   function surround(q,u,y,w,h){
     for(const s of [-1,1]){
       box(q,frame,u+s*(w*.5+.057),y+h*.5,.027,.118,h+.164,.094)
-      box(q,frame,u,y+h*.5+s*(h*.5+.053),.039,w+.267,.117,.098)
+      box(q,frame,u,y+h*.5+s*(h*.5+.053),.027,w+.267,.117,.098)
     }
     box(q,ivory,u,y-.096,.088,w+.311,.057,.174)
   }

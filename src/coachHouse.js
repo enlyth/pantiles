@@ -932,7 +932,7 @@ function gable(g){
     const u=m+side*m
     const p=frame(q,u,0,0,side*PI/2)
     const h=profile(u)+.031
-    brickwork(p,side*depth/2,h/2-.155,-.157,depth,h+.31,.306)
+    brickwork(p,side*(depth+.018)/2,h/2-.155,-.157,depth-.018,h+.31,.306)
     const cx=q.position.x+u*cos(q.rotation.y)-depth/2*sin(q.rotation.y)
     const cz=q.position.z-u*sin(q.rotation.y)-depth/2*cos(q.rotation.y)
     hit(cx,cz,.21,depth,q.rotation.y)

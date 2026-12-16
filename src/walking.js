@@ -11,7 +11,7 @@ const screen=new T.Vector3(),ray=new T.Raycaster()
 
 export function walker(camera,route,prefs,ui){
   const p=camera.position,r=camera.rotation
-  const velocity=new T.Vector2(),head=gait(camera,prefs)
+  const velocity=new T.Vector2(),head=gait(camera,prefs,route.clearance)
   const keys=new Set(),stick=new T.Vector2()
   let trail=null,landing=null,manualLook=0,footing=0
   function cancel(){

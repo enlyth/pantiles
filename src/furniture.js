@@ -602,7 +602,7 @@ function backdrop(g){
     const side=group('Side panel')
     g.add(side);side.position.set(2.885*s,1.973,-2.092);side.rotation.y=-s*.503
     box(side,white,0,0,0,1.665,2.855,.155)
-    panel(side,charcoal,0,0,.079,1.632,2.84)
+    panel(side,charcoal,0,0,.083,1.632,2.84)
     for(let i=-1;i<=1;i++){
       box(side,brass,0,.866*i,.091,1.188,.61,.022)
       box(side,charcoal,0,.866*i,.105,1.104,.531,.019)

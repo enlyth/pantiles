@@ -51,7 +51,7 @@ async function scan({step,probe,eye,radius}){
   const root=world(),route=navigation(),{clearance}=route
   root.updateMatrixWorld(true)
   const built=performance.now()
-  const x0=-88,z0=-18,w=ceil(201/step)+1,h=ceil(101/step)+1,n=w*h
+  const x0=-88,z0=-24,w=ceil(201/step)+1,h=ceil(107/step)+1,n=w*h
   const X=k=>x0+(k%w)*step,Z=k=>z0+floor(k/w)*step
   const round2=v=>round(v*100)/100
   const open=new Uint8Array(n),queue=new Uint32Array(n)

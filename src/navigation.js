@@ -139,7 +139,7 @@ export function navigation(bounds,discs){
   // Capture the spatial index in the same closure as the path grid. A
   // freshly assembled scene must never change an existing walker's walls.
   const {clearance,slide,move}=obstacles(bounds,discs)
-  const X=-88,Z=-18,scale=5,W=1006,H=506,N=W*H
+  const X=-88,Z=-24,scale=5,W=1006,H=536,N=W*H
   const point=i=>({x:X+i%W/scale,z:Z+floor(i/W)/scale})
   const cell=(x,z)=>round((x-X)*scale)+round((z-Z)*scale)*W
   const gap=new Uint8Array(N).fill(100)
@@ -234,7 +234,7 @@ export function navigation(bounds,discs){
     return true
   }
   function route(from,to){
-    if(!Number.isFinite(to.x+to.z)||to.x< -86||to.x>112||to.z< -16||to.z>80)return []
+    if(!Number.isFinite(to.x+to.z)||to.x< -86||to.x>112||to.z< -22||to.z>80)return []
     const a=find(from,4),b=find(to,6,true)
     if(a<0||b<0||a===b)return []
     const bx=b%W,bz=floor(b/W)
@@ -265,6 +265,16 @@ export function navigation(bounds,discs){
       let k=i-1
       while(k>0&&clear(path[i],path[k-1]))k--
       way.push(point(path[k]));i=k
+    }
+    // The 20 cm grid steers around furniture. At a counter it can leave a
+    // valid destination another cell away. Test the last few centimetres
+    // with the same swept disc as a manual step, never snapping through glass.
+    const end=way.at(-1),dx=to.x-end.x,dz=to.z-end.z
+    const distance=hypot(dx,dz)
+    if(distance>.012&&distance<.39&&clearance(to.x,to.z)>=radius){
+      const q={...end}
+      move(q,dx,dz)
+      if(hypot(q.x-to.x,q.z-to.z)<.0001)way.push(q)
     }
     return way
   }

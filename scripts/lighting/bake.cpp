@@ -1,6 +1,6 @@
 // c++ -O3 -std=c++17 scripts/lighting/bake.cpp -lembree4 -o bake
-// Arguments: scene.bin light.raw [paths per sample] [pub]. The street
-// field uses a 50cm lattice. A second pass inside the Sussex Arms samples
+// Arguments: scene.bin light.raw [paths per sample] [pub|mottram|cameras|hattons]. The street
+// field uses a 50cm lattice. Each interior pass samples
 // every 12.5cm, with a second slab for light direction and local occlusion.
 #include <embree4/rtcore.h>
 #include <algorithm>
@@ -29,6 +29,7 @@ struct Sample { float sky,day,evening,lamp; V direction; float access; };
 struct Pixel { uint8_t sky,day,evening,lamp; };
 int W=416,H=36,D=208;
 bool interior=false;
+V origin{};
 constexpr float tau=6.28318530718f;
 const V day=V{.51f,.765f,.43f}.unit(),evening=V{-.86f,.445f,-.247f}.unit();
 RTCScene scene;
@@ -102,16 +103,23 @@ Sample samplePoint(V origin,uint32_t index){
 }
 int at(int x,int y,int z){return x+W*(y+H*z);}
 V location(int x,int y,int z){
-  if(interior)return {x*.125f-34.5f,y*.125f-1.25f,z*.125f+61.f};
+  if(interior)return V{x*.125f,y*.125f,z*.125f}+origin;
   return {x*.5f-92.f,y*.5f-1.8f,z*.5f-18.f};
 }
 int main(int argc,char **argv){
   if(argc<3)return 1;
   if(argc>3)spp=std::max(4,atoi(argv[3]));
   if(argc>4){
-    if(strcmp(argv[4],"pub")!=0)return 1;
     interior=true;
-    W=152;H=44;D=96;
+    if(!strcmp(argv[4],"pub")){
+      W=152;H=44;D=96;origin={-34.5f,-1.25f,61.f};
+    }else if(!strcmp(argv[4],"mottram")){
+      W=184;H=48;D=96;origin={3.f,.5f,2.f};
+    }else if(!strcmp(argv[4],"cameras")){
+      W=104;H=44;D=128;origin={61.f,.5f,-21.625f};
+    }else if(!strcmp(argv[4],"hattons")){
+      W=64;H=40;D=112;origin={19.f,1.5f,-23.25f};
+    }else return 1;
   }
   const int COUNT=W*H*D;
   const auto start=std::chrono::steady_clock::now();

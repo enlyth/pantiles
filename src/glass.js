@@ -48,6 +48,16 @@ export const probes=[
   [75.723,1.527,25.711,9.266,2.49,3.337],
   [86.188,1.288,27.886,4.436,2.312,3.892],
   [24.085,4.428,75.317,5.678,1.941,4.43],
+  // No. 37 main aisle / till, raised china room and double bow showroom.
+  [8.367,2.87,6.645,2.35,1.42,2.89],
+  [11.712,2.87,7.524,2.41,1.42,3.15],
+  [15.498,3.236,8.305,1.7,1.2,2.7],
+  [19.256,2.966,7.431,2.28,1.44,3.05],
+  [22.405,2.966,7.262,1.34,1.44,3.08],
+  // No. 22 vestibule / sales counters / passport and printing desk.
+  [67.521,3.085,-10.618,3.78,1.52,3.41],
+  [67.93,3.085,-13.842,3.71,1.52,4.39],
+  [68.413,3.085,-17.661,3.66,1.52,2.26],
 ]
 export const columns=4
 export const reflectionUniforms={
@@ -82,6 +92,17 @@ uniform highp sampler2DArray streetViews;
 uniform vec3 sampleAt[${probes.length}],bounds[${probes.length}];
 int district(vec3 p){
   float x=p.x,z=p.z;
+  if(x>4.35&&x<24.23&&p.y<4.38&&z>3.7&&z<11.74){
+    vec2 d=p.xz-vec2(8.55,3.8154);
+    float u=dot(d,vec2(.99873,.050394)),v=dot(d,vec2(-.050394,.99873));
+    if(u>-3.75&&u<15.57&&v>.075&&v<7.)
+      return u<1.57?44:(u<5.26?45:(u<9.16?46:(u<12.26?47:48)));
+  }
+  if(x>63.1&&x<72.94&&p.y<4.75&&z<-6.92&&z>-20.23){
+    vec2 d=p.xz-vec2(67.1,-7.294);
+    float u=dot(d,vec2(.99207,.12568)),v=dot(d,vec2(.12568,-.99207));
+    if(abs(u)<3.86&&v>.085&&v<12.35)return v<4.73?49:(v<8.65?50:51);
+  }
   if(x<-17.95&&x>-33.76&&z>62.08&&z<70.678&&p.y<3.61){
     if(x<-30.36&&z<68.391)return 38;
     if(x>=-30.36&&z>62.87){
@@ -132,7 +153,7 @@ vec3 streetReflection(vec3 p,vec3 n,float roughness){
   // Intersect the reflected ray with the opposite row. Re-project from
   // the capture position so nearby reflections slide across the glass.
   vec3 extent=bounds[id],center=sampleAt[id];
-  if(id<36||id>39)extent.y=max(13.,extent.y);
+  if(id<36||(id>39&&id<44))extent.y=max(13.,extent.y);
   vec3 rel=clamp(p-center,-extent+.025,extent-.025);
   vec3 dir=reflect(normalize(p-cameraPosition),n);
   vec3 side=extent-rel*sign(dir);

@@ -1,4 +1,6 @@
 import { chromium } from 'playwright'
+import {cameraPoint,shopYaw} from '../src/camerasFloor.js'
+import {shopPoint} from '../src/mottramFloor.js'
 import {mkdirSync} from 'node:fs'
 mkdirSync('screenshots',{recursive:true})
 const browser=await chromium.launch({channel:'chromium',headless:true,args:['--enable-unsafe-swiftshader']})
@@ -13,7 +15,22 @@ await pg.waitForFunction(()=>window.pantiles!=null,{},{timeout:65000})
 console.log('startup',Date.now()-start)
 await pg.waitForTimeout(650)
 console.log(await pg.evaluate(()=>{const {renderer}=pantiles,g=renderer.getContext();return [g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),renderer.info.render,renderer.info.memory]}))
+function cookshop(u,v,a,b,pitch){
+  const [x,z]=shopPoint(u,v),[X,Z]=shopPoint(a,b)
+  return [x,z,Math.atan2(z-Z,X-x),pitch]
+}
+const photoShop=(u,v,a,pitch)=>[...cameraPoint(u,v),a+shopYaw,pitch]
 const views={
+  n22:photoShop(.15,2.695,1.631,.049),photoentry:photoShop(-.027,-1.779,1.558,-.053),
+  cameras:photoShop(-.077,-3.525,1.571,-.06),lenses:photoShop(-.934,-4.653,2.543,-.704),
+  photoexit:photoShop(-.08,-3.813,-1.549,-.108),photos:photoShop(-.033,-7.033,1.64,-.016),
+  n37:cookshop(-1.5,3.24,.388,-.138,.018),n33:cookshop(-13.22,4.797,-12.402,0,.092),
+  mottram:cookshop(.055,-1.17,.339,-4.457,-.069),pans:cookshop(.113,-1.464,-1.182,-2.812,-.139),
+  checkout:cookshop(-1.876,-4.678,.339,-5.516,-.105),cooksteps:cookshop(-3.391,-3.781,-6.869,-3.14,-.16),
+  mugs:cookshop(-6.77,-3.31,-7.625,-6.023,-.128),cookware:cookshop(-9.793,-3.474,-14.777,-2.898,-.044),
+  copper:cookshop(-13.57,-4.748,-11.442,-1.223,-.035),motexit:cookshop(.199,-2.21,-.197,0,-.079),
+  frantsills:[24.485,76.844,.607,.237],motfascia:[28.948,3.222,3.026,-.064],
+  manordoor:[8.855,56.128,2.586,.229],collared:[79.781,4.241,4.819,.044],
   mortar:[11.425,40.326,-.384,.11],brickgraze:[11.917,41.292,-1.219,.11],
   hallwall:[11.47,46.524,.633,.115],gablebrick:[36.314,16.95,2.87,.123],
   sidemews:[-4.13,68.66,-.891,.139],pinkbrick:[63.312,23.329,1.358,.153],

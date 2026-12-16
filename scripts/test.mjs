@@ -66,7 +66,7 @@ try{
   await pg.keyboard.press('m')
   await snap(pg,'map')
   assert(await pg.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-  assert.equal(await pg.locator('#places button').count(),16)
+  assert.equal(await pg.locator('#places button').count(),18)
   await pg.locator('#places button').first().click()
   assert((await pos(pg))[0]<-20)
   await pg.mouse.click(330,380)
@@ -96,8 +96,10 @@ try{
   const wall=await pos(pg)
   console.log('Shopfront stop',wall)
   assert(wall[2]>-9.92&&wall[2]<-9.78)
-  // Both pub doorways must work using manual movement, including the step.
+  // Enter both shops and both pub doorways by keyboard, including the steps.
   for(const [pose,arrived] of [
+    [[66.924,-5.902,1.44478,0],'Pantiles Cameras'],
+    [[8.646,1.918,-1.62121,0],'Trevor Mottram'],
     [[-15.7,66.8,Math.PI,0],'Sussex Arms bar'],
     [[-31.206,69.9,Math.PI/2,0],'The parlour']
   ]){
@@ -105,7 +107,7 @@ try{
     await pg.keyboard.down('w')
     try{
       await pg.waitForFunction(label=>document.querySelector('#where').textContent===label,arrived,{timeout:8000})
-      await pg.waitForFunction(()=>{const {x,z}=pantiles.camera.position;return x< -30?z<68.1:x< -18.73},null,{timeout:8000})
+      await pg.waitForFunction(()=>{const {x,z}=pantiles.camera.position;return x>63?z< -10.03:x>4?z>5.21:x< -30?z<68.1:x< -18.73},null,{timeout:8000})
     }finally{await pg.keyboard.up('w')}
     console.log(arrived,await pos(pg))
   }

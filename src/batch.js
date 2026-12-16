@@ -29,7 +29,7 @@ export function batch(root){
     const span=Math.max(size.x,size.y,size.z)
     const detail=span<.18?1:0
     const mapped=!!(m.map||m.normalMap)
-    const key=[m.map?.id,m.normalMap?.id,m.normalScale.x,m.side,m.alphaTest,
+    const key=[m.map?.id,m.normalMap?.id,m.roughnessMap?.id,m.normalScale.x,m.side,m.alphaTest,
       Math.round(m.metalness*6),Math.round(m.roughness*6),m.emissive.getHex(),m.emissiveIntensity,m.envMapIntensity,
       m.userData.light,m.userData.pubLight,m.userData.indoorLamp,m.userData.paving].join('/')
     if(!mats.has(key)){

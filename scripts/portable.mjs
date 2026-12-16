@@ -6,8 +6,11 @@ const read=path=>readFileSync(path,'utf8')
 const page=read('dist/index.html')
 const assets={}
 const types={'.hdr':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.bin':'application/octet-stream','.mp3':'audio/mpeg'}
-for(const folder of ['textures','architecture','trees','sussex','passage','lighting','sounds']){
-  if(!existsSync('dist/'+folder))continue
+// Pick up the camera shop prints, Sussex Arms signs and any other
+// in-scene asset folder. Exclude raw survey data and Vite's output.
+for(const entry of readdirSync('public',{withFileTypes:true})){
+  const folder=entry.name
+  if(!entry.isDirectory()||folder==='geo'||!existsSync('dist/'+folder))continue
   for(const name of readdirSync('dist/'+folder,{recursive:true})){
     const mime=types[extname(name)]
     if(!mime)continue

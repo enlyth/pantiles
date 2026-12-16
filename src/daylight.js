@@ -38,7 +38,7 @@ export function hearthLight(seconds){
 }
 const fieldUniforms={
   hearthPulse,
-  lightField:{value:null},pubField:{value:null},
+  lightField:{value:null},pubField:{value:null},mottramField:{value:null},cameraField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
   lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
@@ -54,16 +54,21 @@ async function lightTexture(name,x,y,z){
 }
 async function loadField(){
   if(!('DecompressionStream' in window))return false
-  const [street,pub]=await Promise.all([lightTexture('irradiance',416,36,208),lightTexture('taproom',152,44,192)])
+  const [street,pub,mottram,cameras]=await Promise.all([
+    lightTexture('irradiance',416,36,208),lightTexture('taproom',152,44,192),
+    lightTexture('mottram',184,48,192),lightTexture('cameras',104,44,256)
+  ])
   fieldUniforms.lightField.value=street
   fieldUniforms.pubField.value=pub
+  fieldUniforms.mottramField.value=mottram
+  fieldUniforms.cameraField.value=cameras
   return true
 }
 // A continuous half-metre grid spans both walks, the mews and the west
 // return. Sample just in front of the wall to avoid including its interior.
 const fieldShader=`
 #define LIGHT_FIELD
-uniform highp sampler3D lightField,pubField;
+uniform highp sampler3D lightField,pubField,mottramField,cameraField;
 uniform vec3 skyFactor,solarFactor;
 uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse;
 // Signed inset from the two connected rooms. Keep exterior paving and
@@ -73,6 +78,13 @@ float pubInset(vec3 p){
   vec2 snug=vec2(1.95,3.16)-abs(p.xz-vec2(-31.903,65.17));
   float body=max(min(mainRoom.x,mainRoom.y),min(snug.x,snug.y));
   return min(body,3.59-p.y);
+}
+// Rotate a fragment into the survey frame at each threshold. Leave the
+// upper storeys and pavement on the street volume.
+float shopInset(vec3 p,vec2 axis,vec2 extent,float top){
+  vec2 local=vec2(dot(p.xz,axis),dot(p.xz,vec2(-axis.y,axis.x)));
+  vec2 d=extent-abs(local);
+  return min(min(d.x,d.y),top-p.y);
 }
 vec4 readField(vec3 p) {
   vec3 grid=2.*(p+vec3(92.,1.8,18.));
@@ -86,15 +98,33 @@ const indirect=`
   vec3 wn=normalize(normal*mat3(viewMatrix));
   vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
   vec4 field=readField(wp+wn*.305);
-  float indoor=smoothstep(-.055,.235,pubInset(wp+wn*.114));
+  vec3 testPoint=wp+wn*.114;
+  float bar=pubInset(testPoint);
+  float mottram=shopInset(testPoint-vec3(14.274,0.,7.61),vec2(.99873,.050394),vec2(9.66,3.5),4.38);
+  float cameras=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
+  float indoor=smoothstep(-.055,.235,max(bar,max(mottram,cameras)));
+  float retail=indoor*step(-.055,max(mottram,cameras));
   vec3 arrival=vec3(0.);
   float roomAO=1.;
   if(indoor>.0){
     // Lower half stores energy as in the street volume. Upper half
     // contains the first directional moment of local lamps and short AO.
-    vec3 uvw=((wp+wn*.084-vec3(-34.5,-1.25,61.))*8.+.5)/vec3(152.,44.,192.);
-    vec4 room=texture(pubField,uvw);
-    vec4 detail=texture(pubField,uvw+vec3(0.,0.,.5));
+    vec3 p=wp+wn*.084;
+    vec3 offset=vec3(0.,0.,.5);
+    vec4 room,detail;
+    if(mottram>-.055){
+      vec3 uvw=((p-vec3(3.,.5,2.))*8.+.5)/vec3(184.,48.,192.);
+      room=texture(mottramField,uvw);
+      detail=texture(mottramField,uvw+offset);
+    }else if(cameras>-.055){
+      vec3 uvw=((p-vec3(61.,.5,-21.625))*8.+.5)/vec3(104.,44.,256.);
+      room=texture(cameraField,uvw);
+      detail=texture(cameraField,uvw+offset);
+    }else{
+      vec3 uvw=((p-vec3(-34.5,-1.25,61.))*8.+.5)/vec3(152.,44.,192.);
+      room=texture(pubField,uvw);
+      detail=texture(pubField,uvw+offset);
+    }
     field=mix(field,room*room*vec4(1.6,.6,.6,7.),indoor);
     arrival=indoor*(2.*detail.rgb-1.);
     roomAO=mix(1.,.43+.634*detail.w,indoor);
@@ -105,8 +135,9 @@ const indirect=`
   vec3 bounced=solarFactor*groundGlow*(1.-.35*wn.y);
   float wrap=clamp(1.+1.18*dot(wn,arrival),.17,2.04);
   vec3 lampColor=mix(vec3(1.,.51,.21),vec3(1.,.607,.328),indoor);
+  lampColor=mix(lampColor,mottram>-.055?vec3(1.,.81,.61):vec3(1.,.91,.81),retail);
   vec3 practical=lampColor*field.w*mix(lampFactor,1.17,indoor)*wrap;
-  if(indoor>0.){
+  if(bar>-.055){
     vec3 fire=wp-vec3(-29.51,.161,68.677);
     float d2=dot(fire,fire);
     float fade=(1.-smoothstep(1.6,7.,d2))*smoothstep(-.15,.12,fire.x);
@@ -234,7 +265,7 @@ function aimSun(sun,s){
   const x=new T.Vector3().crossVectors(cam.up,d).normalize()
   const y=new T.Vector3().crossVectors(d,x)
   const box=new T.Box2()
-  for(const [u,v] of [[-91,-17],[115,-17],[115,33],[43,84],[-84,84],[-91,33]]){
+  for(const [u,v] of [[-91,-23],[115,-23],[115,33],[43,84],[-84,84],[-91,33]]){
     for(const h of [-2,19]){
       const p=new T.Vector3(u,h,v).sub(center)
       box.expandByPoint(new T.Vector2(p.dot(x),p.dot(y)))

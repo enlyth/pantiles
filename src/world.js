@@ -1,3 +1,5 @@
+import {mottram} from './mottram.js'
+import {cameraShop} from './cameras.js'
 import {marketStreet} from './marketStreet.js'
 import {pinkAlley} from './pink.js'
 import {nevill} from './nevill.js'
@@ -54,24 +56,27 @@ export function world(){
   function unit(x,z,X,Z,d,name,shopColor=ink,floors=3,style=plaster,opts={}){
     const width=Math.hypot(X-x,Z-z),rot=-Math.atan2(Z-z,X-x)
     const a=(x+X)/2,b=(z+Z)/2
-    const y=opts.arcade?upper(a):ground(a,b)
+    const openShop=name==='Trevor Mottram'
+    const y=opts.arcade?upper(a):openShop?lower(a,b):ground(a,b)
     const obj=building({width,depth:d,name,shopColor,floors,style,seed:seed++,...opts})
     place(g,obj,a,y,b,rot)
     const plinth=a>36&&b>3?1.64:.7
     // Terrace and shopfront footprints at the spring meet at an acute
     // angle. A full rectangular foundation runs through the Futon window.
+    const photo=name==='Pantiles Cameras'
     if(name==='The Bath House')box(obj,0x4c4842,0,.01-plinth/2,-.08,width,plinth,.28)
-    else box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
+    else if(!photo&&!openShop)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
     // Include projecting oriel windows and pilasters at both pubs.
     const bay=name==='Sankey’s',portico=name==='The Duke of York'
     const half=d/2-(bay?.17:.12)
-    if(portico){
+    if(photo)cameraShop(g)
+    else if(portico){
       const cut=1.16
       const span=(u,v,w,d,r=0)=>hit(a+u*cos(rot)+v*sin(rot),b-u*sin(rot)+v*cos(rot),w,d,rot+r)
       span(0,-(d+cut)/2,width+.22,d-cut+.04)
       span(-cut/2,-cut/2,width-cut+.18,cut+.27)
       span((width-cut)/2,-cut/2,cut*Math.SQRT2+.17,.38,PI/4)
-    }else hit(a-sin(rot)*half,b-cos(rot)*half,width+(bay?.33:0),d+(bay?.52:.32),rot)
+    }else if(!openShop)hit(a-sin(rot)*half,b-cos(rot)*half,width+(bay?.33:0),d+(bay?.52:.32),rot)
     if(name==='Corn Exchange'||name==='Royal Victoria House'){
       const manor=name==='Royal Victoria House'
       for(const s of [-1,1]){
@@ -119,7 +124,7 @@ export function world(){
   row(41.4,-10.55,71,-6.8,13,[
     [49,'Kumquat',0x3d3730,3,plaster,{bay:true}],[53.6,'The Spa Galleries',white,3,brick],
     [63.2,'Charlotte’s',0x313834,3,timber,{number:26,projection:3.3,veranda:true}],
-    [71,'Pantiles Cameras',0xf2eade,2,timber,{number:22,bay:true}]
+    [71,'Pantiles Cameras',0xf2eade,2,brick,{number:22,bay:true,bays:2}]
   ],col)
   arcade(g,41.4,-10.55,53.6,-9,4,2)
   const clock=arcade(g,53.6,-9,63.2,-7.79,4,0,true)
@@ -164,6 +169,7 @@ export function world(){
     [4.8,'Trevor Mottram',ink,3,brick,{number:37}],
     [1.4,'The Diamond Setter',ink,2,timber,{number:39}],[-3.25,'Peter Jenner',white,2,timber,{number:43}]
   ])
+  mottram(g)
   tapTerrace(g,footprints)
   unit(14.43,19.81,25.2,18.86,7.8,'The Diamond Setter',ink,3,brick,{bay:true})
   row(50.4,23.9,18.6,23.3,10,[
@@ -216,7 +222,9 @@ export function world(){
   for(const [x,z,r] of [[-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],[38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4.29,0],[-10,12,PI]]){
     prop(F.bench(),x,z,0,r);hit(x,z,1.86,.69,r)
   }
-  prop(F.postbox(),8.8,1.5,.32,2.13)
+  // The Penfold lines up with the left-hand display at No. 37. Leave
+  // a straight walk from the steps to the open central door.
+  prop(F.postbox(),9.93,1.53,.32,2.77)
   const parasols=[0xe7d6b1,0x2c393b,0xded3b3,0xf2ead6,0x343d50,0xcbb399]
   for(const [x,z,n,step,color,covered] of [
     [-81,-1.47,3,2.6,1,2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,3],

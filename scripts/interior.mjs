@@ -1,4 +1,4 @@
-// Check both pub doors, the aisle, snug, bar, hearth and rear annexe at three
+// Check public rooms, doors, counter aisles, the snug and stairs at three
 // walking speeds and three frame rates, including an 83 ms frame at a doorway.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
@@ -16,37 +16,52 @@ try{
     const {walker}=await import('/src/walking.js')
     const {PerspectiveCamera}=await import('/node_modules/three/build/three.module.js')
     const {route}=walkableWorld()
-    const poses=[[-16,66.8],[-20.55,67.93],[-27.31,68.62],[-27.6,65.3],
-      [-29.1,66.61],[-31.137,66.841],[-31.206,69.8],[-23.709,67.976]]
+    const {shopPoint}=await import('/src/mottramFloor.js')
+    const {cameraPoint}=await import('/src/camerasFloor.js')
     const camera=new PerspectiveCamera(64,1.675,.113,310)
     camera.rotation.order='YXZ'
-    let runs=0,blocked=0,off=0,body=1,head=1,rise=0,escapes=0
-    const ui={clear(){},refresh(){},begin(){},notice(n){if(/blocked/i.test(n))blocked++},progress(){}}
-    for(const speed of [60,100,175])for(const fps of [12,36,120]){
-      const walk=walker(camera,route,{speed,bob:100,sensitivity:100,reduce:false},ui)
-      for(const a of poses)for(const b of poses){
-        if(a===b)continue
-        const p=camera.position
-        walk.view(a[0],a[1],Math.PI,0)
-        route.slide(p)
-        if(!walk.travel([b[0],b[1],0,0],'Sussex Arms',true))blocked++
-        for(let i=0;walk.walking&&i<fps*70;i++){
-          const y=p.y
-          walk.step(1/fps)
-          body=Math.min(body,route.clearance(p.x,p.z))
-          rise=Math.max(rise,Math.abs(p.y-y))
-          if(p.z>70.3||p.x> -15||p.x< -33.7||p.z<62)escapes++
-          walk.head.draw(()=>head=Math.min(head,route.clearance(p.x,p.z)))
+    const groups=[
+      ['Sussex Arms',[[-16,66.8],[-20.55,67.93],[-27.31,68.62],[-27.6,65.3],
+        [-29.1,66.61],[-31.137,66.841],[-31.206,69.8],[-23.709,67.976]],
+        p=>p.z>70.3||p.x> -15||p.x< -33.7||p.z<62],
+      ['Trevor Mottram',[[.065,1.2],[0,-1.25],[0,-4.54],[-3.18,-3.89],[-7.05,-4.27],
+        [-10.63,-3.37],[-14.07,-3.45],[-6.77,-3.31]].map(p=>shopPoint(...p)),
+        p=>p.z<2||p.z>11.6||p.x<4.4||p.x>24.1],
+      ['Pantiles Cameras',[[0,1.32],[0,-3.36],[-1.158,-5.095],[1.153,-6.14],
+        [1.28,-10.341],[0,-11.316],[2.744,-8.927],[-2.744,-3.851]].map(p=>cameraPoint(...p)),
+        p=>p.z> -5.6||p.z< -20.8||p.x<63||p.x>73]
+    ]
+    return groups.map(([label,poses,outside])=>{
+      let runs=0,blocked=0,off=0,body=1,head=1,rise=0,escapes=0
+      const ui={clear(){},refresh(){},begin(){},notice(n){if(/blocked/i.test(n))blocked++},progress(){}}
+      for(const speed of [60,100,175])for(const fps of [12,36,120]){
+        const walk=walker(camera,route,{speed,bob:100,sensitivity:100,reduce:false},ui)
+        for(const a of poses)for(const b of poses){
+          if(a===b)continue
+          const p=camera.position
+          walk.view(a[0],a[1],Math.PI,0)
+          route.slide(p)
+          if(!walk.travel([b[0],b[1],0,0],label,true))blocked++
+          for(let i=0;walk.walking&&i<fps*70;i++){
+            const y=p.y
+            walk.step(1/fps)
+            body=Math.min(body,route.clearance(p.x,p.z))
+            rise=Math.max(rise,Math.abs(p.y-y))
+            if(outside(p))escapes++
+            walk.head.draw(()=>head=Math.min(head,route.clearance(p.x,p.z)))
+          }
+          if(walk.walking)blocked++
+          off=Math.max(off,Math.hypot(b[0]-p.x,b[1]-p.z))
+          runs++
         }
-        if(walk.walking)blocked++
-        off=Math.max(off,Math.hypot(b[0]-p.x,b[1]-p.z))
-        runs++
       }
-    }
-    return {runs,blocked,escapes,off,body,head,rise}
+      return {label,runs,blocked,escapes,off,body,head,rise}
+    })
   })
-  console.log('Inside Sussex Arms',result)
-  assert.equal(result.runs,504)
-  assert.equal(result.blocked+result.escapes,0)
-  assert(result.off<.11&&result.body>=.235&&result.head>=.2&&result.rise<.18)
+  for(const r of result){
+    console.log(r)
+    assert.equal(r.runs,504)
+    assert.equal(r.blocked+r.escapes,0)
+    assert(r.off<.11&&r.body>=.235&&r.head>=.2&&r.rise<.18)
+  }
 }finally{await browser.close();await server.close()}
