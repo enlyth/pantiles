@@ -23,12 +23,16 @@ function fire(g,z,phase){
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
     uniforms:{time:hearthTime,offset:{value:phase}},
     vertexShader:`
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 st;
       void main(){
         st=uv;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        #include <logdepthbuf_vertex>
       }`,
     fragmentShader:`
+      #include <logdepthbuf_pars_fragment>
       uniform float time,offset;
       varying vec2 st;
       float hash(vec2 p){
@@ -41,6 +45,7 @@ function fire(g,z,phase){
         return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);
       }
       void main(){
+        #include <logdepthbuf_fragment>
         float x=st.x-.5,y=st.y,t=time*1.67+offset;
         float roll=noise(vec2(7.*x+t*.14,4.7*y-t*2.4));
         float fray=noise(vec2(14.*x+roll*1.2,7.7*y-t*3.1));

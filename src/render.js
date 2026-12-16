@@ -12,7 +12,16 @@ function createRenderer(){
   // The HDR target already does multisampling, so a second multisampled
   // buffer on the canvas would only anti-alias a full-screen rectangle.
   const canvas=document.getElementById('scene')
-  try{return new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}
+  try{
+    const context=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance'})
+    // Reserve floating point precision for distant mouldings and sign faces.
+    // On devices without clip control distribute precision logarithmically.
+    const reversedDepthBuffer=!!context?.getExtension('EXT_clip_control')&&
+      !!context.getExtension('EXT_color_buffer_float')&&
+      context.getInternalformatParameter(context.RENDERBUFFER,context.DEPTH_COMPONENT32F,context.SAMPLES).includes(4)
+    return new T.WebGLRenderer({canvas,context,antialias:false,powerPreference:'high-performance',reversedDepthBuffer,
+      logarithmicDepthBuffer:!reversedDepthBuffer})
+  }
   catch(error){
     const phase=document.getElementById('phase')
     if(phase)phase.textContent='WebGL 2 is unavailable. Enable hardware acceleration to explore the walk.'

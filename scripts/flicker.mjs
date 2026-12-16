@@ -1,0 +1,101 @@
+// Shift depth quantisation while keeping the eye position, lighting, focal
+// length and all scene animations fixed. The surviving colour differences
+// identify surfaces competing for the same depth value.
+import {chromium} from 'playwright'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {createServer} from 'vite'
+const server=await createServer({cacheDir:'node_modules/.vite-depth',optimizeDeps:{exclude:['three']},
+  server:{host:'127.0.0.1',port:5257,hmr:false,open:false},logLevel:'error'})
+const folder=process.env.OUT||'screenshots/depth'
+mkdirSync(folder,{recursive:true})
+const browser=await chromium.launch({channel:'chromium',args:['--enable-unsafe-swiftshader']})
+try{
+  await server.listen()
+  const pg=await browser.newPage({viewport:{width:920,height:560}})
+  pg.on('pageerror',e=>console.error(e))
+  if(process.env.FALLBACK)await pg.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.getExtension
+    WebGL2RenderingContext.prototype.getExtension=function(name){
+      return name==='EXT_clip_control'?null:original.call(this,name)
+    }
+  })
+  pg.on('console',m=>console.log(m.text().slice(0,350)))
+  await pg.route('**/measure.html',r=>r.fulfill({contentType:'text/html',body:'<html><canvas id="scene"></canvas></html>'}))
+  await pg.goto(server.resolvedUrls.local[0]+'measure.html')
+  const {frames,rows}=await pg.evaluate(scan,{extra:+process.env.EXTRA||0,save:!!process.env.SAVE,mode:process.env.LIGHT||'day'})
+  for(const [name,frame] of Object.entries(frames))writeFileSync(folder+'/'+name+'.jpg',Buffer.from(frame.split(',')[1],'base64'))
+  writeFileSync(folder+'/scan.json',JSON.stringify(rows))
+  console.log('Views',rows.length,'unstable pixels',rows.reduce((n,r)=>n+r.changed,0))
+  console.table(rows.slice(0,12).map(({id,changed,peak,pose})=>({id,changed,peak,pose:pose.join(' ')})))
+  // A few intersecting edges may switch at a single subpixel. A sash,
+  // sign or length of cladding changing together is a visible regression.
+  if(rows[0].changed>24)throw Error('Inspect the depth conflicts in view '+rows[0].id)
+}finally{await browser.close();await server.close()}
+
+async function scan({extra,save,mode}){
+  const T=await import('/node_modules/three/build/three.module.js')
+  const {renderer,prepare,draw,camera,scene}=await import('/src/render.js')
+  const {ground}=await import('/src/ground.js')
+  const {home,places}=await import('/src/walkMap.js')
+  const route=await prepare(()=>{},mode)
+  const w=innerWidth,h=innerHeight
+  const gl=renderer.getContext()
+  console.log('Reversed depth capability',renderer.capabilities.reversedDepthBuffer,'samples',gl.getParameter(gl.MAX_SAMPLES))
+  const target=new T.WebGLRenderTarget(w,h,{samples:4,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(w,h,renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType)})
+  const scratch=document.createElement('canvas')
+  scratch.width=w;scratch.height=h
+  const ctx=scratch.getContext('2d')
+  const views=[home,...places.map(p=>p.slice(1)),[84,2.49,2.93,.16],[-72,3,-.005,.146],
+    [-67,13,.037,.177],[47,.23,3.05,.29],[18,1.34,.13,.273],[1,1,3.04,.214],[-50,.78,.135,.216],
+    [37.1,20.56,3.11,.068],[28.1,19.8,-.07,.1],[-58,15,-.083,.164],[62,23.5,2.984,.154],
+    [87.1,12.6,-1.77,.157],[106.93,20,.13,.16],[8.7,29,-1.43,.1],[8.96,43.7,1.56,.201],
+    [-12.27,70.55,3.2,.22],[12,74.7,2.766,.1],[52.574,23.3,-1.572,.1],[37,5.7,-.45,.22],
+    [-33,67,2.8,.04],[-27.31,68.62,3.177,-.189],[-23.708,68.795,1.426,-.042],[80.27,1.62,.14,.166]]
+  let seed=665
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let i=0;i<extra;){
+    const x=rand()*195-85,z=rand()*93-14
+    if(!route.inside(x,z)||route.clearance(x,z)<.252)continue
+    views.push([x,z,rand()*6.283,rand()*.64-.17].map(n=>+n.toFixed(3)));i++
+  }
+  const pixels=new Uint8Array(w*h*4),low=new Uint8Array(pixels.length),high=new Uint8Array(pixels.length)
+  const frames={},rows=[]
+  const near=camera.near,far=camera.far
+  for(const [id,pose] of views.entries()){
+    const [x,z,yaw,pitch]=pose
+    camera.position.set(x,ground(x,z)+1.63,z)
+    camera.rotation.set(pitch,yaw-Math.PI/2,0,'YXZ')
+    camera.near=near;camera.far=far;camera.updateProjectionMatrix()
+    draw()
+    if(save){ctx.drawImage(renderer.domElement,0,0)}
+    low.fill(255);high.fill(0)
+    for(const factor of [1,1.00791,1.07167,1.14253,1.25491]){
+      camera.near=near*factor
+      camera.far=far*factor
+      camera.updateProjectionMatrix()
+      renderer.setRenderTarget(target)
+      renderer.render(scene,camera)
+      renderer.setRenderTarget(null)
+      renderer.readRenderTargetPixels(target,0,0,w,h,pixels)
+      for(let i=0;i<pixels.length;i++){
+        low[i]=Math.min(low[i],pixels[i])
+        high[i]=Math.max(high[i],pixels[i])
+      }
+    }
+    let changed=0,peak=0
+    const sites=[]
+    for(let i=0;i<pixels.length;i+=4){
+      const diff=Math.max(high[i]-low[i],high[i+1]-low[i+1],high[i+2]-low[i+2])
+      peak=Math.max(peak,diff)
+      if(diff<33)continue
+      changed++
+      const u=i/4%w,v=h-1-Math.floor(i/4/w)
+      if(sites.length<1024)sites.push([u,v,diff])
+      if(save){ctx.fillStyle='#ff00ff';ctx.fillRect(u-1,v-1,3,3)}
+    }
+    if(save&&changed)frames[id]=scratch.toDataURL('image/jpeg',.92)
+    rows.push({id,pose,peak,changed,sites})
+  }
+  rows.sort((a,b)=>b.changed-a.changed)
+  return {frames,rows}
+}

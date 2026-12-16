@@ -22,7 +22,7 @@ try{
     const {default:data}=await import('/data/geo/context.json')
     scene.add(new T.HemisphereLight(0xffffff,0xffffff,3))
     const size=112,target=new T.WebGLRenderTarget(size,size,{samples:4,depthBuffer:true})
-    target.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+    target.depthTexture=new T.DepthTexture(size,size,renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType)
     const rows=[]
     const terrace=building({width:8.4,depth:5,name:'The Pantiles',floors:4,style:'stucco',seed:48,bays:3})
     const duke=building({width:6.609,depth:13.1,name:'The Duke of York',floors:2,style:'stucco',seed:28})

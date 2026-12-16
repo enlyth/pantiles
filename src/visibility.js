@@ -73,7 +73,7 @@ export function visibility(world){
   return (camera,enable)=>{
     const p=camera.position
     camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
     let count=0
     if(enable)for(const w of walls)count=prepareWall(planes,count,p,w)
     for(const {o,sphere,box} of items){

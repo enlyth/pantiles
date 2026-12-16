@@ -959,7 +959,8 @@ export function building({
     block(-cut/2,1.358,-cut/2,w-cut,3.302,cut,wall)
     box(-cut/2,.03,.033,w-cut,.598,.115,store)
     block(0,3.436,-d/2,w,1.028,d,wall)
-    box(0,2.93,-cut/2,w,.045,cut,store)
+    // Project the corner soffit slightly past both faces of the render.
+    box(0,2.93,-cut/2,w+.062,.059,cut+.06,store)
     const corner=pivot(half-cut/2,0,-cut/2,Math.PI/4)
     pubDoor(corner,0,1.665)
     box(0,.023,.076,1.682,.072,.314,stoneGrey,corner)

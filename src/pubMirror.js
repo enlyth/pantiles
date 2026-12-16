@@ -11,15 +11,20 @@ export function placeMirror(g){
   const m=new T.ShaderMaterial({
     uniforms:{image:{value:null}},
     vertexShader:`
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 mirrorUV;
       void main(){
         mirrorUV=vec2(1.-uv.x,uv.y);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        #include <logdepthbuf_vertex>
       }`,
     fragmentShader:`
+      #include <logdepthbuf_pars_fragment>
       varying vec2 mirrorUV;
       uniform sampler2D image;
       void main(){
+        #include <logdepthbuf_fragment>
         vec2 edge=min(mirrorUV,1.-mirrorUV);
         float bevel=smoothstep(.001,.018,min(edge.x,edge.y));
         vec3 room=texture2D(image,mirrorUV).rgb;
@@ -55,7 +60,7 @@ export function reflections(renderer,scene,world,filterScene){
     if(distance<.02)return
     camera.updateMatrixWorld()
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    if(!frustum.setFromProjectionMatrix(clip).intersectsObject(panel))return
+    if(!frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth).intersectsObject(panel))return
     // Off-centre frustum. The front clip plane coincides with the glass,
     // cutting away the entire chimney and everything else behind the wall.
     const x=-delta.dot(right),y=-delta.dot(up)
@@ -63,8 +68,10 @@ export function reflections(renderer,scene,world,filterScene){
     through.matrix.setPosition(through.position)
     through.updateMatrixWorld(true)
     through.near=distance;through.far=distance+42
-    through.projectionMatrix.makePerspective(x-width/2,x+width/2,y+height/2,y-height/2,through.near,through.far)
-    through.projectionMatrixInverse.copy(through.projectionMatrix).invert()
+    // Use camera parameters so the off-axis projection survives Three.js
+    // switching to reversed depth when the camera first renders.
+    through.fov=2*Math.atan(height*.5/distance)*180/Math.PI
+    through.setViewOffset(width,height,x,-y,width,height)
     const w=low?384:768,h=Math.round(w*height/width)
     if(!target){
       target=new T.WebGLRenderTarget(w,h,{type:hdr?T.HalfFloatType:T.UnsignedByteType,

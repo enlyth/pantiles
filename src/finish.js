@@ -15,7 +15,13 @@ uniform sampler2D zMap;
 uniform vec2 pixel,cone,clip;
 float depth(vec2 p){
   float z=texture2D(zMap,p).r;
-  return clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    return clip.x*clip.y/(clip.x+z*(clip.y-clip.x));
+  #elif defined(USE_LOGARITHMIC_DEPTH_BUFFER)
+    return pow(1.+clip.y,z)-1.;
+  #else
+    return clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
+  #endif
 }
 float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 eye(vec2 p){return vec3((2.*p-1.)*cone,-1.)*depth(p);}
@@ -106,7 +112,8 @@ void main(){
   gl_FragColor.rgb+=(noise(gl_FragCoord.xy)-.5)*.012;
 }`
 export function finish(renderer,camera) {
-  const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+  const depthType=renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType
+  const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(1,1,depthType)})
   const aoTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const uniforms={rain:{value:0},vertical:{value:new T.Vector3()},zMap:{value:color.depthTexture},sceneMap:{value:color.texture},aoMap:{value:aoTarget.texture},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2(camera.near,camera.far)},cone:{value:new T.Vector2()}}
   const glow=Array.from({length:4},()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}))
