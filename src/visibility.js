@@ -19,7 +19,8 @@ const walls=[
   [15.68,16.9,24.17,15.98,.55,7.95],
   [10.47,26.41,48.94,26.76,.45,8.18],
   [15.46,27.54,15.33,72.9,1.02,8.69],
-  [1.07,26,1.53,60.37,.35,8.55],
+  [1.07,26,1.42,50.93,.35,8.01],
+  [1.42,50.93,1.53,59.43,.35,4.92],
   [-15.76,27.19,4.31,26.91,.54,8.14],
   [-44.96,24.35,-19.52,26.97,.39,8.17],
   [-67.64,21.08,-48.69,23.45,.53,8.28],
@@ -27,7 +28,9 @@ const walls=[
   [-28.59,51,4.17,53.35,.36,8.22],
   [-30.27,63.013,-18.55,63.013,-.245,4.63],
   [-76.78,-10.18,-22.54,-11.87,2.82,8.65],
-  [-17.76,-11.83,-1.64,-11.61,2.66,8.29],
+  // The return onto Swan Passage has display glazing on the side.
+  [-17.76,-11.83,-1.64,-11.61,6.27,8.29],
+  [-15.58,-12.81,-2.36,-12.11,2.68,5.94],
   [-1.64,-11.61,7.48,-11.48,6.19,8.29],
   [7.48,-11.48,19.61,-11.36,6.18,8.29],
   [26.53,-11.27,52.5,-10.937,2.66,8.29],
@@ -85,6 +88,7 @@ export function visibility(world){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   const planes=new Float64Array(walls.length*20)
   const openings=new Float64Array(20*Math.max(...interiors.map(r=>r.faces.length)))
+  const rooms=interiors.map(room=>({...room,planes:new Float64Array(room.faces.length*20),count:0}))
   world.updateMatrixWorld(true)
   const items=world.children.map(o=>{
     const shape=o.isInstancedMesh?o:o.geometry
@@ -93,7 +97,14 @@ export function visibility(world){
     const sphere=shape.boundingSphere.clone().applyMatrix4(o.matrixWorld)
     const box=shape.boundingBox.clone().applyMatrix4(o.matrixWorld)
     box.expandByScalar(o.material.isMeshLambertMaterial?.45:.085)
-    return {o,sphere,box}
+    const owner=rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
+    const far=(o.userData.detail?40:162)+sphere.radius
+    const range=o.matrixAutoUpdate?far*far:Infinity
+    // All transforms are in world space after batching. Animated leaves,
+    // water, lights and fire are driven by shader uniforms.
+    o.matrixAutoUpdate=false
+    o.matrixWorldAutoUpdate=false
+    return {o,sphere,box,owner,range}
   })
   return (camera,enable)=>{
     const p=camera.position
@@ -102,7 +113,23 @@ export function visibility(world){
     let count=0,portals=0,room
     if(enable){
       for(const w of walls)count=prepareWall(planes,count,p,w)
-      room=interiors.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
+      room=rooms.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
+      // Project each glazed wall both ways. A passer-by sees the back
+      // of a deep shop only in a narrow cone through its frontage.
+      for(const r of rooms){
+        r.count=-1
+        if(r===room||r.shell.containsPoint(p))continue
+        let n=0
+        for(const face of r.faces){
+          if(!frustum.intersectsBox(face.size))continue
+          const [x,z,X,Z]=face.points
+          if((X-x)*(p.z-z)-(Z-z)*(p.x-x)<0)continue
+          const next=prepareWall(r.planes,n,p,face.points)
+          if(next===n){n=-1;break}
+          n=next
+        }
+        r.count=n
+      }
       if(room)for(const face of room.faces){
         if(!frustum.intersectsBox(face.size))continue
         const end=prepareWall(openings,portals,p,face.points)
@@ -111,10 +138,10 @@ export function visibility(world){
         portals=end
       }
     }
-    for(const {o,sphere,box} of items){
-      const far=o.userData.detail?40:162
-      o.visible=(!o.matrixAutoUpdate||sphere.center.distanceToSquared(p)<(far+sphere.radius)**2)&&
+    for(const {o,sphere,box,owner,range} of items){
+      o.visible=sphere.center.distanceToSquared(p)<range&&
         (!enable||frustum.intersectsBox(box)&&
+          (!owner||owner.count<0||throughOpening(box,owner.planes,owner.count))&&
           (!room||room.shell.intersectsBox(box)||throughOpening(box,openings,portals))&&
           !concealed(box,planes,count))
     }

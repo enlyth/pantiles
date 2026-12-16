@@ -12,9 +12,10 @@ import {mottramInterior,shopPoint,shopLeft,shopRight} from './mottramFloor.js'
 import {dukeInterior,dukePoint,dukeHalf} from './dukeFloor.js'
 import {loungeInterior,loungePoint} from './loungeFloor.js'
 import {odeyInterior,odeyPoint,odeyWidth,odeyDepth} from './odeyFloor.js'
+import {pubInterior} from './pubFloor.js'
 import {tapInterior} from './tapFloor.js'
 
-function room(inside,corners,lo,hi,sides){
+function room(inside,corners,lo,hi,sides,convex=true){
   const shell=new T.Box3()
   function aperture(a,b){
     const [x,z]=corners[a],[X,Z]=corners[b]
@@ -25,7 +26,21 @@ function room(inside,corners,lo,hi,sides){
     shell.expandByPoint(new T.Vector3(x,lo,z))
     shell.expandByPoint(new T.Vector3(x,hi,z))
   }
-  return {inside,shell:shell.expandByScalar(.62),faces:sides.map(([a,b])=>aperture(a,b))}
+  // Clockwise edges in plan. For views looking in, reject a batch only
+  // if the complete box sits on the room side of every wall. A shopfront
+  // frame, an awning or the masonry over the room stays in the street.
+  const edges=corners.map(([x,z],i)=>{
+    const [X,Z]=corners[(i+1)%corners.length],d=Math.hypot(X-x,Z-z)
+    return {x,z,a:(z-Z)/d,b:(X-x)/d}
+  })
+  function encloses({min:l,max:h}){
+    if(!convex||l.y<=lo||h.y>=hi)return false
+    for(const {x,z,a,b} of edges){
+      if(a*((a>0?h.x:l.x)-x)+b*((b>0?h.z:l.z)-z)>-.036)return false
+    }
+    return true
+  }
+  return {inside,encloses,shell:shell.expandByScalar(.62),faces:sides.map(([a,b])=>aperture(a,b))}
 }
 function bay(inside,point,left,right,depth,lo,hi,sides=[[0,1]]){
   return room(inside,[point(left,0),point(right,0),point(right,-depth),point(left,-depth)],lo,hi,sides)
@@ -43,6 +58,10 @@ export const interiors=[
   bay(raggedInterior,raggedPoint,-raggedWidth/2,raggedWidth/2,raggedDepth,1.94,5.52,[[0,1],[2,3]]),
   bay(framptonsInterior,bankPoint,-bankHalf,bankHalf,9,-.68,6.24,[[0,1],[1,2]]),
   bay(dukeInterior,dukePoint,-dukeHalf,dukeHalf,13.1,.79,4.24,[[0,1],[1,2]]),
+  // The annexe steps back at the edge of the garden. Its windows and
+  // garden door have separate sight lines from the main bar's windows.
+  room(pubInterior,[[-18.32,70.82],[-18.32,62.74],[-33.82,61.9],[-33.82,68.43],
+    [-30.31,68.43],[-30.31,70.82]],-3.12,3.41,[[0,1],[2,3],[3,4],[4,5],[5,0]],false),
   // The standalone fish market is glazed on all four sides. Leave its
   // exterior view entirely to the main camera frustum.
   room(tapInterior,[[2.7,10.77],[2.7,14.8],[4.35,16.42],[13.84,16.42],[13.84,11.22]],-.62,2.19,[[0,1],[1,2]])
