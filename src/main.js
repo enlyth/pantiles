@@ -3,6 +3,7 @@ import {ground} from './ground.js'
 import {updateSpring} from './furniture.js'
 import {updateTrees} from './trees.js'
 import {home,places,makePlan,locationName} from './walkMap.js'
+import {soundscape} from './audio.js'
 import {walker} from './walking.js'
 import {preferences,gestures} from './gestures.js'
 import {times} from './daylight.js'
@@ -11,7 +12,7 @@ import {PI} from './core.js'
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
-let walk,pointer,refreshMap,prefs
+let walk,pointer,refreshMap,prefs,sound
 let dirty=true,noticeTimer,requested='day',lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
@@ -152,8 +153,10 @@ let last=0,lastWind=0
 function tick(t){
   const span=(t-last)*.001
   last=t
-  if(document.hidden||panel.open)return
+  if(document.hidden)return
+  if(panel.open){sound(0,getTime());return}
   const active=walk.step(Math.min(.083,span))
+  sound(walk.head.footfall,getTime())
   adapt(span,active||dirty)
   if(!active&&!dirty&&(prefs.reduce||t-lastWind<65))return
   lastWind=t
@@ -171,6 +174,7 @@ function tick(t){
 }
 async function start(){
   prefs=preferences(refresh)
+  sound=soundscape(camera,prefs,ui.notice)
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
   const route=await prepare(t=>$('phase').textContent=t)

@@ -26,3 +26,20 @@ Tree Condition Survey, April 2025. TWBC 26/01829/TCA. Survey plan includes
 OS Open Data © Crown copyright and database right 2025.
 Elevation data © Environment Agency copyright and/or database right 2018.
 National LIDAR Programme point cloud, TQ5535, Open Government Licence v3.0.
+
+Original instrumental music generated in src/music.js.
+Sound recordings from Freesound, all CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Excerpts trimmed, filtered, levelled, crossfaded and re-encoded.
+Field recordings stand in for the outdoor sounds and pub interior.
+
+Trainers on stone by xkeril — https://freesound.org/people/xkeril/sounds/677069/
+Paving by artemditkovsky — https://freesound.org/people/artemditkovsky/sounds/856942/
+Gravel by Colonnades — https://freesound.org/people/Colonnades/sounds/856190/
+Wood by doctorphil — https://freesound.org/people/doctorphil/sounds/536770/
+Wet gravel by conleec — https://freesound.org/people/conleec/sounds/149245/
+Blackbird by Kinoton — https://freesound.org/people/Kinoton/sounds/346853/
+Trees by Anya_Media — https://freesound.org/people/Anya_Media/sounds/523389/
+Distant traffic by nickmaysoundmusic — https://freesound.org/people/nickmaysoundmusic/sounds/460114/
+Fountain by jhumbucker — https://freesound.org/people/jhumbucker/sounds/193784/
+Fireplace by RyanKingArt — https://freesound.org/people/RyanKingArt/sounds/717579/

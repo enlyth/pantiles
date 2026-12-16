@@ -5,8 +5,8 @@ import {extname} from 'node:path'
 const read=path=>readFileSync(path,'utf8')
 const page=read('dist/index.html')
 const assets={}
-const types={'.hdr':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.bin':'application/octet-stream'}
-for(const folder of ['textures','architecture','trees','sussex','passage','lighting']){
+const types={'.hdr':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.bin':'application/octet-stream','.mp3':'audio/mpeg'}
+for(const folder of ['textures','architecture','trees','sussex','passage','lighting','sounds']){
   if(!existsSync('dist/'+folder))continue
   for(const name of readdirSync('dist/'+folder,{recursive:true})){
     const mime=types[extname(name)]

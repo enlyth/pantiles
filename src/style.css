@@ -22,6 +22,7 @@ button{display:flex;align-items:center;justify-content:center;border:0;outline-o
 #tools button{height:43px;min-width:43px;border-radius:24px;transition:background .2s}
 #tools button:hover,#tools button[aria-expanded=true]{background:#192e27}
 #tools #map{padding:0 17px}
+#sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .cross{display:none}
 #location{left:30px;bottom:27px;gap:12px;font:normal 19px Georgia,serif}
 #location>svg{width:48px;height:48px;stroke-width:.7;border-radius:50%;border:0}
 #needle{stroke:none;fill:white;text-anchor:middle;font:bold 7px Arial}
@@ -164,13 +165,21 @@ a{color:inherit}
  #route strong{font-size:13px}
  #route span{font-size:11px}
 }
-@media(max-width:357px){
+@media(max-width:398px){
  #brand svg{display:none}
+}
+@media(max-width:357px){
  #brand{font-size:21px}
  #tools{gap:3px;right:8px}
  #panel{padding:14px}
  #places button{font-size:11px}
  #where{font-size:14px}
+}
+@media(max-width:343px){
+ #tools{gap:2px;right:6px}
+ #tools button{min-width:34px;height:34px;padding:0}
+ #brand{left:9px;font-size:20px}
+ #brand small{font-size:6px;letter-spacing:.16em}
 }
 @media(prefers-reduced-motion:reduce){
  *{transition:none!important;animation:none!important}

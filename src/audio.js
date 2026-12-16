@@ -1,0 +1,261 @@
+import {DefaultLoadingManager} from 'three'
+import {clamp,lerp,ramp,random} from './core.js'
+import {diagonal} from './grades.js'
+import {pubInterior} from './pubFloor.js'
+import {streetTrees} from './trees.js'
+import {instruments,trio} from './music.js'
+
+const $=id=>document.getElementById(id)
+const randomBetween=(a,b)=>lerp(a,b,Math.random())
+const choose=(count,last)=>{
+  if(last<0)return Math.floor(Math.random()*count)
+  const n=Math.floor(Math.random()*(count-1))
+  return n>=last?n+1:n
+}
+
+// Four families of sole impacts. The fifth row in the sound bank is a
+// light water layer used only on exposed paving after rain.
+function surface(x,z,inside){
+  const dx=Math.abs(x+32.52),dz=Math.abs(z-6.91)
+  if(x>=-32.83&&x<=-30.4&&z>68.28&&z<=69.66)return 0
+  if(inside>.44||dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return 3
+  if(x< -12&&z>-.4&&z<10.5&&z<diagonal(x))return 2
+  if(z<1.4||x>71&&z<19||x< -40.4&&z>70||x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return 0
+  return 1
+}
+
+function gain(ctx,to,value){
+  const g=ctx.createGain()
+  g.gain.value=value
+  g.connect(to)
+  return g
+}
+
+function filter(ctx,to,hz){
+  const f=ctx.createBiquadFilter()
+  f.frequency.value=hz
+  f.Q.value=-1
+  f.connect(to)
+  return f
+}
+
+function stereo(ctx,to,level=0){
+  const pan=ctx.createStereoPanner()
+  pan.connect(to)
+  const input=gain(ctx,pan,level)
+  return {input,set(volume,balance,t,fade=.087){
+    input.gain.setTargetAtTime(volume,t,fade)
+    pan.pan.setTargetAtTime(balance,t,fade)
+  }}
+}
+
+// Short, asymmetric reflections of the footfall and music from the shop
+// fronts. A diffuse tail dies out quickly on the open walk.
+function reflections(ctx,to){
+  const f=filter(ctx,to,4250),ir=ctx.createConvolver()
+  const rate=ctx.sampleRate,n=Math.round(rate*.36)
+  const buffer=ctx.createBuffer(2,n,rate)
+  const rng=random(738)
+  for(let side=0;side<2;side++){
+    const channel=buffer.getChannelData(side)
+    for(let i=610;i<n;i++)channel[i]=.039*(rng()-.5)*Math.exp(-5*i/n)
+    for(const [time,strength] of [[.018,.49],[.037,-.29],[.069,.17]]){
+      channel[Math.round(rate*(time+rng()*.009))]+=strength
+    }
+  }
+  ir.normalize=false
+  ir.buffer=buffer
+  ir.connect(f)
+  return ir
+}
+
+// Decode once in mono at the recording rate, independently of the device's
+// output rate. The portable build resolves the same URL to an embedded blob.
+async function loadBank(){
+  const file=await fetch(DefaultLoadingManager.resolveURL('./sounds/pantiles.mp3'))
+  if(!file.ok)throw Error('Sound bank unavailable')
+  const decoder=new OfflineAudioContext(1,1,24000)
+  const buffer=await decoder.decodeAudioData(await file.arrayBuffer())
+  const marker=buffer.getChannelData(0).findIndex(v=>v>.26)
+  if(marker<0||marker>4800||buffer.duration<81.5)throw Error('Incomplete sound bank')
+  return {buffer,offset:marker/buffer.sampleRate-.0496,notes:instruments(decoder)}
+}
+
+function mix(ctx,master,bank,camera,prefs){
+  const exterior=gain(ctx,master,1),outside=filter(ctx,exterior,11500)
+  const reverb=reflections(ctx,master)
+  const send=gain(ctx,reverb,.11)
+  const shoes=gain(ctx,master,1)
+  shoes.connect(send)
+  const feet=[-.095,.095].map(p=>{
+    const pan=ctx.createStereoPanner()
+    pan.pan.value=p;pan.connect(shoes)
+    return pan
+  })
+  const last=new Int8Array(5).fill(-1)
+  function play(to,start,duration,level=1,rate=1,loop=false){
+    const s=ctx.createBufferSource()
+    s.buffer=bank.buffer
+    s.playbackRate.value=rate
+    s.connect(level===1?to:gain(ctx,to,level))
+    const begin=start+bank.offset
+    if(loop){
+      s.loop=true
+      s.loopStart=begin;s.loopEnd=begin+duration
+      s.start(0,begin)
+    }else s.start(0,begin,duration)
+  }
+  function bed(to,start,duration){
+    const channel=stereo(ctx,to)
+    play(channel.input,start,duration,1,1,true)
+    return channel
+  }
+  const leaves=bed(outside,33,11.81),road=bed(outside,46,15.27)
+  const spring=bed(outside,62,8.57),fire=bed(master,71,10.43)
+  const bird=stereo(ctx,outside)
+  const music=stereo(ctx,master),tone=filter(ctx,music.input,4400)
+  music.input.connect(gain(ctx,reverb,.28))
+  const score=trio(ctx,tone,bank.notes)
+  let birdAt=ctx.currentTime+randomBetween(1.4,3.8),birdIndex=-1,perch
+  let lastUpdate=-1,weather='day'
+  function spatial(t){
+    const {x,z}=camera.position,yaw=camera.rotation.y
+    const pan=(u,v)=>clamp(((u-x)*Math.cos(yaw)-(v-z)*Math.sin(yaw))/Math.max(3,Math.hypot(u-x,v-z)),-1,1)
+    const inside=pubInterior(x,z)
+    exterior.gain.setTargetAtTime(1-inside*.852,t,.07)
+    outside.frequency.setTargetAtTime(11800*.049**inside,t,.09)
+    const covered=x>4.5&&x<13&&z>23&&z<62||z< -4||x>81&&z>13&&x<88
+    send.gain.setTargetAtTime(inside>.3?.24:covered?.37:.12,t,.09)
+    const breeze=.91+.21*Math.sin(.39*t)+.15*Math.cos(.63*t)
+    const canopy=ramp(Math.abs(z-2),26,3)
+    leaves.set((.028+.056*canopy)*breeze*(weather==='dusk'?.63:1),.23*pan(x,1)+.15*Math.cos(.173*t),t)
+    const west=x< -64,south=z>45
+    const near=Math.max(ramp(x,72,100),ramp(x,-62,-84),ramp(z,50,77))
+    const direction=west?pan(-90,z):south?pan(x,81):pan(109,13)
+    road.set((.067+.119*near)*(weather==='dusk'?.68:1),.42*direction,t)
+    const d=Math.hypot(x-93.43,z-3.67)
+    spring.set(.294*ramp(d,15,2)**2,.78*pan(93.43,3.67),t)
+    fire.set(.22*inside*ramp(Math.hypot(x+29.7,z-68.7),9,1),.66*pan(-29.7,68.7),t)
+    if(t>birdAt&&inside<.15){
+      const trees=streetTrees.filter(([,u,v])=>Math.hypot(u-x,v-z)<36)
+      perch=trees[Math.floor(Math.random()*trees.length)]
+      if(perch){
+        birdIndex=choose(5,birdIndex)
+        play(bird.input,16.5+3.2*birdIndex,3.16,randomBetween(.73,1),randomBetween(.97,1.035))
+      }
+      birdAt=t+randomBetween(10,26)*(weather==='dusk'?1.75:1)
+    }
+    if(perch){
+      const [,u,v]=perch
+      bird.set(.074*ramp(Math.hypot(u-x,v-z),47,4),.8*pan(u,v),t)
+    }
+    // Music belongs to a place. It recedes as the listener walks away.
+    const stage=ramp(Math.hypot(x+32.52,z-6.91),27,3)
+    const porch=.14*ramp(Math.hypot(x+17.2,z-66.8),8,1)
+    const garden=.1*ramp(Math.hypot(x+31.5,z-69.3),6,1)
+    const pub=inside*.67+Math.max(porch,garden)
+    const strength=Math.max(stage**1.55,pub)
+    const amount=strength*prefs.music*.01
+    music.set(amount*.68,.53*(stage?pan(-32.52,6.91):pan(-20.6,65)),t,.14)
+    tone.frequency.setTargetAtTime(560+5450*strength,t,.12)
+    const venue=amount>.003?(stage?'bandstand':'pub'):''
+    score(venue)
+  }
+  function footfall(contact){
+    const {x,z}=camera.position,inside=pubInterior(x,z)
+    const type=surface(x,z,inside),speed=Math.abs(contact)
+    const step=(kind,level,rate)=>{
+      const index=last[kind]=choose(8,last[kind])
+      play(feet[+(contact>0)],.5+(kind*8+index)*.4,.37,level,rate)
+    }
+    const run=ramp(speed,2.13,4.65)
+    const level=(.34+.13*run)*randomBetween(.87,1.03)*ramp(speed,.075,1.18)
+    const mat=inside>.44&&x> -19
+    step(type,level*(mat?.42:type===2?.8:1),randomBetween(.924,1.05)+run*.064)
+    if(weather==='overcast'&&inside<.22&&z> -4.2&&type!==3){
+      step(4,level*randomBetween(.066,.273),randomBetween(.82,1.03))
+    }
+  }
+  return (contact,mode,force=false)=>{
+    const t=ctx.currentTime
+    weather=mode||weather
+    if(t-lastUpdate>.055||force){lastUpdate=t;spatial(t)}
+    if(contact)footfall(contact)
+  }
+}
+
+export function soundscape(camera,prefs,notice){
+  const button=$('sound'),volume=$('volume')
+  let context,master,bank,update,pauseTimer,previous=prefs.volume||65
+  let blurred=false,offline=false
+  const silent=()=>!prefs.volume||blurred||document.hidden||offline
+  function unavailable(error){
+    if(!offline)console.warn('Sound unavailable',error)
+    offline=true
+    button.hidden=true;volume.disabled=$('music').disabled=true
+    context?.close().catch(()=>{})
+  }
+  if(!window.AudioContext||!window.OfflineAudioContext){
+    unavailable('No Web Audio support')
+    return ()=>{}
+  }
+  function prepare(){
+    bank??=loadBank().catch(unavailable)
+  }
+  function apply(){
+    clearTimeout(pauseTimer)
+    if(!context||offline)return
+    const off=silent()
+    if(!off&&context.state!=='running')context.resume().catch(()=>{})
+    master.gain.setTargetAtTime(off?0:prefs.volume*.01,context.currentTime,off?.019:.057)
+    if(off)pauseTimer=setTimeout(()=>{if(silent())context.suspend().catch(()=>{})},132)
+    else update?.(0,null,true)
+  }
+  function unlock(){
+    if(silent())return
+    if(!context){
+      try{
+        context=new AudioContext({latencyHint:'interactive'})
+        master=gain(context,context.destination,0)
+        prepare()
+        bank.then(data=>{
+          if(!data||offline)return
+          update=mix(context,master,data,camera,prefs)
+          apply()
+        }).catch(unavailable)
+      }catch(error){unavailable(error)}
+    }
+    if(context?.state!=='running'||!update)apply()
+  }
+  function levels(){
+    if(prefs.volume)previous=prefs.volume
+    button.setAttribute('aria-pressed',String(!prefs.volume))
+    button.title=prefs.volume?'Mute sound (V)':'Unmute sound (V)'
+    apply()
+  }
+  function toggle(){
+    volume.value=prefs.volume?0:previous
+    volume.dispatchEvent(new Event('input',{bubbles:true}))
+    if(prefs.volume)unlock()
+    notice(prefs.volume?'Sound on':'Sound off')
+  }
+  button.onclick=toggle
+  for(const id of ['volume','music'])$(id).addEventListener('input',()=>{levels();unlock()})
+  $('defaults').addEventListener('click',()=>{levels();unlock()})
+  addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target===button&&/^(Space|Enter)$/.test(e.code))return
+    if(e.code==='KeyV'&&!/^(SELECT|INPUT)$/.test(e.target.tagName))toggle()
+    else unlock()
+  })
+  for(const name of ['pointerdown','pointerup','touchend'])addEventListener(name,e=>{
+    if(!button.contains(e.target))unlock()
+  },{capture:true,passive:true})
+  for(const name of ['blur','pagehide'])addEventListener(name,()=>{blurred=true;apply()})
+  for(const name of ['focus','pageshow'])addEventListener(name,()=>{blurred=false;apply()})
+  document.addEventListener('visibilitychange',apply)
+  if(prefs.volume)prepare()
+  levels()
+  return (contact,mode)=>{
+    if(!silent()&&context?.state==='running')update?.(contact,mode)
+  }
+}

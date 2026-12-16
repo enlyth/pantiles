@@ -4,28 +4,33 @@ import {sin,cos,PI,hypot,clamp,lerp} from './core.js'
 // The feet own the collision position. Only the rendered camera moves with
 // the head. Bob cannot leak into the path finder, the compass or a later frame.
 export function gait(camera,prefs){
-  let phase=0,weight=0,run=0,lean=0
+  let phase=0,weight=0,run=0,lean=0,contact=0
   const base=new T.Vector3(),rotation=new T.Euler()
   const motion={lateral:0,vertical:0,forward:0,pitch:0,roll:0}
   function reset(){
-    phase=weight=run=lean=0
+    phase=weight=run=lean=contact=0
     for(const key in motion)motion[key]=0
   }
   function update(dx,dz,dt){
-    if(prefs.reduce||!prefs.bob){
-      const moving=weight>0
-      reset()
-      return moving
-    }
     const travel=hypot(dx,dz)
     // Cadence grows more slowly than speed as the stride lengthens.
     const speed=Math.min(travel/Math.max(dt,.0001),7)
     const sprint=clamp((speed-2.17)/2.25)
     const stride=clamp(.52+speed*.177+.21*sprint,.52,2.05)
-    phase=(phase+PI*travel/stride)%(PI*2)
+    // Footfalls use the distance actually walked after collision, even with
+    // camera motion disabled. The sign identifies alternating heel strikes.
+    const next=phase+PI*travel/stride
+    contact=next>=PI*2?speed:phase<PI&&next>=PI?-speed:0
+    phase=next%(PI*2)
     const old=weight
     weight=lerp(weight,clamp(speed/1.48),1-Math.exp(-dt*(speed>.12?9:17)))
     if(weight<.002){reset();return old>0}
+    if(prefs.reduce||!prefs.bob){
+      const moving=!!(motion.lateral||motion.vertical||motion.forward)
+      for(const key in motion)motion[key]=0
+      run=lean=0
+      return moving
+    }
     run=lerp(run,sprint,1-Math.exp(-dt*6))
     const yaw=camera.rotation.y
     const lateral=(dx*cos(yaw)-dz*sin(yaw))/Math.max(dt,.001)
@@ -42,7 +47,7 @@ export function gait(camera,prefs){
     return true
   }
   function draw(render){
-    if(!weight){render();return}
+    if(!weight||prefs.reduce||!prefs.bob){render();return}
     const p=camera.position,r=camera.rotation
     base.copy(p);rotation.copy(r)
     const {lateral,vertical,forward,pitch,roll}=motion
@@ -55,5 +60,5 @@ export function gait(camera,prefs){
       p.copy(base);r.copy(rotation);camera.updateMatrixWorld()
     }
   }
-  return {reset,update,draw,motion}
+  return {reset,update,draw,motion,get footfall(){return contact}}
 }

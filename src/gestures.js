@@ -2,7 +2,7 @@ import {getZoom,setZoom,resize} from './render.js'
 import {clamp,hypot} from './core.js'
 
 const $=id=>document.getElementById(id)
-const defaults={speed:100,sensitivity:100,bob:100,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false}
+const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false}
 export function preferences(refresh){
   const prefs={...defaults}
   try{
@@ -10,6 +10,7 @@ export function preferences(refresh){
     if(saved){
       for(const key of Object.keys(defaults))if(typeof saved[key]===typeof defaults[key])prefs[key]=saved[key]
       prefs.bob=clamp(prefs.bob,0,145)
+      for(const k of ['volume','music'])prefs[k]=clamp(prefs[k],0,100)
       prefs.speed=clamp(prefs.speed,55,175)
       prefs.sensitivity=clamp(prefs.sensitivity,35,190)
       if(!['auto','high','low'].includes(prefs.quality))prefs.quality='auto'
