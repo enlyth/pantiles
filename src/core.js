@@ -39,6 +39,7 @@ export function textureFile(path,srgb=true,anisotropy=6){
   const id=(srgb?'color/':'data/')+path
   if(!textures.has(id)){
     const t=loader.load('./'+path)
+    t.name=path
     if(srgb)t.colorSpace=T.SRGBColorSpace
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
     textures.set(id,t)

@@ -14,6 +14,10 @@ console.log('startup',Date.now()-start)
 await pg.waitForTimeout(650)
 console.log(await pg.evaluate(()=>{const {renderer}=pantiles,g=renderer.getContext();return [g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),renderer.info.render,renderer.info.memory]}))
 const views={
+  mortar:[11.425,40.326,-.384,.11],brickgraze:[11.917,41.292,-1.219,.11],
+  hallwall:[11.47,46.524,.633,.115],gablebrick:[36.314,16.95,2.87,.123],
+  sidemews:[-4.13,68.66,-.891,.139],pinkbrick:[63.312,23.329,1.358,.153],
+  brickstep:[5.156,69.04,-1.702,.204],fern:[-3.13,69.79,-1.116,.043],
   pubentry:[-15.7,66.826,3.144,-.084],vestibule:[-17.715,66.828,3.124,-.032],
   bar:[-20.55,67.93,2.85,-.085],pumps:[-23.708,68.795,1.426,-.042],
   snug:[-27.68,64.68,-2.66,-.081],hearth:[-27.31,68.62,3.177,-.189],

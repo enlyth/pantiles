@@ -103,6 +103,7 @@ export function bollard(){
 }
 export function bench(){
   const g=group('Park bench')
+  g.userData.feet=[.754,.222,0]
   for(const s of [-1,1]){
     const x=.754*s
     for(const t of [-1,1]){
@@ -350,7 +351,11 @@ const marble=painted('stone cafe top',256,256,(c,r)=>{
   }
 },.4)
 export function cafe({umbrella=true,seed=1,color=0xeeeecc}={}){
-  const g=group('Café table')
+  const setting=group('Café table'),g=group('Pedestal')
+  setting.userData.cafe=true
+  setting.userData.parasol=umbrella
+  g.userData.feet=[.172,.172,.005]
+  setting.add(g)
   const rand=random(seed)
   const variant=Math.abs(Math.floor(seed))%3
   const num=seed%4===0?4:2
@@ -360,7 +365,8 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc}={}){
     const r=.58+rand()*.115
     o.position.set(r*Math.cos(a),0,r*Math.sin(a))
     o.rotation.y=-a-PI/2+(rand()-.5)*.38
-    g.add(o)
+    o.userData.feet=[.185,.184,.005]
+    setting.add(o)
   }
   turned(g,iron,0,0,0,[[.005,.243],[.031,.243],[.053,.219],[.076,.097],[.106,.069],[.134,.055],[.14,.073],[.165,.054],[.192,.044],[.564,.039],[.59,.058],[.617,.053],[.635,.043],[.699,.139],[.731,.143]],12)
   if(variant===0){
@@ -387,11 +393,12 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc}={}){
       cyl(g,brass,-.088,.868,z,.021,.012)
     }
   }
-  return g
+  return setting
 }
 
 export function menu({seed=1}={}){
   const g=group('Chalkboard')
+  g.userData.feet=[.267,.224,-.005]
   const variant=Math.abs(Math.floor(seed))%3
   const board=painted('blackboard'+variant,384,576,(c,r)=>{
     c.fillStyle='#242729';c.fillRect(0,0,384,576)
@@ -465,6 +472,7 @@ function shrub(g,rand,y,radius,flowers=false,hang=false){
 }
 export function planter({seed=1}={}){
   const g=group('Planter')
+  g.userData.feet=[.15,.15,0]
   const rand=random(seed)
   const bay=seed%3===0
   const finish=seed%2?pottery:mat(0x454943,.5,.13)

@@ -71,6 +71,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/edges.mjs` | Check whether the ground below the model shows through from street level. Use `EXTRA=2000` to include random positions |
 | `node scripts/visibility.mjs` | Compare rendered views with hidden scenery enabled and disabled |
 | `node scripts/windows.mjs` | Check individual upper panes for depth flicker out to 175 metres |
+| `node scripts/props.mjs --strict` | Check pavement furniture, feet on slopes, canopy spacing and overlaps with buildings |
 | `SAVE=1 node scripts/flicker.mjs` | Vary the depth range without moving the camera, highlighting unstable surfaces. Repeat with `FALLBACK=1` for logarithmic depth |
 | `node scripts/routes.mjs` | Check 110 walks including the full circuit, both directions through the pub and the eastern passages |
 | `node scripts/interior.mjs` | Walk 504 combinations of pub routes, frame rates and speeds, checking body and head clearance |
@@ -89,6 +90,8 @@ URL="file://$PWD/release/The%20Pantiles.html" node scripts/engines.mjs
 ```
 
 With clip control and multisampled floating point depth, the renderer uses reversed depth to preserve thin details at a distance. Other devices use logarithmic depth. The rendering code groups static meshes by section and material and instances repeated geometry. The window reflections use 44 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A half-metre grid stores indirect light and visibility for the sky, two solar positions and warm lamps. A finer 12.5 cm grid adds directional lighting and near-surface occlusion inside the pub. The mirror above the fire renders the room from the reflected eye position. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting. After rain, the weathered paving collects water according to surface relief and exposure to the sky. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement. Manual movement sweeps a disc along the requested step and preserves motion parallel to the walls at each contact.
+
+Five brick scans use [parallax occlusion mapping](src/brickwork.js) nearby. The diffuse and normal textures follow the same displaced coordinates as the packed occlusion, height and roughness maps. The relief fades to normal mapping at distance. Run `node scripts/brickwork.mjs` with curl, ffmpeg and cwebp to regenerate the packed files from the [Poly Haven](https://polyhaven.com/textures/brick) scans listed in the credits.
 
 Most placements are in [world.js](src/world.js), terrace and navigation logic in [ground.js](src/ground.js), and camera and input in [main.js](src/main.js). The survey export has its own [rebuild instructions](data/geo/README.md).
 
