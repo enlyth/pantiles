@@ -234,6 +234,7 @@ export async function daylight(renderer,scene,compact,initial){
       reflectionUniforms.streetViews.value=reflections
     }else{
       scene.environment=null
+      scene.traverse(o=>o.visible=true)
       probe.update(renderer,scene)
       scene.environment=cube.texture
       scene.environmentIntensity=.59

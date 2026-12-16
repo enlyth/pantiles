@@ -3,7 +3,7 @@ import * as T from 'three'
 // Retain UVs, per-vertex tint and material properties while combining geometry by street
 // section. Repeated parts (window bars, ironwork, chair legs) use one instance buffer.
 export function batch(root){
-  const result=new T.Group(),buckets=new Map(),mats=new Map()
+  const result=new T.Group(),buckets=new Map(),mats=new Map(),lamps=new Map()
   const center=new T.Vector3(),size=new T.Vector3(),temp=new T.Box3()
   root.updateMatrixWorld(true)
   let count=0
@@ -11,6 +11,12 @@ export function batch(root){
     if(!o.isMesh)return
     count++
     const geo=o.geometry,m=o.material
+    if(m.userData.light==='festoon'&&m.isMeshBasicMaterial){
+      const key=geo.id+'/'+m.id+'/'+Math.floor(o.matrixWorld.elements[12]/36)
+      if(!lamps.has(key))lamps.set(key,[])
+      lamps.get(key).push(o)
+      return
+    }
     if(o.isInstancedMesh||!m.isMeshStandardMaterial||m.transparent||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile){
       const copy=o.clone()
       copy.customDepthMaterial=o.customDepthMaterial
@@ -36,6 +42,14 @@ export function batch(root){
     if(!parts.has(geo))parts.set(geo,[])
     parts.get(geo).push(o)
   })
+  // The strings of bulbs share an emissive colour and cast no shadows.
+  for(const strand of lamps.values()){
+    const {geometry,material}=strand[0]
+    const lights=new T.InstancedMesh(geometry,material,strand.length)
+    strand.forEach((o,i)=>lights.setMatrixAt(i,o.matrixWorld))
+    lights.computeBoundingSphere()
+    result.add(lights)
+  }
   function emit(obj,d){
     obj.castShadow=obj.receiveShadow=true
     obj.userData.detail=d

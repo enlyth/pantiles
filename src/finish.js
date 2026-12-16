@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {pavingUniforms} from './paving.js'
+import {wetReflection} from './wetReflection.js'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
 // Reconstruct eye-space positions from the resolved depth. A spiral of samples
@@ -76,9 +78,12 @@ void main(){
 const grade=common+`
 uniform sampler2D sceneMap,aoMap,glintMap,hazeMap;
 uniform float scatter;
+${wetReflection}
 void main(){
-  vec3 rgb=texture2D(sceneMap,v).rgb;
+  vec4 image=texture2D(sceneMap,v);
+  vec3 rgb=image.rgb;
   float z=depth(v);
+  if(rain>.5&&image.a<.935&&z<27.)rgb=dampReflection(rgb,1.-image.a,z);
   float acc=0.,weight=0.;
   if(z<65.){
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
@@ -103,7 +108,7 @@ void main(){
 export function finish(renderer,camera,compact) {
   const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:compact?0:4,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
   const aoTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
-  const uniforms={zMap:{value:color.depthTexture},sceneMap:{value:color.texture},aoMap:{value:aoTarget.texture},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2(camera.near,camera.far)},cone:{value:new T.Vector2()}}
+  const uniforms={rain:{value:0},vertical:{value:new T.Vector3()},zMap:{value:color.depthTexture},sceneMap:{value:color.texture},aoMap:{value:aoTarget.texture},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2(camera.near,camera.far)},cone:{value:new T.Vector2()}}
   const glow=Array.from({length:4},()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}))
   Object.assign(uniforms,{
     glowSource:{value:null},glintMap:{value:glow[1].texture},hazeMap:{value:glow[3].texture},
@@ -126,6 +131,8 @@ export function finish(renderer,camera,compact) {
     const tangent=Math.tan(camera.fov*Math.PI/360)
     uniforms.cone.value.set(tangent*camera.aspect,tangent)
     renderer.setRenderTarget(color);renderer.render(scene,camera)
+    uniforms.rain.value=compact?0:pavingUniforms.rain.value
+    uniforms.vertical.value.setFromMatrixColumn(camera.matrixWorldInverse,1)
     renderer.setRenderTarget(aoTarget);ambient.render(renderer)
     renderer.setRenderTarget(glow[0]);bright.render(renderer)
     for(let i=1;i<4;i++){

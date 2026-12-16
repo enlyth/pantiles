@@ -70,5 +70,7 @@ export function surfaceShader(m){
       uniform float rain;
     `+shader.fragmentShader.replace('#include <roughnessmap_fragment>',surface)
       .replace('#include <normal_fragment_maps>',waterNormal)
+      .replace('#include <opaque_fragment>',`#include <opaque_fragment>
+        gl_FragColor.a=1.-max(puddle,relief.z*.46*smoothstep(.47,.84,moisture));`)
   }
 }

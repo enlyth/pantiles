@@ -3,6 +3,7 @@ import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
 import {finish} from './finish.js'
+import {visibility} from './visibility.js'
 import {world} from './world.js'
 
 export const renderer=new T.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true,powerPreference:'high-performance'})
@@ -14,7 +15,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
-let staticScene,lighting
+let staticScene,lighting,filterScene
 export async function setTime(time){
   await lighting.set(time)
   draw()
@@ -27,6 +28,7 @@ export async function prepare(ready,initial='day'){
   await new Promise(r=>setTimeout(r,45))
   staticScene=batch(world())
   scene.add(staticScene)
+  filterScene=visibility(staticScene)
   const deadline=performance.now()+25000
   const maps=new Set()
   for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap,o.material.roughnessMap,pavingUniforms.wearMap.value])if(t&&!t.image)maps.add(t)
@@ -74,13 +76,11 @@ export function adapt(dt,active){
   elapsed=frames=0
   if(Math.abs(old-scale)>.02)resize()
 }
-export function draw(){
-  for(const o of staticScene.children){
-    const b=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere
-    if(!b||!o.matrixAutoUpdate)continue
-    const dist=b.center.distanceTo(camera.position)-b.radius
-    o.visible=dist<(o.userData.detail?40:162)
-  }
+export function draw(occlusion=true){
+  // Shadows are cached across the precinct. Rebuild from all casters, even
+  // at a corner where the eye and the sun see entirely different blocks.
+  if(renderer.shadowMap.needsUpdate)for(const o of staticScene.children)o.visible=true
+  else filterScene(camera,occlusion)
   composite(scene,lighting.expose(camera.position))
 }
 resize()

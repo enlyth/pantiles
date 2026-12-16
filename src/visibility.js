@@ -1,0 +1,84 @@
+import * as T from 'three'
+
+// Solid cross-sections well inside the terraces. A row can hide an entire
+// batch only if its projected outline contains all eight corners. Keep the
+// ends inset from alleys and the tops below the eaves. x,z,X,Z,bottom,top.
+const walls=[
+  [45.35,7,68.11,9.43,.96,7.21],
+  [45.22,6.45,44.91,16.08,.98,7.12],
+  [52.29,15.87,67.85,18.18,.8,8.48],
+  [69.33,10.47,81.65,14.79,.67,8.34],
+  [-2.08,6.01,23.34,7.56,1.43,6.86],
+  [4.37,5.73,23.22,6.47,1.36,8.29],
+  [15.68,16.9,24.17,15.98,.55,7.95],
+  [10.47,26.41,48.94,26.76,.45,8.18],
+  [15.46,27.54,15.33,72.9,1.02,8.69],
+  [1.07,26,1.53,60.37,.35,8.55],
+  [-15.76,27.19,4.31,26.91,.54,8.14],
+  [-44.96,24.35,-19.52,26.97,.39,8.17],
+  [-67.64,21.08,-48.69,23.45,.53,8.28],
+  [-28.74,38,-28.74,58,.38,7.39],
+  [-28.59,51,4.17,53.35,.36,8.22],
+  [-82.67,-10,-22.54,-11.87,2.82,8.65],
+  [-17.76,-11.83,67.84,-10.81,2.66,8.29],
+  [76.71,-9.17,82.41,-7.13,1.45,7.04]
+]
+
+// Project the five half-spaces of the shadow of a wall from the eye. The
+// support point of an axis-aligned box gives its minimum distance to a plane.
+function prepareWall(planes,off,eye,[x,z,X,Z,bottom,top]){
+  const ax=x-eye.x,az=z-eye.z,bx=X-eye.x,bz=Z-eye.z
+  const side=Math.sign(ax*bz-az*bx)
+  const k=side/Math.hypot(X-x,Z-z)
+  const nx=(Z-z)*k,nz=(x-X)*k,depth=ax*nx+az*nz
+  if(depth<.32)return off
+  const low=bottom-eye.y,high=top-eye.y
+  function plane(a,b,c,d=0){
+    planes[off++]=a;planes[off++]=b;planes[off++]=c
+    planes[off++]=a*eye.x+b*eye.y+c*eye.z+d
+  }
+  plane(nx,0,nz,depth)
+  plane(-az*side,0,ax*side)
+  plane(bz*side,0,-bx*side)
+  plane(high*nx,-depth,high*nz)
+  plane(-low*nx,depth,-low*nz)
+  return off
+}
+function concealed(box,planes,count){
+  const l=box.min,h=box.max
+  walls:for(let k=0;k<count;k+=20){
+    for(let j=k;j<k+20;j+=4){
+      const nx=planes[j],ny=planes[j+1],nz=planes[j+2]
+      if(nx*(nx>0?l.x:h.x)+ny*(ny>0?l.y:h.y)+nz*(nz>0?l.z:h.z)<=planes[j+3])continue walls
+    }
+    return true
+  }
+  return false
+}
+
+export function visibility(world){
+  const frustum=new T.Frustum(),projection=new T.Matrix4()
+  const planes=new Float64Array(walls.length*20)
+  world.updateMatrixWorld(true)
+  const items=world.children.map(o=>{
+    const shape=o.isInstancedMesh?o:o.geometry
+    if(!shape.boundingSphere)shape.computeBoundingSphere()
+    if(!shape.boundingBox)shape.computeBoundingBox()
+    const sphere=shape.boundingSphere.clone().applyMatrix4(o.matrixWorld)
+    const box=shape.boundingBox.clone().applyMatrix4(o.matrixWorld)
+    box.expandByScalar(o.material.isMeshLambertMaterial?.45:.085)
+    return {o,sphere,box}
+  })
+  return (camera,enable)=>{
+    const p=camera.position
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    let count=0
+    if(enable)for(const w of walls)count=prepareWall(planes,count,p,w)
+    for(const {o,sphere,box} of items){
+      const far=o.userData.detail?40:162
+      o.visible=(!o.matrixAutoUpdate||sphere.center.distanceToSquared(p)<(far+sphere.radius)**2)&&
+        (!enable||frustum.intersectsBox(box)&&!concealed(box,planes,count))
+    }
+  }
+}

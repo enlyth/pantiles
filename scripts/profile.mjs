@@ -8,12 +8,13 @@ try{
   await pg.goto(process.env.URL||'http://127.0.0.1:5190')
   await pg.waitForFunction(()=>window.pantiles,null,{timeout:90000})
   console.log('startup',Date.now()-start)
+  if(process.env.LIGHT)await pg.evaluate(t=>pantiles.setTime(t),process.env.LIGHT)
   console.table(await pg.evaluate(async()=>{
     const {renderer,view,draw}=window.pantiles
     renderer.setAnimationLoop(null)
     renderer.info.autoReset=false
     const rows=[]
-    for(const p of [[68.95,2.87,2.83,.145],[18,-8.5,-.19,.06],[-26.43,.1,4.02,.15],[7.42,26,-1.52,.03],[4.7,68,-3.05,.06]]){
+    for(const p of [[68.95,2.87,2.83,.145],[68.95,2.87,2.83,.145],[18,-8.5,-.19,.06],[-26.43,.1,4.02,.15],[7.42,26,-1.52,.03],[4.7,68,-3.05,.06]]){
       const frames=[]
       view(...p)
       for(let i=0;i<55;i++){

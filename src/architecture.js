@@ -1444,6 +1444,11 @@ export function building({
     const g=pivot(0,0,0)
     block(0,first/2-.12,-(d+recess)/2,w-.003,first+.24,d-recess,wall)
     for(const s of [-1,1])block(s*(half-.08),first/2-.1,-recess/2,.157,first+.2,recess+.01,wall)
+    // At turns in the arcade the party walls diverge behind the shop line.
+    // Bridge the joint just inside the reveal so there is no sightline to sky.
+    if(arcade)for(const s of [-1,1]){
+      box(s*(half-.028),first*.5,-.578,.184,first+.14,.132,0x645e58)
+    }
     interior(g,w-.252,3.26,recess-.025)
     const doorW=Math.min(w*.30,pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
     const centre=duke||ripples||pet||kitchen||camera||w>6.5||rng()<.48
@@ -1598,6 +1603,7 @@ export function building({
     const W=corn?3.05:2.65
     const x0=victoria?-w*.196:0
     block(0,first/2-.14,-d/2,w,first+.28,d,stucco)
+    block(0,first,-.144,w-.082,.185,.151,stucco)
     if(bath) return // The spring enclosure has its own ground-floor openings.
     for(let i=0;i<n;i++){
       const x=(i+.5)*unit-half

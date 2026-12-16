@@ -91,6 +91,8 @@ function tower(g,x,z,X,Z,angled=false){
 }
 function houses(g){
   const front=office(g,-8.8,61.6,6.5,61.5,[1.023,3.148,6.455,8.574,12.339,14.46],[1.06,5.161,10.262,13.41],[],{noPosts:true})
+  // Rear brick return at the joint with the Corn Exchange.
+  masonry(g,honey,-8.79,3.93,61.36,.372,8.21,.418)
   for(const a of [2.91,12.052])lampBracket(front,a,3.879,.398)
   pipe(front,.152,.106,9.841,.532);pipe(front,15.217,.167,9.823,.561)
   hit(-8.645,61.9,.213,.505,0,false)
