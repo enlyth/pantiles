@@ -39,7 +39,7 @@ try{
           if(d<.04)break
           if(d>=prev-.00001){stuck=true;break}
           const y=ground(p.x,p.z)
-          p.x+=(q.x-p.x)*.057/d;p.z+=(q.z-p.z)*.057/d;slide(p)
+          route.move(p,(q.x-p.x)*.057/d,(q.z-p.z)*.057/d)
           len+=.057
           maxRise=Math.max(maxRise,Math.abs(ground(p.x,p.z)-y))
           prev=d
@@ -85,6 +85,17 @@ try{
   await pg.waitForFunction(()=>pantiles.camera.fov<60)
   await pg.keyboard.press('r')
   assert(Math.abs(await pg.evaluate(()=>pantiles.camera.fov)-64)<.01)
+  // Hold Shift+W against a shopfront, then keep pushing after contact.
+  await pg.evaluate(()=>pantiles.view(18,-8.5,Math.PI/2,.02))
+  await pg.keyboard.down('Shift');await pg.keyboard.down('w')
+  await pg.waitForFunction(()=>pantiles.camera.position.z< -9.75,null,{timeout:8000})
+  await pg.waitForTimeout(700)
+  await pg.keyboard.up('w');await pg.keyboard.up('Shift')
+  const wall=await pos(pg)
+  console.log('Shopfront stop',wall)
+  assert(wall[2]>-9.92&&wall[2]<-9.78)
+  await pg.keyboard.press('h');await pg.click('#reset')
+  assert(delta(start,await pos(pg))<.02)
   const motion=async()=>{
     await pg.keyboard.down('w')
     const poses=await pg.evaluate(async()=>{

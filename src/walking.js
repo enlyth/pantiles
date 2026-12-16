@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {gait} from './gait.js'
-import {ground,slide} from './ground.js'
+import {ground} from './ground.js'
 import {PI,sin,cos,hypot,clamp,lerp} from './core.js'
 
 const eye=1.63
@@ -32,7 +32,7 @@ export function walker(camera,route,prefs,ui){
   }
   function jump(dest){
     view(...dest)
-    slide(p)
+    route.slide(p)
     p.y=ground(p.x,p.z)+eye
   }
   function follow(way,name='',pose){
@@ -122,8 +122,8 @@ export function walker(camera,route,prefs,ui){
       const q=way[0],d=dist(p,q)
       if(d<.006){way.shift();continue}
       const step=Math.min(left,.058,d)
-      p.x+=(q.x-p.x)*step/d;p.z+=(q.z-p.z)*step/d
-      slide(p);left-=step
+      route.move(p,(q.x-p.x)*step/d,(q.z-p.z)*step/d)
+      left-=step
       const remain=dist(p,q)
       if(remain<.006)way.shift()
       if(d-remain<step*.05)t.stall+=step
@@ -162,11 +162,7 @@ export function walker(camera,route,prefs,ui){
       velocity.y=lerp(velocity.y,(-forward*cos(yaw)-side*sin(yaw))*k,response)
       const length=velocity.length()
       if(length>.004){
-        const n=Math.max(1,Math.ceil(length*dt/.068))
-        for(let k=0;k<n;k++){
-          p.x+=velocity.x*dt/n;p.z+=velocity.y*dt/n
-          slide(p)
-        }
+        route.move(p,velocity.x*dt,velocity.y*dt)
         active=true
       }
       if(landing){

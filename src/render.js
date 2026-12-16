@@ -5,7 +5,7 @@ import {daylight} from './daylight.js'
 import {batch} from './batch.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
-import {world} from './world.js'
+import {walkableWorld} from './world.js'
 
 function createRenderer(){
   // The HDR target already does multisampling, so a second multisampled
@@ -39,7 +39,8 @@ export async function prepare(ready,initial='day'){
   const illumination=daylight(renderer,scene,economy(),initial)
   ready('Building the promenade')
   await new Promise(r=>setTimeout(r,45))
-  staticScene=batch(world())
+  const {model,route}=walkableWorld()
+  staticScene=batch(model)
   scene.add(staticScene)
   filterScene=visibility(staticScene)
   const deadline=performance.now()+25000
@@ -55,6 +56,7 @@ export async function prepare(ready,initial='day'){
   budget(economy())
   lighting=await illumination
   lighting.attach(staticScene)
+  return route
 }
 let quality='auto',scale=1,zoom=1
 let elapsed=0,frames=0,warmup=18

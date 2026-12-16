@@ -1,5 +1,5 @@
 import {prepare,renderer,camera,draw,resize,setTime as changeTime,getTime,getZoom,setZoom,adapt} from './render.js'
-import {ground,slide,navigation} from './ground.js'
+import {ground} from './ground.js'
 import {updateSpring} from './furniture.js'
 import {updateTrees} from './trees.js'
 import {home,places,makePlan,locationName} from './walkMap.js'
@@ -173,15 +173,14 @@ async function start(){
   prefs=preferences(refresh)
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
-  await prepare(t=>$('phase').textContent=t)
-  const route=navigation()
+  const route=await prepare(t=>$('phase').textContent=t)
   walk=walker(camera,route,prefs,ui)
   pointer=gestures(walk,prefs,ui)
   refreshMap=makePlan(camera,route,travel)
   controls()
   walk.view(...home)
   tick(performance.now())
-  window.pantiles={view:walk.view,renderer,camera,draw,slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
+  window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
     get motion(){return {...walk.head.motion}},get captured(){return pointer.captured()},get walking(){return walk.walking},get remaining(){return walk.remaining}}
   $('loading').style.opacity=0
   setTimeout(()=>$('loading').remove(),520)

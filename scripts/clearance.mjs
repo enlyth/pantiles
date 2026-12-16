@@ -46,10 +46,9 @@ try{
 async function scan({step,probe,eye,radius}){
   const {world}=await import('/src/world.js')
   const {navigation,ground,perimeters}=await import('/src/ground.js')
-  const {clearance}=await import('/src/navigation.js')
   const {min,max,ceil,floor,round,abs,sqrt}=Math
   const started=performance.now()
-  const root=world(),route=navigation()
+  const root=world(),route=navigation(),{clearance}=route
   root.updateMatrixWorld(true)
   const built=performance.now()
   const x0=-88,z0=-18,w=ceil(201/step)+1,h=ceil(101/step)+1,n=w*h

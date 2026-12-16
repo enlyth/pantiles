@@ -6,7 +6,7 @@ import {mews} from './mews.js'
 import {west} from './west.js'
 import {streets} from './streets.js'
 import {box,bar,cyl,group,mesh,place,paint,pbr,PI,sin,cos,random,lerp,round,max,min} from './core.js'
-import {terrain,contacts,hit,disc,ground,upper,lower,polygonBounds} from './ground.js'
+import {terrain,contacts,hit,disc,ground,upper,lower,polygonBounds,resetObstacles,navigation} from './ground.js'
 import {building} from './architecture.js'
 import {context} from './context.js'
 import {tree,streetTrees} from './trees.js'
@@ -18,7 +18,13 @@ import * as F from './furniture.js'
 const white=0xe7e2d4,ink=0x19272a,green=0x183e34,blue=0x28435b,wine=0x602932
 const timber='weatherboard',plaster='stucco',brick='brick'
 export const footprints=[]
+export function walkableWorld(){
+  const model=world()
+  return {model,route:navigation()}
+}
 export function world(){
+  resetObstacles()
+  footprints.length=0
   const g=group(),rng=random(2496)
   g.add(terrain(),context())
   polygonBounds()

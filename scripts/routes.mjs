@@ -14,7 +14,7 @@ try{
   await pg.goto(server.resolvedUrls.local[0]+'measure.html')
   const res=await pg.evaluate(async()=>{
     const {world}=await import('/src/world.js')
-    const {slide,navigation,ground}=await import('/src/ground.js')
+    const {navigation,ground}=await import('/src/ground.js')
     world()
     const start=performance.now()
     const route=navigation(),raster=performance.now()-start
@@ -34,9 +34,8 @@ try{
           last=dist
           const a=Math.min(.074/dist,1)
           const y=ground(p.x,p.z)
-          p.x+=(q.x-p.x)*a;p.z+=(q.z-p.z)*a
-          const {x,z}=p
-          slide(p)
+          const dx=(q.x-p.x)*a,dz=(q.z-p.z)*a,x=p.x+dx,z=p.z+dz
+          route.move(p,dx,dz)
           motion+=Math.hypot(x-p.x,z-p.z)
           total+=dist*a
           const r=Math.abs(ground(p.x,p.z)-y)

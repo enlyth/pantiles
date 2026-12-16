@@ -2,7 +2,6 @@
 // slides around corners and allows the narrow bandstand and pub stairs.
 const {abs,ceil,floor,round,min,max,hypot}=Math
 const radius=.235,cellSize=3
-let nearby
 function separation(x,z,b){
   const a=x-b.x,d=z-b.z
   if(b.r!==undefined)return Math.sqrt(a*a+d*d)-b.r
@@ -12,7 +11,7 @@ function separation(x,z,b){
 function dimensions(b){
   return b.r!==undefined?[b.r,b.r]:[b.w*abs(b.c)+b.d*abs(b.s),b.w*abs(b.s)+b.d*abs(b.c)]
 }
-export function indexObstacles(bounds,discs){
+function obstacles(bounds,discs){
   const bins=new Map()
   const key=(u,v)=>u+v*256
   for(const b of [...bounds,...discs]){
@@ -25,46 +24,72 @@ export function indexObstacles(bounds,discs){
       }
     }
   }
-  nearby=(x,z)=>bins.get(key(floor(x/cellSize),floor(z/cellSize)))||[]
-}
-export function clearance(x,z){
-  let result=.975
-  for(const b of nearby(x,z))result=min(result,separation(x,z,b))
-  return result
-}
-export function slide(p){
-  for(let step=0;step<5;step++){
-    let moved=false
-    for(const b of nearby(p.x,p.z)){
-      const a=p.x-b.x,d=p.z-b.z
-      if(b.r!==undefined){
-        const r=radius+b.r,ds=a*a+d*d
-        if(ds>=r*r-1e-10)continue
-        const n=ds>1e-12?r/Math.sqrt(ds):0
-        p.x=b.x+(n?a*n:r);p.z=b.z+d*n
-      }else{
-        const u=a*b.c-d*b.s,v=a*b.s+d*b.c
-        const dx=abs(u)-b.w,dz=abs(v)-b.d
-        if(dx>=radius||dz>=radius)continue
-        let x=0,z=0
-        if(dx>0&&dz>0){
-          const ds=dx*dx+dz*dz
-          if(ds>=radius*radius-1e-10)continue
-          const n=radius/Math.sqrt(ds)-1
-          x=Math.sign(u)*dx*n;z=Math.sign(v)*dz*n
-        }else if(dx>dz)x=Math.sign(u||1)*(radius-dx)
-        else z=Math.sign(v||1)*(radius-dz)
-        p.x+=x*b.c+z*b.s;p.z+=-x*b.s+z*b.c
-      }
-      moved=true
-    }
-    if(!moved)break
+  const nearby=(x,z)=>bins.get(key(floor(x/cellSize),floor(z/cellSize)))||[]
+  function clearance(x,z){
+    let result=.975
+    for(const b of nearby(x,z))result=min(result,separation(x,z,b))
+    return result
   }
+  function slide(p){
+    for(let step=0;step<5;step++){
+      let moved=false
+      for(const b of nearby(p.x,p.z)){
+        const a=p.x-b.x,d=p.z-b.z
+        if(b.r!==undefined){
+          const r=radius+b.r,ds=a*a+d*d
+          if(ds>=r*r-1e-10)continue
+          const n=ds>1e-12?r/Math.sqrt(ds):0
+          p.x=b.x+(n?a*n:r);p.z=b.z+d*n
+        }else{
+          const u=a*b.c-d*b.s,v=a*b.s+d*b.c
+          const dx=abs(u)-b.w,dz=abs(v)-b.d
+          if(dx>=radius||dz>=radius)continue
+          let x=0,z=0
+          if(dx>0&&dz>0){
+            const ds=dx*dx+dz*dz
+            if(ds>=radius*radius-1e-10)continue
+            const n=radius/Math.sqrt(ds)-1
+            x=Math.sign(u)*dx*n;z=Math.sign(v)*dz*n
+          }else if(dx>dz)x=Math.sign(u||1)*(radius-dx)
+          else z=Math.sign(v||1)*(radius-dz)
+          p.x+=x*b.c+z*b.s;p.z+=-x*b.s+z*b.c
+        }
+        moved=true
+      }
+      if(!moved)break
+    }
+  }
+  // In a tight V, resolving one wall can push the player back into the
+  // other. Keep the last safe position, then clip to first contact rather
+  // than letting repeated corrections propel the player through the gap.
+  function move(p,dx,dz){
+    const steps=max(1,ceil(hypot(dx,dz)/.058))
+    dx/=steps;dz/=steps
+    const limit=dx*dx+dz*dz+1e-10
+    for(let i=0;i<steps;i++){
+      const {x,z}=p
+      p.x=x+dx;p.z=z+dz
+      slide(p)
+      if((p.x-x)**2+(p.z-z)**2<=limit&&clearance(p.x,p.z)>=radius-1e-8)continue
+      let lo=0,hi=1
+      for(let j=0;j<12;j++){
+        const t=(lo+hi)/2
+        if(clearance(x+dx*t,z+dz*t)>=radius)lo=t
+        else hi=t
+      }
+      p.x=x+dx*lo;p.z=z+dz*lo
+      break
+    }
+  }
+  return {clearance,move,slide}
 }
 
 // A* on a 20 cm grid. Distance from the nearest obstacle is also a travel
 // cost. Prefer the middle of an alley to grazing tables, trunks or railings.
-export function navigation(bounds,discs,ground){
+export function navigation(bounds,discs){
+  // Capture the spatial index in the same closure as the path grid. A
+  // freshly assembled scene must never change an existing walker's walls.
+  const {clearance,slide,move}=obstacles(bounds,discs)
   const X=-88,Z=-18,scale=5,W=1006,H=506,N=W*H
   const point=i=>({x:X+i%W/scale,z:Z+floor(i/W)/scale})
   const cell=(x,z)=>round((x-X)*scale)+round((z-Z)*scale)*W
@@ -196,5 +221,8 @@ export function navigation(bounds,discs,ground){
   }
   route.inside=(x,z)=>!!gap[cell(x,z)]
   route.area=end/(scale*scale)
+  route.clearance=clearance
+  route.slide=slide
+  route.move=move
   return route
 }

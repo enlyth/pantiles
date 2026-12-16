@@ -1,5 +1,4 @@
-import {indexObstacles,navigation as makeRoute} from './navigation.js'
-export {slide} from './navigation.js'
+import {navigation as makeRoute} from './navigation.js'
 import * as T from 'three'
 import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clamp,round,max,min,cos,sin} from './core.js'
 import {pavement,pavingUniforms} from './paving.js'
@@ -46,6 +45,7 @@ export function ground(x,z){
   return lower(x,z)
 }
 const planes=[],bounds=[]
+export function resetObstacles(){bounds.length=planes.length=0}
 export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:cos(angle),s:sin(angle),shade})
 export const disc=(x,z,r)=>planes.push({x,z,r})
 // Keep a fallback outside the scene. The visible objects should stop
@@ -346,6 +346,6 @@ export function contacts(){
 }
 
 export function navigation(){
-  indexObstacles(bounds,planes)
-  return makeRoute(bounds,planes,ground)
+  if(!bounds.length)throw Error('The street geometry must be built before navigation')
+  return makeRoute(bounds,planes)
 }
