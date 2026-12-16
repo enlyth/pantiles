@@ -25,7 +25,7 @@ export function batch(root){
     const mapped=!!(m.map||m.normalMap)
     const key=[m.map?.id,m.normalMap?.id,m.normalScale.x,m.side,m.alphaTest,
       Math.round(m.metalness*6),Math.round(m.roughness*6),m.emissive.getHex(),m.emissiveIntensity,m.envMapIntensity,
-      m.userData.light,m.userData.pubLight].join('/')
+      m.userData.light,m.userData.pubLight,m.userData.paving].join('/')
     if(!mats.has(key)){
       const mat=m.clone();mat.color.set(0xffffff);mat.vertexColors=true;mats.set(key,mat)
     }

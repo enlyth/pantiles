@@ -27,7 +27,7 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 - Walk with **W A S D** and hold **Shift** to sprint. The arrow keys also move and turn.
 - Aim the central dot at the paving and press **E** or click to walk there. With the cursor free, use **Shift + click** on the ground.
 - Press **M** for the map. Choose **Walk to** and select **Sussex Arms** for a guided walk via Coach and Horses Passage. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.
-- **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour and dusk. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
+- **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour, dusk and after rain. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
 - On touchscreens use the left stick, swipe to look, pinch to zoom and tap the ground to walk.
 
 The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. The Chalybeate Spring is by the Bath House at the opposite end.
@@ -60,10 +60,11 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `npm run portable` | Rebuild the site and embed its assets in `release/The Pantiles.html` |
 | `npx playwright install chromium firefox webkit` | Install the browser engines for the test scripts |
 | `npm test` | Build and check 18 routes, the map, keyboard and pointer input, reset, and emulated touch controls |
+| `node scripts/clearance.mjs --strict` | Probe the walkable area every 5 cm for geometry and headroom problems |
 | `node scripts/windows.mjs` | Check individual upper panes for depth flicker out to 175 metres |
 | `node scripts/routes.mjs` | Check the full walking circuit and 45 routes, including the pub threshold |
 | `node scripts/walkthrough.mjs` | With the dev server running, follow the route to the Sussex Arms in the browser |
-| `node scripts/engines.mjs` | Smoke-test the built site in Firefox and WebKit |
+| `node scripts/engines.mjs` | Check walking and lighting changes in Firefox and WebKit |
 | `python3 scripts/references.py` | Recreate missing local study copies from Wikimedia Commons and rebuild the gallery |
 
 To test the offline document directly on macOS or Linux, run the following after `npm run portable`.
@@ -73,6 +74,6 @@ URL="file://$PWD/release/The%20Pantiles.html" node scripts/test.mjs
 URL="file://$PWD/release/The%20Pantiles.html" node scripts/engines.mjs
 ```
 
-The rendering code groups static meshes by section and material and instances repeated geometry. The window reflections use 28 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A 3D texture holds indirect light and visibility for the sky, two solar positions and warm lamps. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement.
+The rendering code groups static meshes by section and material and instances repeated geometry. The window reflections use 28 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A 3D texture holds indirect light and visibility for the sky, two solar positions and warm lamps. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting. After rain, the weathered paving collects water according to surface relief and exposure to the sky. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement.
 
 Most placements are in [world.js](src/world.js), terrace and navigation logic in [ground.js](src/ground.js), and camera and input in [main.js](src/main.js). The survey export has its own [rebuild instructions](data/geo/README.md).

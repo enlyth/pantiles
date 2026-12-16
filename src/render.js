@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
 import {finish} from './finish.js'
@@ -28,7 +29,7 @@ export async function prepare(ready,initial='day'){
   scene.add(staticScene)
   const deadline=performance.now()+25000
   const maps=new Set()
-  for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap])if(t&&!t.image)maps.add(t)
+  for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap,o.material.roughnessMap,pavingUniforms.wearMap.value])if(t&&!t.image)maps.add(t)
   while([...maps].some(t=>!t.image)){
     await new Promise(r=>setTimeout(r,40))
     if(performance.now()>deadline)break

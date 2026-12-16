@@ -2,6 +2,7 @@ import {indexObstacles,navigation as makeRoute} from './navigation.js'
 export {slide} from './navigation.js'
 import * as T from 'three'
 import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clamp,round,max,min,cos,sin} from './core.js'
+import {pavement,pavingUniforms} from './paving.js'
 import {railing} from './furniture.js'
 import {grade,linden,diagonal,patioHeight} from './grades.js'
 
@@ -56,7 +57,12 @@ export function terrain(){
   bricks.color.setRGB(1.81,1.43,1.35)
   yard.color.setRGB(3.02,2.67,2.5)
   flags.color.setRGB(1.78,1.87,1.98);gravel.color.setRGB(1.04,1.25,1.49);red.color.setRGB(1.41,1.54,1.48)
-  for(const m of [flags,red,gravel,road,setts,bricks,yard,asphalt]){m.vertexColors=true;receivers.add(m)}
+  for(const [m,name] of [[flags,'stone_pavers'],[red,'square_pavers'],[gravel,'gravelly_sand'],
+    [road,'brick_pavement_02'],[setts,'brick_pavement_04'],[bricks,'brick_pavement_04'],
+    [yard,'herringbone_pavement_03'],[asphalt,'asphalt_04']]){
+    pavement(m,name)
+    m.vertexColors=true
+  }
   // Surface strips have continuous metre-based UVs and a shallow ambient falloff under the arcade.
   function patch(a,b,c,d,fn,m,repeat=3,shade=false){
     const v=[],uv=[],idx=[],col=[]
@@ -134,7 +140,7 @@ export function terrain(){
   wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper);wall(-91,-18,-91,10.5,upper)
   wall(-12,10.5,-12,edge,upper)
   wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)
-  const curb=pbr("stone_pavers",0xffffff,.3),iron=paint(0x232426,.38,.56)
+  const curb=pavement(pbr("stone_pavers",0xffffff,.3),"stone_pavers",.66),iron=paint(0x232426,.38,.56)
   function fence(x,z,X,Z,rail=true){
     const n=Math.ceil(Math.hypot(X-x,Z-z)/2.7),rot=-Math.atan2(Z-z,X-x)
     for(let i=0;i<n;i++){
@@ -154,7 +160,7 @@ export function terrain(){
   fence(-83.86,edge-.14,-67.95,10.35);fence(-67.95,10.35,-12.15,10.35);fence(-12.15,10.35,-12.15,-.4)
   fence(-3.05,6.7,-3.05,edge)
   wall(-3,edge,-3,6.7,upper)
-  const treadMat=pbr('stone_pavers',0xffffff,.42)
+  const treadMat=pavement(pbr('stone_pavers',0xffffff,.42),'stone_pavers',.71)
   treadMat.color.setRGB(1.75,1.94,2.06)
   function block(x,y,z,w,d,h,slope=0,angle=0){
     const geo=new T.BoxGeometry(w,h,d),p=geo.attributes.position,t=geo.attributes.uv
@@ -242,7 +248,6 @@ export function terrain(){
 
 // Bake the diffuse contact term at the same resolution as the plan. Narrow legs
 // and the edges of steps get a second, depth-based term in finish.js.
-const receivers=new Set()
 export function contacts(){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
   canvas.width=4096;canvas.height=2048
@@ -270,15 +275,7 @@ export function contacts(){
   }
   const map=new T.CanvasTexture(canvas)
   map.flipY=false
-  for(const mat of receivers){
-    mat.onBeforeCompile=shader=>{
-      shader.uniforms.shadeMap={value:map}
-      shader.vertexShader='varying vec2 shadeUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-        shadeUV=(position.xz+vec2(90.,16.))/vec2(204.8,102.4);`)
-      shader.fragmentShader='varying vec2 shadeUV;uniform sampler2D shadeMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-        diffuseColor.rgb *= texture2D(shadeMap,shadeUV).r;`)
-    }
-  }
+  pavingUniforms.shadeMap.value=map
 }
 
 export function navigation(){

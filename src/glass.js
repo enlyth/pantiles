@@ -39,7 +39,7 @@ export const reflectionUniforms={
   bounds:{value:probes.map(p=>new T.Vector3().fromArray(p,3))}
 }
 
-// Store three differently lit sets of 28 panoramic captures on disk. Only
+// Store differently lit sets of 28 panoramic captures on disk. Only
 // the current set is resident on the GPU. Mip levels stay inside each view.
 export async function loadGlass(mode){
   if(window.pantilesCapture)return null

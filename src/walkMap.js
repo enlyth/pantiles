@@ -17,6 +17,8 @@ export const places=[
 ]
 export function locationName(x,z){
   if(x>85&&z>12)return 'Nevill Street'
+  if(z< -6.65&&x>70.5&&x<75.2)return 'Flat House Passage'
+  if(z< -3.1&&x>84&&x<88.8)return 'Woods Passage'
   if(x>87)return 'Chalybeate Spring'
   if(x>71)return 'Bath Square'
   if(x< -74&&z>2)return 'Linden Park Road'

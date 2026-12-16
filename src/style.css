@@ -52,6 +52,7 @@ button{-webkit-tap-highlight-color:transparent}
 #skies button[aria-pressed=true]:after{content:'✓';margin-left:auto;color:#f7dc9d}
 #skies i{width:24px;height:24px;border-radius:50%;background:linear-gradient(150deg,#7dc1df 15%,#d8e6e8 62%,#fff6d8);border:1px solid #fff4}
 #skies [data-time=afternoon] i{background:linear-gradient(165deg,#94a8c1,#eba16a 65%,#ffe996)}
+#skies [data-time=overcast] i{background:linear-gradient(158deg,#6c8594,#dce0dd 50%,#abb9c0 62%,#748692)}
 #skies [data-time=dusk] i{background:linear-gradient(#162a5e,#576696 59%,#e79889)}
 #light.busy svg{animation:spin 1.7s infinite linear}
 @keyframes spin{to{transform:rotate(360deg)}}

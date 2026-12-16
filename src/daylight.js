@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
-import './core.js'
+import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
 
 // Match the two solar directions in scripts/lighting/bake.cpp. At dusk
@@ -14,7 +14,10 @@ export const times={
     elevation:19.2,scatter:.057,exposure:1.27,glow:.205,indoor:.26,brightness:.226},
   dusk:{title:'Dusk',texture:'./lighting/dusk.hdr',sun:[-.86,.445,-.247],key:0x9cb7ff,strength:0,
     light:[.32,.54,1.08],bounce:[0,0,0],haze:0x6f859e,fog:.006,sky:[.058,.102,.237],
-    elevation:20.6,scatter:.103,exposure:1.46,glow:1.58,indoor:1,brightness:.104}
+    elevation:20.6,scatter:.103,exposure:1.46,glow:1.58,indoor:1,brightness:.104},
+  overcast:{title:'After rain',texture:'./lighting/overcast.hdr',sun:[-.60,.573,.56],key:0xfff3e1,strength:0,
+    light:[3.27,3.75,4.4],bounce:[0,0,0],haze:0xb4c3cf,fog:.0067,sky:[1.17,1.25,1.3],
+    elevation:34.8,scatter:.035,exposure:1.17,glow:.34,indoor:.38,brightness:.35}
 }
 const presets=Object.keys(times)
 const skies=new Map()
@@ -48,6 +51,7 @@ async function loadField(){
 // A continuous half-metre grid spans both walks, the mews and the west
 // return. Sample just in front of the wall to avoid including its interior.
 const fieldShader=`
+#define LIGHT_FIELD
 uniform highp sampler3D lightField;
 uniform vec3 skyFactor,solarFactor;
 uniform float ambientFloor,lampFactor,eveningFactor;
@@ -76,7 +80,11 @@ const indirect=`
       vec3 skyLobe=skyFactor*(.078+.28*skyAccess)+.12*practical;
       if(material.roughness<.56){
         vec3 mirror=streetReflection(wp,wn,material.roughness);
-        float strength=mix(.74,2.91,glassFactor);
+        #ifdef PAVING
+          float strength=mix(.62,1.15,glassFactor);
+        #else
+          float strength=mix(.74,2.91,glassFactor);
+        #endif
         radiance=mix(mirror*strength,skyLobe,smoothstep(.35,.56,material.roughness));
       }else{
         radiance=skyLobe;
@@ -132,7 +140,7 @@ function addSky(scene){
   return function updateSky(s,map){
     const [x,y,z]=s.sun
     uniforms.pano.value=map
-    uniforms.offset.value=(s===times.day?.595:.6)-Math.atan2(z,x)/(Math.PI*2)
+    uniforms.offset.value=(s===times.overcast?.4668:s===times.day?.595:s===times.dusk?.594:.6)-Math.atan2(z,x)/(Math.PI*2)
     uniforms.altitude.value=Math.tan(s.elevation*Math.PI/180)*Math.hypot(x,z)/y
     uniforms.intensity.value.set(...s.sky)
   }
@@ -209,6 +217,7 @@ export async function daylight(renderer,scene,compact,initial){
     aimSun(sun,s)
     updateSky(s,texture)
     sky.intensity=s.light[1]*(field?.46:.62)
+    pavingUniforms.rain.value=time==='overcast'?1:0
     fieldUniforms.ambientFloor.value=s.brightness
     fieldUniforms.lampFactor.value=s.glow
     fieldUniforms.skyFactor.value.set(...s.light)
@@ -260,6 +269,7 @@ export async function daylight(renderer,scene,compact,initial){
     },
     attach(world){
       for(const mesh of world.children)materials.add(mesh.material)
+      for(const m of materials)if(m.userData.paving)surfaceShader(m)
       if(field)for(const m of materials){
         if(m.isMeshStandardMaterial)applyField(m,glass)
         else if(m.isMeshLambertMaterial)applyField(m,false)
