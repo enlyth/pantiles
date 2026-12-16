@@ -6,7 +6,7 @@ import {group,random,mesh,buffers,PI,sin,cos,clamp,lerp} from './core.js'
 // from the survey bands, pruning notes, local photos and EA LiDAR. See data/trees.
 // Tree ID, street x/z, diameter at breast height, height, crown width (metres).
 export const streetTrees=[
-  [102,-80.54, 1.68,.38, 7.35,4.35],
+  [102,-79.80, 1.46,.38, 7.35,4.35],
   [103,-71.36, 6.77,.53,13.55,7.15],
   [104,-70.81, 1.14,.24, 8.65,4.63],
   [105,-65.34,  .83,.41,10.30,5.10],

@@ -1,3 +1,4 @@
+import {treeGround} from './treeGround.js'
 import {tapTerrace} from './tap.js'
 import {passage} from './passage.js'
 import {mews} from './mews.js'
@@ -28,7 +29,17 @@ export function world(){
     const obj=building({width,depth:d,name,shopColor,floors,style,seed:seed++,...opts})
     place(g,obj,a,y,b,rot)
     box(obj,0x4c4842,0,-.34,-d/2+.02,width,.7,d+.08)
-    hit(a-sin(rot)*(d/2-.12),b-cos(rot)*(d/2-.12),width,d+.32,rot)
+    // Include projecting oriel windows and pilasters at both pubs.
+    const bay=name==='Sankey’s',portico=name==='The Duke of York'
+    const half=d/2-(bay?.17:.12)
+    hit(a-sin(rot)*half,b-cos(rot)*half,width+(bay?.33:portico?.22:0),d+(bay?.52:.32),rot)
+    if(name==='Corn Exchange'||name==='Royal Victoria House'){
+      const manor=name==='Royal Victoria House'
+      for(const s of [-1,1]){
+        const dx=(manor?-width*.196:0)+s*(manor?1.165:1.365)
+        hit(a+cos(rot)*dx+sin(rot)*.59,b-sin(rot)*dx+cos(rot)*.59,.369,.41,rot,false)
+      }
+    }
     footprints.push([[x,z],[X,Z],[X-d*sin(rot),Z-d*cos(rot)],[x-d*sin(rot),z-d*cos(rot)]])
     return obj
   }
@@ -85,7 +96,10 @@ export function world(){
   // The Chalybeate Spring faces back down the promenade.
   const spa=unit(96.6,.3,92.1,8.094,11,'The Bath House',white,2,plaster,{number:6})
   if(F.spring)spa.add(F.spring())
-  hit(93.36,4.78,9.0,2.45,-2*PI/3)
+  // The spring enclosure projects beyond the shop line, including its
+  // low railings and four plinths. Use the same local frame as the model.
+  const springAngle=spa.rotation.y
+  hit(spa.position.x+1.192*sin(springAngle),spa.position.z+1.192*cos(springAngle),9.02,2.39,springAngle)
   unit(92.1,8.094,99.5,12.7,8,'Imperial Pharmacy',green,2,plaster,{awning:true})
   unit(99.5,12.7,109.6,19,9,'Framptons',ink,3,plaster,{balcony:true})
   unit(106,27,90.3,15.1,9,'And So To Bed',ink,3,plaster)
@@ -124,15 +138,10 @@ export function world(){
   row(-47.5,20.4,-69,17.7,11,[[-59,'Sussex House',white,3,plaster,{balcony:true}],[-69,'Tunbridge Wells Art Society',ink,3,plaster]])
   // Lime trees and ginkgo from the 2025 tree survey. The diameter (in metres)
   // sets the clear soil around each trunk and the collision radius.
-  const soil=pbr('gravelly_sand',0x847564,.98)
   for(const [id,x,z,d] of streetTrees){
     const y=ground(x,z)
     place(g,tree(id,false,id),x,y,z)
-    disc(x,z,d*.58+.037)
-    const radius=.30+.78*d
-    const bed=cyl(g,soil,x,y-.046,z,radius,radius,.102,32)
-    bed.rotation.z=Math.atan(ground(x+.5,z)-ground(x-.5,z))
-    bed.rotation.x=-Math.atan(ground(x,z+.5)-ground(x,z-.5))
+    disc(x,z,d*.58+(id===121?.12:.037))
   }
   function plant(x,z,scale=1){
     const t=place(g,tree(seed++,true),x,ground(x,z),z,rng()*6)
@@ -151,9 +160,11 @@ export function world(){
   hit(-36.42,7.46,.04,2.19)
   hit(-36.84,5.36,.9,.04);hit(-36.84,6.39,.9,.04)
   hit(-32.52,9.39,4.4,.18)
+  hit(-32.52,9.56,5.8,.05)
   hit(-32.52,8.7,2.63,1.18)
   for(const s of [-1,1]){
     hit(-32.52+s*3.4,4.76,1.42,.04,-s*PI/4)
+    hit(-32.52+s*3.4,9.06,1.42,.05,s*PI/4)
     hit(-32.52+s*2.885,9,1.74,.23,s*.503)
     hit(-32.52+s*3.52,8.69,.48,.41)
     disc(-32.52+s*3.528,6.364,.111)
@@ -180,19 +191,7 @@ export function world(){
   for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
   for(let x=-61;x<=-19;x+=5.5)prop(F.bollard(),x,19.2+(x+61)*.076,.12)
   for(let i=0;i<6;i++)prop(F.bollard(),99+i*1.37,17+i*.84,.12)
-  // Leaf litter and grit accumulate along the tree line and the foot of the kerb.
-  const colors=[0x987644,0x6b552b,0x9b6829,0x9c8433,0xbf9239,0x614e29,0x756735]
-  for(let i=0;i<1300;i++){
-    const x=-81+rng()*152
-    let z=x< -12?1.1+(rng()-.5)*4:-1.35+(rng()-.5)*1.52
-    if(x>4&&x<59&&rng()<.55)z=.27+rng()**2*.89
-    const r=.016+rng()**2*.061
-    if((z>0&&ground(x,z)>lower(x,z)+.12&&x>-12)||rng()<.12)continue
-    const o=cyl(g,colors[i%colors.length],x,ground(x,z)+.007,z,1,1,.004,5)
-    o.scale.set(r,.6,.45*r)
-    o.rotation.y=rng()*6.28
-    o.rotateX((rng()-.5)*.28)
-  }
+  treeGround(g,streetTrees)
   streets(g,plant)
   passage(g,footprints)
   mews(g,footprints,plant)

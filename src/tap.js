@@ -179,7 +179,7 @@ function taproom(g){
   // Close the gap to the upper parade with the first-storey rooms above
   // the outdoor seating, as seen in the laser returns at about +4.5 m.
   masonry(g,honey,-.298,2.246,10.408,6.178,4.59,.146)
-  const side=wallFrame(g,-3.22,10.76,2.763,10.76)
+  const side=wallFrame(g,-3.22,10.76,2.763,10.76,true)
   elevation(side,honey,-.604,4.526,[[1.277,.574,1.118,1.6,'sash'],[4.173,.575,1.188,1.6,'sash']])
   cornice(side,4.531)
   // Narrow continuation of the weatherboard bay on the Upper Walk.

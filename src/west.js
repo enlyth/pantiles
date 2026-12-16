@@ -576,6 +576,7 @@ function serviceYard(g,{brick,slate}){
 // Street-facing bays of the modern block. Register the bronze frames to the
 // existing context model by using the actual two vertices along the road.
 function potteries(g,{stone,brick,sign,hedge}){
+  hit(-85.442,11.344,.71,.344,0,false)
   const x=-85.08,z=11.52,X=-88,Z=33.2
   const angle=PI-Math.atan2(Z-z,X-x),length=hypot(X-x,Z-z)
   const p=place(g,group(),(x+X)/2,0,(z+Z)/2,angle)

@@ -93,11 +93,14 @@ function houses(g){
   const front=office(g,-8.8,61.6,6.5,61.5,[1.023,3.148,6.455,8.574,12.339,14.46],[1.06,5.161,10.262,13.41],[],{noPosts:true})
   for(const a of [2.91,12.052])lampBracket(front,a,3.879,.398)
   pipe(front,.152,.106,9.841,.532);pipe(front,15.217,.167,9.823,.561)
+  hit(-8.645,61.9,.213,.505,0,false)
   box(front,lead,7.36,9.81,.51,15.976,.139,.184)
   for(const x of [4.093,7.855,11.68]){
     masonry(front,brick,x,1.795,.102,.321,3.229,.412)
+    hit(x-8.8,61.7-x*.1/15.3,.321,.412,front.rotation.y,false)
   }
   const shoulder=office(g,11.1,65,11.2,74.3,[1.364,4.623,7.681],[.866],[3.744,7.834],{width:1.335})
+  hit(10.973,69.57,.234,9.43,.011,false)
   for(const a of [.15,5.865])masonry(shoulder,honey,a,1.792,.148,.388,3.28,.441)
   lampBracket(shoulder,8.981,3.59,.369)
   pipe(shoulder,9.23,.295,9.842,.458)

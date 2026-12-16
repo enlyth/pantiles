@@ -635,17 +635,23 @@ export function bandstand(){
   octagon(g,white,4.11,2.983,1.397,3.353,.18)
   octagon(g,cream,4.134,3.004,1.413,3.533,.051)
   box(g,cream,0,3.35,0,3.589,.041,2.749)
+  const lens=new T.MeshStandardMaterial({color:0xffefcf,emissive:0xffd08d})
+  lens.userData.light='sconce'
   for(const s of [-1,1]){
     box(g,white,1.789*s,3.319,0,.103,.1,2.83)
     box(g,white,0,3.319,1.368*s,3.539,.1,.103)
     for(const t of [-1,1]){
       cyl(g,white,s*.959,3.3,t*.774,.143,.058,.143,20)
       cyl(g,iron,s*.959,3.269,t*.774,.105,.01,.105,20)
-      cyl(g,cream,s*.959,3.26,t*.774,.068,.012,.068,20)
+      cyl(g,lens,s*.959,3.26,t*.774,.068,.012,.068,20)
+      const light=group('Stage downlight')
+      light.position.set(s*.959,2.86,t*.774)
+      light.userData.intensity=2.9
+      g.add(light)
     }
     box(g,iron,s*2.595,3.289,2.836,.049,.141,.05)
     box(g,iron,s*2.595,3.192,2.836,.222,.132,.12).rotation.x=.613
-    box(g,cream,s*2.595,3.151,2.893,.187,.096,.012).rotation.x=.613
+    box(g,lens,s*2.595,3.151,2.893,.187,.096,.012).rotation.x=.613
   }
   roofing(g)
   return g

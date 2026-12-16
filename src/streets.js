@@ -33,6 +33,8 @@ export function streets(g,plant){
   // Top of Swan Passage. Keep the pedestrian tunnel legible from either direction.
   const passage=place(g,group(),-16.13,upper(-16),-8.25,-.067)
   for(const x of [-.77,.77]){
+    const a=passage.rotation.y
+    hit(passage.position.x+x*Math.cos(a)-3.7*Math.sin(a),passage.position.z-x*Math.sin(a)-3.7*Math.cos(a),.121,7.55,a)
     box(passage,0x463e37,x,.26,-3.7,.1,.52,7.55)
     box(passage,iron,x,.56,-3.7,.114,.07,7.55)
     for(const z of [-.07,-2.75,-5.3]){
@@ -74,7 +76,8 @@ export function streets(g,plant){
   for(const [x,z] of [[-76.9,7.7],[52.5,24.7],[66,25],[69,24.8],[74,24.1],[88,13.7],[91,15],[94,17]]){
     place(g,planter({seed:Math.floor(x*8)}),x,ground(x,z),z);disc(x,z,.38)
   }
-  for(const [x,z,w,a,text] of [[-62,10.16,1.24,PI,'UPPER WALK'],[-14,10.53,1.25,0,'LOWER WALK'],[54,-.11,1.45,0,'BATH SQUARE']]){
+  for(const [x,z,w,a,text] of [[-62,10.518,1.24,0,'UPPER WALK'],[-14,10.53,1.25,0,'LOWER WALK'],[54,-.232,1.45,0,'BATH SQUARE'],[33.64,-.232,1.27,0,'FISH MARKET']]){
     sign(g,text,x,upper(x)-.25,z,a,w)
+    if(z<0)hit(x,z,w,.045,a,false)
   }
 }

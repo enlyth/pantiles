@@ -16,14 +16,17 @@ export function ground(x,z){
   if(x>=4.94&&x<=13.19&&z>=16.46&&z<=18.75)return lerp(1.602,lower(13.19,z),ramp(x,10.67,13.19))
   if(z>23){
     if(x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return patioHeight(x)
-    if(x>=-35.5&&x< -32&&z>=44.95&&z<=50.36)return lerp(-.812,.23,ramp(x,-35.5,-33.06))
+    if(x>=-35.69&&x< -32&&z>=44.95&&z<=50.36)return lerp(lower(-35.69,z),.23,ramp(x,-35.69,-33.25))
     return lower(x,z)
   }
   if(x< -68&&z>=edge&&z<10.5&&z>diagonal(x))return lindenHead(x,z)
   // The bandstand's three side steps are on its south-west face.
   const dx=abs(x+32.52),dz=abs(z-6.91)
   if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return upper(-32.52)+.55
-  if(x>=-37.32&&x<=-36.42&&abs(z-5.91)<.47)return lerp(upper(x),upper(-32.52)+.55,ramp(x,-37.32,-36.42))
+  if(x>=-37.32&&x<=-36.42&&abs(z-5.91)<.47){
+    const top=upper(-32.52)
+    return lerp(upper(x),top+.415,ramp(x,-37.32,-36.51))+.135*ramp(x,-36.51,-36.42)
+  }
   if(x<-12&&z<10.5&&x>=-91)return upper(x)
   if(x>=-12&&x<=71&&z<edge)return upper(x)
   if(x>=-12&&x<-3&&z<=6.7)return lerp(upper(x),lower(x,6.7),ramp(z,edge,6.7))
@@ -46,14 +49,14 @@ export function polygonBounds(){
 }
 export function terrain(){
   const g=group()
-  const flags=pbr('stone_pavers',0xffffff,.92),red=pbr('square_pavers'),gravel=pbr('gravelly_sand',0xffffff,.72),road=pbr('brick_pavement_02'),stone=pbr('cobblestone_floor_03')
+  const flags=pbr('stone_pavers',0xffffff,.92),red=pbr('square_pavers'),gravel=pbr('gravelly_sand',0xffffff,.72),road=pbr('brick_pavement_02')
   const setts=pbr('brick_pavement_04',0xffffff,.51),bricks=pbr('brick_pavement_04',0xffffff,.61)
   const yard=pbr('herringbone_pavement_03',0xffffff,.45),asphalt=pbr('asphalt_04',0xb6babe,.45)
   setts.color.setRGB(1.74,2.38,2.71)
   bricks.color.setRGB(1.81,1.43,1.35)
   yard.color.setRGB(3.02,2.67,2.5)
   flags.color.setRGB(1.78,1.87,1.98);gravel.color.setRGB(1.04,1.25,1.49);red.color.setRGB(1.41,1.54,1.48)
-  for(const m of [flags,red,gravel,road,stone,setts,bricks,yard,asphalt]){m.vertexColors=true;receivers.add(m)}
+  for(const m of [flags,red,gravel,road,setts,bricks,yard,asphalt]){m.vertexColors=true;receivers.add(m)}
   // Surface strips have continuous metre-based UVs and a shallow ambient falloff under the arcade.
   function patch(a,b,c,d,fn,m,repeat=3,shade=false){
     const v=[],uv=[],idx=[],col=[]
@@ -111,12 +114,18 @@ export function terrain(){
   patch(71,72.8,-18,edge,lower,red,3.9)
   patch(72.8,76,-18,edge,lower,red,3.9)
   patch(76,119,-18,35,lower,red,3.9)
-  function wall(x,z,X,Z,f,h=0,mat=stone){
+  const sandstone=pbr('sandstone_blocks_05',0xc7c0ba,.84)
+  sandstone.vertexColors=true
+  function wall(x,z,X,Z,f,h=0,mat=sandstone){
     const v=[],u=[],i=[],c=[]
     const len=Math.hypot(X-x,Z-z),n=Math.ceil(len*2)
     for(let k=0;k<=n;k++){
       const a=lerp(x,X,k/n),b=lerp(z,Z,k/n),y=f(a,b)+h
-      v.push(a,-.24,b,a,y,b);u.push(k*len/n/2,0,k*len/n/2,y/2);c.push(.38,.33,.32,1,1,1)
+      const bottom=min(lower(a,b),y-.08)-.1
+      const age=.87+.092*cos(a*.46+b)+.047*sin(a*1.62)
+      v.push(a,bottom,b,a,y,b)
+      u.push(k*len/n/1.87,.985+(bottom-y)/1.79,k*len/n/1.87,.985)
+      c.push(.41*age,.46*age,.36*age,age,age,age)
       if(k)i.push(2*k-2,2*k,2*k+1,2*k-2,2*k+1,2*k-1)
     }
     mat.side=T.DoubleSide
@@ -125,13 +134,19 @@ export function terrain(){
   wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper);wall(-91,-18,-91,10.5,upper)
   wall(-12,10.5,-12,edge,upper)
   wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)
-  const stoneBlock=pbr("cobblestone_floor_03",0xd7cabb,.6)
   const curb=pbr("stone_pavers",0xffffff,.3),iron=paint(0x232426,.38,.56)
   function fence(x,z,X,Z,rail=true){
     const n=Math.ceil(Math.hypot(X-x,Z-z)/2.7),rot=-Math.atan2(Z-z,X-x)
     for(let i=0;i<n;i++){
       const a=lerp(x,X,(i+.5)/n),b=lerp(z,Z,(i+.5)/n),w=Math.hypot(X-x,Z-z)/n,y=upper(a)
-      box(g,curb,a,y+.04,b,w+.008,.16,.28,rot)
+      const coping=new T.BoxGeometry(w-.006,.159,rail?.285:.361)
+      const pos=coping.attributes.position,uv=coping.attributes.uv
+      for(let k=0;k<pos.count;k++){
+        const u=pos.getX(k),v=pos.getY(k),d=pos.getZ(k)
+        pos.setY(k,v+upper(a+u*cos(rot))-y)
+        uv.setXY(k,(a+(k<8?d:u))/2.3,((k>=8&&k<16?-d:v)+b)/2.3)
+      }
+      mesh(g,coping,curb,a,y+.04,b+(rail?0:.109),rot)
       if(rail)place(g,railing(w),a,y+.11,b,rot)
     }
     hit((x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.23,rot)
@@ -160,6 +175,8 @@ export function terrain(){
         const x=lerp(a,b,(j+.5)/slabs),w=(b-a)/slabs
         const y=height(x,i),s=(height(x+w/2,i)-height(x-w/2,i))/w
         block(x,y,z,w-.003,dy+.002,.39,s)
+        const fill=y-lower(x,z)-.235
+        if(fill>.03)block(x,y-.357,z,w-.021,dy+.01,fill,s)
         block(x,y+.001,z+dy/2,w-.003,.04,.046,s)
       }
     }
@@ -185,10 +202,10 @@ export function terrain(){
     else {
       fence(a,edge-.1,b,edge-.1,false)
       hit(a,.5,.05,1.8);hit(b,.5,.05,1.8)
-      for(let k=a;k<b;k+=.8){
-        const w=min(.8,b-k)
-        box(g,stoneBlock,k+w/2,upper(k)-.38,edge+.03,w-.009,.79,.24)
-      }
+      // Face and returns under the York stone coping.
+      wall(a,edge+.15,b,edge+.15,upper)
+      wall(a,edge,a,edge+.15,upper)
+      wall(b,edge+.15,b,edge,upper)
     }
   }
   for(let i=0;i<5;i++){
@@ -196,7 +213,7 @@ export function terrain(){
     const y=lerp(upper(71),lower(72.8,edge),i/5)
     for(let j=0;j<12;j++){
       const z=edge-1.3*(j+.5)
-      block(x,y,z,1.298,.362,.48,0,PI/2)
+      block(x,y,z,1.298,.362,max(.48,y-lower(x,z)+.04),0,PI/2)
       block(x+.18,y+.001,z,1.298,.04,.046,0,PI/2)
     }
     const corner=mesh(g,new T.CylinderGeometry((i+1)*.36,(i+1)*.36,.66,9,1,false,0,PI/2),treadMat,71,y-.33,edge)

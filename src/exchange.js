@@ -68,7 +68,7 @@ function rearEntry(g){
   // Survey height rises about a metre over six stone treads.
   for(let i=0;i<6;i++){
     const x=-35.5+(i+.5)*2.44/6,z=47.658
-    const y=-.812+1.042*(i+1)/6
+    const y=-.87+1.1*(i+1)/6
     for(let j=0;j<4;j++){
       masonry(g,blockStone,x,y-.58,z+(j-1.5)*1.347,.412,1.16,1.342)
       masonry(g,blockStone,x-.181,y-.024,z+(j-1.5)*1.347,.068,.048,1.345)
@@ -76,6 +76,7 @@ function rearEntry(g){
   }
   for(const z of [44.948,50.367]){
     hit(-34.177,z,2.977,.158)
+    disc(-34.841,z,.25)
     masonry(g,brick,-34.004,-.064,z,3.232,1.933,.213)
     masonry(g,blockStone,-34.004,.922,z,3.243,.102,.239)
     place(g,planter({seed:352}),-34.841,.979,z)
