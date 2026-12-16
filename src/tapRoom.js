@@ -101,7 +101,9 @@ function shell(g){
   wall(cream,11.494,11.306,4.676,.173,1.756)
   wall(red,13.791,13.813,.179,5.116,1.756)
   wall(cream,11.476,16.311,4.564,.177,1.756)
-  wall(brick,6.789,16.331,4.978,.208)
+  // Stop inside the chamfered reveal. A square end past x=4.416 would
+  // emerge through the brickwork behind the terrace drinks board.
+  wall(brick,6.859,16.331,4.838,.208)
   wall(brick,9.211,14.596,.247,3.337)
   wall(cream,9.366,14.615,.071,3.332,1.756)
   wall(brick,9.172,11.483,.338,.192)

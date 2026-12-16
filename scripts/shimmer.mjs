@@ -42,7 +42,9 @@ function measure({step,count}){
     ['gables',24.485,76.844,.607,.237],['limes',-26.43,.1,4.02,.19],
     ['market',53.31,23.22,-1.61,.14],['sashes',47,.23,3.05,.29],
     ['cookware',8.44,4.98,-1.707,-.069],['lenses',67.53,-10.84,1.445,-.06],
-    ['railings',-57,76.2,1.85,.106],['mortar',10.19,39.19,-1.504,.183]
+    ['railings',-57,76.2,1.85,.106],['mortar',10.19,39.19,-1.504,.183],
+    ['Duke gable',47.226,.253,-1.624,.887],['Duke west',38.05,.383,-.461,.57],
+    ['Mad Dog list',3.26,17.2,.831,-.267]
   ]){
     view(x,z,yaw,pitch)
     const stride=step*2*Math.tan(camera.fov*Math.PI/360)/h

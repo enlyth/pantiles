@@ -1007,18 +1007,38 @@ export function building({
     }
   }
   function pubRoof(){
-    const peak=2.758,pitch=Math.atan2(peak,half)
+    const peak=2.758,slope=Math.hypot(half,peak),c=half/slope,s=peak/slope
+    // A single mitred profile meets at the ridge. The thicker bargeboard
+    // covers the slate edge on both faces, including the visible underside.
+    function gable(depth,thickness,overhang){
+      const x=half+overhang*c,y=-overhang*s
+      const dx=thickness*s/2,dy=thickness*c/2,rise=thickness/(2*c)
+      const outline=new T.Shape()
+      outline.moveTo(0,peak+rise)
+      outline.lineTo(x+dx,y+dy)
+      outline.lineTo(x-dx,y-dy)
+      outline.lineTo(0,peak-rise)
+      outline.lineTo(-x+dx,y-dy)
+      outline.lineTo(-x-dx,y+dy)
+      outline.closePath()
+      return new T.ExtrudeGeometry(outline,{depth,bevelEnabled:false})
+    }
+    const roof=gable(d+.04,.17,.2365),verge=gable(.2,.2,.255)
+    // Keep the courses running along the ridge at their original scale.
+    const {position,normal,uv}=roof.attributes
+    for(let i=0;i<position.count;i++)if(!normal.getZ(i)){
+      const z=position.getZ(i)
+      uv.setXY(i,(normal.getX(i)>0?d+.04-z:z)/3.11,position.getY(i)/s/3.11)
+    }
+    add(roof,slate,0,H,-d-.02)
     for(const s of [-1,1]){
       const g=pivot(0,H,-d/2,s*Math.PI/2)
-      block(0,peak/2,half/2,d+.295,.17,Math.hypot(half,peak)+.473,slate,3.11,g).rotation.x=pitch
       box(0,-.023,half+.131,d+.438,.139,.171,iron,g)
       if(s===1)for(const x of [-3.78,0,3.78]) dormer(g,x,.251,half-.592)
       const wall=pivot(0,H,s===1?0:-d,s===1?0:Math.PI)
       add(triangle(w,peak),stucco,0,0,0,1,1,1,wall)
-      for(const k of [-1,1]){
-        box(k*w/4,peak/2,.074,Math.hypot(half,peak)+.343,.17,.203,iron,wall).rotation.z=-k*pitch
-        box(k*.814,peak/2-.328,.043,.128,1.841,.136,iron,wall)
-      }
+      add(verge,iron,0,0,-.02,1,1,1,wall)
+      for(const k of [-1,1])box(k*.814,peak/2-.328,.043,.128,1.841,.136,iron,wall)
       box(0,.193,.039,w-.21,.107,.139,iron,wall)
       box(0,peak/2,.046,.122,peak,.163,iron,wall)
       box(0,.663,.053,w-1.663,.112,.102,iron,wall)
@@ -1860,8 +1880,8 @@ export function building({
   // the first storey only and host roof extends just to the old building line.
   const eave=veranda?0:P
   const over=roofParapet?.06:.18
-  // The bank has a visible return to the cornice at its freestanding end.
-  const endLip=name==='Framptons'?.026:0
+  // Let the projecting cornice return past the stucco at exposed ends.
+  const endLip=name==='Framptons'?.026:duke?.014:0
   box(0,H-.13,eave+.046,w+endLip,.132,.229,cream)
   box(0,H-.045,eave+.077,w+endLip*2,.054,.282,stoneGrey)
   box(0,H+.013,eave+.086,w+endLip*3,.103,.306,cream)
