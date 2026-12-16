@@ -20,8 +20,12 @@ import {pubFloor} from './pubFloor.js'
 import {grade,linden,diagonal,patioHeight} from './grades.js'
 
 // Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
-export const upper=x=>profile(x,[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36],[88,.936]])
-const lane=(x,z)=>lerp(profile(x,[[-11,.09],[-3,1.28],[5,1.30],[35,1.2],[65,.70],[71,.56],[88,.2],[96,.12],[117,.6]]),profile(x,[[-20,0],[55,.04],[90,.12],[120,.45]]),ramp(z,2,21))
+const promenade=[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36],[88,.936]]
+const laneFront=[[-11,.09],[-3,1.28],[5,1.30],[35,1.2],[65,.70],[71,.56],[88,.2],[96,.12],[117,.6]]
+const laneBack=[[-20,0],[55,.04],[90,.12],[120,.45]]
+const frontage=[[-80,-6],[-40,-7],[0,-10],[40,-10],[70,-7]]
+export const upper=x=>profile(x,promenade)
+const lane=(x,z)=>lerp(profile(x,laneFront),profile(x,laneBack),ramp(z,2,21))
 export const lower=(x,z)=>grade(x,z,lerp(lane(x,z),.11,ramp(z,2,6.7)*ramp(x,3,-3)))
 const lindenHead=(x,z)=>lerp(lerp(upper(x),linden(z),ramp(z,-.4,1.15)),lower(x,z),ramp(z,5.6,10.5))
 const edge=-.4
@@ -159,7 +163,7 @@ export function terrain(){
       v.push(x,fn(x,z),z)
       if(m===bricks)uv.push(z/repeat,x/repeat)
       else uv.push(x/repeat,-z/repeat)
-      const front=profile(x,[[-80,-6],[-40,-7],[0,-10],[40,-10],[70,-7]])
+      const front=profile(x,frontage)
       let value=(shade?.81+.19*ramp(z,front,front+4.5):1)*(.95+.045*sin(x*2+z)*cos(z*2)+.06*sin(x*.76+z*.71))
       const damp=(.5+.5*cos(x*.62-z*.12)*sin(.85*z+sin(x)*.6))**4
       col.push(value*(1-.20*damp),value*(1-.115*damp),value*(1-.175*damp))

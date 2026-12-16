@@ -10,6 +10,7 @@ export const diagonal=x=>-.4+(x+84)*10.9/16
 const returnRoad=[[-78,-1.15],[-72,-1.02],[-65,-.91],[-52,-.81],[-47,-.92],[-41,-.83]]
 const serviceLane=[[35,-.32],[45,-.83],[55,-.97],[59.2,-.98],[64,-1.03],[68,-.97],[71,-.9]]
 const lane=[[-42,-.99],[-38,-.89],[-34,-.79],[-30,-.65],[-25,-.4],[-20,-.25],[-18.4,-.23],[-14,-.04],[-12,0],[-10,.38],[-8,.46],[-2,.69],[.5,.784]]
+const stableTop=[[12,.79],[14,.98],[19,1.92],[23,2.37],[28,2.55]]
 const southCourt=[[-11,.17],[-6,.29],[0,.34],[10,.34],[14,.46]]
 const northCourt=[[-11,.17],[-8,.2],[0,.26],[8,.22],[13,.24]]
 const passage=[[21,.11],[23.5,.15],[33,.28],[36,.29],[42,.33],[49,.29],[57,.24],[62,.22]]
@@ -73,7 +74,7 @@ function generalGrade(x,z,original){
   }
   // Courtyard east of the pub, including the three steps at the old stables.
   const court=lerp(profile(x,northCourt),profile(x,southCourt),ramp(z,62,69))
-  const high=lerp(.79,profile(x,[[12,.79],[14,.98],[19,1.92],[23,2.37],[28,2.55]]),ramp(x,11,13))
+  const high=lerp(.79,profile(x,stableTop),ramp(x,11,13))
   const terrace=lerp(profile(x,lane),high,ramp(x,-2,.5))
   const level=lerp(court,terrace,ramp(z,69.5,74.2))
   const step=lerp(court,terrace,ramp(z,71.916,73.176))

@@ -81,7 +81,10 @@ async function scan({extra,save,mode,poses}){
     [47.226,.253,-1.624,.887],[45.15,1.917,-1.011,1.056],[54.991,-.199,-2.575,.558],
     [38.05,.383,-.461,.57],[39.85,10.238,-.086,.992],[27.322,-.511,-.251,.339],
     [3.26,17.2,.831,-.267],[2.643,16.438,.148,-.275],[1.63,17.67,.809,.393]]
-  views.push(...poses)
+  // Nearly black slate and timber can alternate along the Duke's
+  // entire verge without crossing the normal colour threshold.
+  const gable=[47,.451,-1.5708,.913]
+  views.push(gable,...poses)
   let seed=665
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let i=0;i<extra;){
@@ -113,12 +116,13 @@ async function scan({extra,save,mode,poses}){
         high[i]=Math.max(high[i],pixels[i])
       }
     }
+    const threshold=pose===gable?6:33
     let changed=0,peak=0
     const sites=[]
     for(let i=0;i<pixels.length;i+=4){
       const diff=Math.max(high[i]-low[i],high[i+1]-low[i+1],high[i+2]-low[i+2])
       peak=Math.max(peak,diff)
-      if(diff<33)continue
+      if(diff<threshold)continue
       changed++
       const u=i/4%w,v=h-1-Math.floor(i/4/w)
       if(sites.length<1024)sites.push([u,v,diff])

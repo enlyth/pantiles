@@ -1,3 +1,4 @@
+import {loadTiles} from './loadLighting.js'
 import * as T from 'three'
 
 // One local environment for each stretch of street, in metres. Each row
@@ -118,18 +119,11 @@ export const reflectionUniforms={
 
 // Store differently lit sets of panoramic captures on disk. Only
 // the current set is resident on the GPU. Mip levels stay inside each view.
-export async function loadGlass(mode){
+export async function loadGlass(mode,signal){
   if(window.pantilesCapture)return null
-  const img=await new T.ImageLoader().loadAsync('./lighting/glass-'+mode+'.webp')
-  const w=img.width/columns,h=w/2,size=w*h*4
-  const canvas=document.createElement('canvas')
-  canvas.width=w;canvas.height=h
-  const ctx=canvas.getContext('2d',{willReadFrequently:true})
-  const pixels=new Uint8Array(size*probes.length)
-  for(let i=0;i<probes.length;i++){
-    ctx.drawImage(img,-(i%columns)*w,-Math.floor(i/columns)*h)
-    pixels.set(ctx.getImageData(0,0,w,h).data,i*size)
-  }
+  const data=await loadTiles(mode,columns,probes.length,signal)
+  if(!data||signal?.aborted)return null
+  const {pixels,w,h}=data
   const tex=new T.DataArrayTexture(pixels,w,h,probes.length)
   tex.format=T.RGBAFormat;tex.type=T.UnsignedByteType
   tex.generateMipmaps=true;tex.wrapS=T.RepeatWrapping

@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {decodeVolume} from './lightCodec.js'
-import {street,rooms,atlasSize,placeVolume,length as volumeBytes,roomUV} from './lightVolumes.js'
+import {loadFields} from './loadLighting.js'
+import {street,atlasSize,roomUV} from './lightVolumes.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
@@ -48,14 +48,6 @@ const fieldUniforms={
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
   moon:{value:0},lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
-async function loadVolume(name,bytes){
-  const url=T.DefaultLoadingManager.resolveURL('./lighting/'+name+'.bin')
-  const response=await fetch(url)
-  if(!response.ok)throw Error('Missing lighting grid '+name)
-  const source=response.body||(await response.blob()).stream()
-  const stream=source.pipeThrough(new DecompressionStream('gzip'))
-  return decodeVolume(new Uint8Array(await new Response(stream).arrayBuffer()),bytes)
-}
 function lightTexture(data,x,y,z){
   const t=new T.Data3DTexture(data,x,y,z)
   t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=t.magFilter=T.LinearFilter
@@ -65,14 +57,7 @@ function lightTexture(data,x,y,z){
 async function loadField(){
   if(!('DecompressionStream' in window))return false
   const [w,h,d]=atlasSize
-  const atlas=new Uint8Array(2*volumeBytes(atlasSize))
-  const [outside]=await Promise.all([
-    loadVolume('irradiance',volumeBytes(street.size)),
-    ...Object.entries(rooms).map(async([name,r])=>{
-      const data=await loadVolume(name,2*volumeBytes(r.size))
-      placeVolume(atlas,data,r)
-    })
-  ])
+  const {outside,atlas}=await loadFields()
   fieldUniforms.lightField.value=lightTexture(outside,...street.size)
   fieldUniforms.roomField.value=lightTexture(atlas,w,h,2*d)
   return true
@@ -385,6 +370,13 @@ export async function daylight(renderer,scene,compact,initial){
   const glass=!!(field&&pan)
   const sun=new T.DirectionalLight()
   sun.castShadow=true
+  // A light-only view builds the shared shadow map before rendering
+  // the player's view. The sun still sees all ordinary layer-zero casters.
+  const shadowView=new T.OrthographicCamera(-1,1,1,-1,1,2)
+  const shadowPass=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  shadowView.layers.set(1)
+  sun.layers.enable(1)
+  sun.shadow.camera.layers.enable(1)
   function shadows(low){
     const size=Math.min(renderer.capabilities.maxTextureSize,low?3584:8192)
     const height=Math.round(size*(low?.625:.75))
@@ -406,7 +398,7 @@ export async function daylight(renderer,scene,compact,initial){
   const probe=new T.CubeCamera(.18,250,cube)
   probe.position.set(32,4,-3.8)
   const materials=new Set()
-  let current,requested=initial
+  let current,pending
   function apply(time,texture,reflections){
     current=time
     const s=times[time]
@@ -441,6 +433,12 @@ export async function daylight(renderer,scene,compact,initial){
   let last=0,adjusting=false
   return {
     shadows,
+    renderShadows(){
+      const previous=renderer.getRenderTarget()
+      renderer.setRenderTarget(shadowPass)
+      try{renderer.render(scene,shadowView)}
+      finally{renderer.setRenderTarget(previous)}
+    },
     get adjusting(){return adjusting},
     expose(position){
       const s=times[current]
@@ -481,10 +479,19 @@ export async function daylight(renderer,scene,compact,initial){
     get current(){return current},
     async set(time){
       if(!presets.includes(time))return
-      requested=time
-      if(time!==current){
-        const [map,refl]=await Promise.all([loadSky(time),glass?loadGlass(time):null])
-        if(requested===time)apply(time,map,refl)
+      // Rapid presses of L must never keep several 104 MB reflection
+      // sets in flight or replace the last choice with a stale result.
+      pending?.abort()
+      if(time===current)return
+      const request=pending=new AbortController()
+      const {signal}=request
+      try{
+        const [map,refl]=await Promise.all([loadSky(time),glass?loadGlass(time,signal):null])
+        if(!signal.aborted)apply(time,map,refl)
+      }catch(error){
+        if(!signal.aborted)throw error
+      }finally{
+        if(pending===request)pending=undefined
       }
     }
   }

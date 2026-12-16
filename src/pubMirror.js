@@ -80,9 +80,7 @@ export function reflections(renderer,scene,world,filterScene){
       panel.material.uniforms.image.value=target.texture
     }else if(target.width!==w)target.setSize(w,h)
     const old=renderer.getRenderTarget()
-    if(renderer.shadowMap.needsUpdate){
-      filterScene.reveal()
-    }else filterScene(through,true)
+    filterScene(through,true)
     panel.visible=false
     try{
       renderer.setRenderTarget(target)

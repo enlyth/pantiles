@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {loadTexture} from './images.js'
 // Only the portable build supplies an in-memory asset table.
 if(window.pantilesAssets){
   T.DefaultLoadingManager.setURLModifier(url=>{
@@ -23,18 +24,20 @@ export const clamp=(x,a=0,b=1)=>max(a,min(x,b))
 export const lerp=(a,b,t)=>a+(b-a)*t
 export const ramp=(x,a,b)=>clamp((x-a)/(b-a))
 export function profile(x,points) {
+  let a=points[0]
   for(let i=1;i<points.length;i++){
-    const [b,q]=points[i], [a,p]=points[i-1]
-    if(x<=b)return lerp(p,q,ramp(x,a,b))
+    const b=points[i]
+    if(x<=b[0])return lerp(a[1],b[1],ramp(x,a[0],b[0]))
+    a=b
   }
-  return points.at(-1)[1]
+  return a[1]
 }
 export function random(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
 export const group=()=>new T.Group()
 export function place(g,obj,x,y,z,rot=0) {
   g.add(obj); obj.position.set(x,y,z);obj.rotation.y=rot;return obj
 }
-const colors=new Map(),textures=new Map(),loader=new T.TextureLoader()
+const colors=new Map(),textures=new Map()
 export function paint(color,roughness=.78,metalness=0){
   if(color.isMaterial)return color
   let k=[color,roughness,metalness].join()
@@ -45,7 +48,7 @@ export function paint(color,roughness=.78,metalness=0){
 export function textureFile(path,srgb=true,anisotropy=6){
   const id=(srgb?'color/':'data/')+path
   if(!textures.has(id)){
-    const t=loader.load('./'+path)
+    const t=loadTexture('./'+path)
     t.name=path
     if(srgb)t.colorSpace=T.SRGBColorSpace
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy

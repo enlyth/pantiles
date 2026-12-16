@@ -96,6 +96,19 @@ async function inspect(){
       if(d<-.025)issues.push({one:'Parasol ('+round(a.x)+', '+round(a.z)+')',two:fmt(b),overlap:round(-d)})
     }
   }
+  // The brick return inside Mad Dog used to cut through the outside
+  // drinks board. Cast perpendicular to the chamfer from the terrace,
+  // stopping at the printed face 41 mm proud of the wall.
+  const cellar=root.getObjectByName('Mad Dog Brewery — cellar, taproom and snug')
+  if(!cellar)throw Error('Missing Mad Dog cellar')
+  const c=Math.SQRT1_2,ray=new T.Raycaster(undefined,new T.Vector3(c,0,-c),0,.21-.041)
+  let through=0
+  for(let u=1.71;u<2.43;u+=.02){
+    ray.ray.origin.set(2.716+c*(u-.21),.752,14.735+c*(u+.21))
+    const [hit]=ray.intersectObject(cellar)
+    if(hit)through=max(through,ray.far-hit.distance)
+  }
+  if(through>.001)issues.push({one:'Mad Dog drinks board',two:'cellar wall',overlap:round(through)})
   issues.sort((a,b)=>b.overlap-a.overlap)
   return {props,issues}
 }

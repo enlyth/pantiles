@@ -15,7 +15,7 @@ const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
 let walk,pointer,refreshMap,prefs,sound
-let dirty=true,noticeTimer,requested='day',lastDistance=-1
+let dirty=true,suspended=false,noticeTimer,requested='day',lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
   $('notice').textContent=text;$('notice').hidden=false
@@ -149,6 +149,19 @@ function controls(){
   addEventListener('keyup',e=>walk.keys.delete(e.code))
   addEventListener('blur',stop)
   addEventListener('resize',()=>{resize();refresh()})
+  scene.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    suspended=true
+    stop()
+    notice('Graphics paused · waiting for the browser')
+  })
+  scene.addEventListener('webglcontextrestored',()=>{
+    // Three restores the device. The old shadow map and colour
+    // history are empty and a parked camera needs a fresh frame.
+    suspended=false
+    renderer.shadowMap.needsUpdate=true
+    refresh()
+  })
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else refresh()})
 }
 let last=0,lastWind=0,settled=0
@@ -156,7 +169,7 @@ const drawWalk=()=>draw(true,true)
 function tick(t){
   const span=(t-last)*.001
   last=t
-  if(document.hidden)return
+  if(document.hidden||suspended)return
   if(panel.open){sound(0,getTime());return}
   const active=walk.step(Math.min(.083,span))
   sound(walk.head.footfall,getTime())
@@ -198,6 +211,8 @@ async function start(){
   refreshMap=makePlan(camera,route,travel)
   controls()
   walk.view(...home)
+  // Allocate both history buffers before the first mouse movement.
+  draw(true,true)
   tick(performance.now())
   window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
     get motion(){return {...walk.head.motion}},get captured(){return pointer.captured()},get walking(){return walk.walking},get remaining(){return walk.remaining}}

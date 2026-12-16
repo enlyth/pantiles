@@ -56,7 +56,12 @@ export function groupSurfaces(world,items){
       original.call(this,shader,renderer)
       shader.vertexShader='#undef USE_BATCHING\n'+shader.vertexShader
     }
+    // Visibility already measured each part in the same coordinates as
+    // this mesh. Reuse those conservative bounds without rescanning each
+    // triangle to compute a second set for Three's frustum test.
+    const bounds=new T.Box3()
     for(const part of parts){
+      bounds.union(part.box)
       const {o,children}=part
       const blocks=children||[part]
       for(const block of blocks){
@@ -70,8 +75,8 @@ export function groupSurfaces(world,items){
       replaced.add(o)
       part.o=null
     }
-    mesh.computeBoundingSphere()
-    mesh.computeBoundingBox()
+    mesh.boundingBox=bounds
+    mesh.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
     world.add(mesh)
   }
   world.children=world.children.filter(o=>{

@@ -132,10 +132,17 @@ export function batch(root){
         ix[k++]=i+(idx?idx.getX(q):q)
       }
       for(let j=0;j<position.count;j++,i++){
-        p.fromBufferAttribute(position,j).applyMatrix4(mat).toArray(v,i*3)
-        if(normal)n.fromBufferAttribute(normal,j).applyNormalMatrix(nm).toArray(norm,i*3)
+        // Keep writes into these packed Float32 arrays local. Vector3's
+        // generic toArray also receives normal JS arrays during the build.
+        const a=i*3
+        p.fromBufferAttribute(position,j).applyMatrix4(mat)
+        v[a]=p.x;v[a+1]=p.y;v[a+2]=p.z
+        if(normal){
+          n.fromBufferAttribute(normal,j).applyNormalMatrix(nm)
+          norm[a]=n.x;norm[a+1]=n.y;norm[a+2]=n.z
+        }
         if(t){uv[i*2]=t.getX(j);uv[i*2+1]=t.getY(j)}
-        c[i*3]=rgb.r*(color?color.getX(j):1);c[i*3+1]=rgb.g*(color?color.getY(j):1);c[i*3+2]=rgb.b*(color?color.getZ(j):1)
+        c[a]=rgb.r*(color?color.getX(j):1);c[a+1]=rgb.g*(color?color.getY(j):1);c[a+2]=rgb.b*(color?color.getZ(j):1)
       }
     }
     const b=new T.BufferGeometry()

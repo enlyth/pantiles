@@ -1,3 +1,5 @@
+import {originalImage} from './images.js'
+
 // Keep the full source for switching back to the high-detail setting. For
 // slower hardware, upload one lower mip as the base level once per image.
 // Leave signs and small illustrations legible, especially on narrow screens.
@@ -9,7 +11,7 @@ export function graphicsBudget(world){
       if(!image||map.isDataTexture||targets.has(map))continue
       const size=image.width*image.height
       if(size<(map.isCanvasTexture?1280*1024:768*512))continue
-      targets.set(map,image)
+      targets.set(map,originalImage(image))
     }
   }
   let low=false

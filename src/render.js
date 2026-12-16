@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {graphicsBudget} from './textures.js'
+import {enablePredecode} from './images.js'
 import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
@@ -43,11 +44,14 @@ let staticScene,lighting,filterScene,reflect,budget
 const economy=()=>quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
 export async function setTime(time){
   await lighting.set(time)
-  draw()
+  if(lighting.current===time)draw()
   return lighting.current
 }
 export const getTime=()=>lighting.current
 export async function prepare(ready,initial='day'){
+  // Compact mode resizes the source images once. Preparing full-size
+  // copies as well would only add to the peak memory on small devices.
+  enablePredecode(!economy()&&!window.pantilesCapture)
   const illumination=daylight(renderer,scene,economy(),initial)
   ready('Building the promenade')
   await new Promise(r=>setTimeout(r,45))
@@ -74,7 +78,47 @@ export async function prepare(ready,initial='day'){
   budget(economy())
   lighting=await illumination
   lighting.attach(staticScene)
+  if(!window.pantilesCapture){
+    ready('Preparing the first walk')
+    await warmScene()
+  }
   return route
+}
+
+// Compiling alone leaves images, vertex arrays and driver pipelines
+// until the first time an object is visible. Submit one tiny frame with
+// the same depth, sample count and colour format as the live view.
+async function warmScene(){
+  const hdr=renderer.extensions.has('EXT_color_buffer_float')
+  const target=hdr?new T.WebGLRenderTarget(4,4,{
+    type:T.HalfFloatType,samples:economy()?0:4,
+    depthTexture:new T.DepthTexture(4,4,renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType)
+  }):null
+  const culled=staticScene.children.filter(o=>o.frustumCulled)
+  const previous=renderer.getRenderTarget()
+  filterScene.reveal()
+  try{
+    for(const o of culled)o.frustumCulled=false
+    lighting.renderShadows()
+    renderer.setRenderTarget(target)
+    await renderer.compileAsync(scene,camera)
+    renderer.render(scene,camera)
+  }finally{
+    for(const o of culled)o.frustumCulled=true
+    renderer.setRenderTarget(previous)
+    target?.dispose()
+  }
+  // Give queued driver work time to finish behind the loading screen.
+  // Poll without blocking input or waiting for an animation frame in a
+  // background tab.
+  const gl=renderer.getContext(),fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  if(!fence)return
+  gl.flush()
+  try{
+    while(!gl.isContextLost()&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+      await new Promise(resolve=>setTimeout(resolve,8))
+    }
+  }finally{gl.deleteSync(fence)}
 }
 let quality='auto',scale=1,zoom=1
 let elapsed=0,frames=0,warmup=18
@@ -116,11 +160,16 @@ export function adapt(dt,active){
 let moving=true
 export function needsRedraw(){return moving||lighting.adjusting}
 export function draw(occlusion=true,temporal=false){
+  // The sun needs the whole precinct, even at a corner where the eye
+  // sees only one room. Keep the first colour frame on the same visibility
+  // rules as the next, including after changing light or graphics quality.
+  if(renderer.shadowMap.needsUpdate){
+    temporal=false
+    filterScene.reveal()
+    lighting.renderShadows()
+  }
   const mirror=reflect(camera,economy())
-  // Shadows are cached across the precinct. Rebuild from all casters, even
-  // at a corner where the eye and the sun see entirely different blocks.
-  if(renderer.shadowMap.needsUpdate)filterScene.reveal()
-  else filterScene(camera,occlusion)
+  filterScene(camera,occlusion)
   moving=mirror||filterScene.animated(camera.position)
   composite(scene,lighting.expose(camera.position),economy(),temporal)
 }
