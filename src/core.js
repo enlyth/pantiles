@@ -5,9 +5,16 @@ if(window.pantilesAssets){
     const entry=window.pantilesAssets[url]
     if(!entry)return url
     if(typeof entry==='string')return entry
-    const [type,payload]=entry,raw=atob(payload)
-    const bytes=new Uint8Array(raw.length)
-    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+    const [type,id]=entry,source=document.getElementById(id)
+    if(!source)throw Error('Offline asset missing '+url)
+    let bytes
+    if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(source.textContent)
+    else{
+      const raw=atob(source.textContent)
+      bytes=new Uint8Array(raw.length)
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+    }
+    source.remove()
     return window.pantilesAssets[url]=URL.createObjectURL(new Blob([bytes],{type}))
   })
 }
