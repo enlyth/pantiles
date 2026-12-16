@@ -43,8 +43,39 @@ void main(){
   float ao=exp(-sum*.32*(1.-smoothstep(30.,65.,z)));
   gl_FragColor=vec4(ao,ao,ao,1.);
 }`
+// Small light sources remain subpixel at the far end of the arcade.
+// Filter before thresholding, and integrate a narrow and a broad lobe.
+const brightPass=`
+varying vec2 v;
+uniform sampler2D sceneMap;
+uniform vec2 pixel;
+vec3 lightAt(vec2 uv){
+  vec3 c=texture2D(sceneMap,uv).rgb;
+  float l=max(max(c.r,c.g),c.b);
+  return min(c,18.)*smoothstep(.60,2.38,l);
+}
+void main(){
+  vec2 d=pixel*vec2(1.,-1.);
+  vec3 sum=lightAt(v+d)+lightAt(v-d)+lightAt(v+pixel)+lightAt(v-pixel);
+  gl_FragColor=vec4(sum*.25,1.);
+}`
+const scatterPass=`
+varying vec2 v;
+uniform sampler2D glowSource;
+uniform vec2 stepSize;
+void main(){
+  vec3 sum=texture2D(glowSource,v).rgb*.12;
+  vec2 stepA=stepSize*vec2(1.,-1.);
+  sum+=.14*(texture2D(glowSource,v+stepSize).rgb+texture2D(glowSource,v-stepSize).rgb+
+            texture2D(glowSource,v+stepA).rgb+texture2D(glowSource,v-stepA).rgb);
+  vec2 x=vec2(1.66*stepSize.x,0.),y=vec2(0.,1.66*stepSize.y);
+  sum+=.08*(texture2D(glowSource,v+x).rgb+texture2D(glowSource,v-x).rgb+
+            texture2D(glowSource,v+y).rgb+texture2D(glowSource,v-y).rgb);
+  gl_FragColor=vec4(sum,1.);
+}`
 const grade=common+`
-uniform sampler2D sceneMap,aoMap;
+uniform sampler2D sceneMap,aoMap,glintMap,hazeMap;
+uniform float scatter;
 void main(){
   vec3 rgb=texture2D(sceneMap,v).rgb;
   float z=depth(v);
@@ -57,6 +88,8 @@ void main(){
     }
     rgb*=mix(.10,1.,acc/weight);
   }
+  vec3 glow=.59*texture2D(glintMap,v).rgb+.41*texture2D(hazeMap,v).rgb;
+  rgb+=glow*scatter;
   float lum=dot(rgb,vec3(.2126,.7152,.0722));
   rgb=mix(vec3(lum),rgb,.93);
   rgb*=vec3(1.035,1.017,.994);
@@ -71,12 +104,22 @@ export function finish(renderer,camera,compact) {
   const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:compact?0:4,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
   const aoTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const uniforms={zMap:{value:color.depthTexture},sceneMap:{value:color.texture},aoMap:{value:aoTarget.texture},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2(camera.near,camera.far)},cone:{value:new T.Vector2()}}
+  const glow=Array.from({length:4},()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}))
+  Object.assign(uniforms,{
+    glowSource:{value:null},glintMap:{value:glow[1].texture},hazeMap:{value:glow[3].texture},
+    stepSize:{value:new T.Vector2()},scatter:{value:.051}
+  })
   const quad=fragmentShader=>new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false}))
-  const ambient=quad(occlusion),final=quad(grade)
+  const ambient=quad(occlusion),final=quad(grade),bright=quad(brightPass),blur=quad(scatterPass)
   const size=new T.Vector2()
-  return scene=>{
+  return (scene,scatter)=>{
+    uniforms.scatter.value=scatter
     renderer.getDrawingBufferSize(size)
     if(size.x!==color.width||size.y!==color.height){
+      for(let i=0;i<4;i++){
+        const divisor=4<<i
+        glow[i].setSize(Math.ceil(size.x/divisor),Math.ceil(size.y/divisor))
+      }
       color.setSize(size.x,size.y);aoTarget.setSize(size.x,size.y)
       uniforms.pixel.value.set(1/size.x,1/size.y)
     }
@@ -84,6 +127,13 @@ export function finish(renderer,camera,compact) {
     uniforms.cone.value.set(tangent*camera.aspect,tangent)
     renderer.setRenderTarget(color);renderer.render(scene,camera)
     renderer.setRenderTarget(aoTarget);ambient.render(renderer)
+    renderer.setRenderTarget(glow[0]);bright.render(renderer)
+    for(let i=1;i<4;i++){
+      const src=glow[i-1]
+      uniforms.glowSource.value=src.texture
+      uniforms.stepSize.value.set(1.12/src.width,1.12/src.height)
+      renderer.setRenderTarget(glow[i]);blur.render(renderer)
+    }
     renderer.setRenderTarget(null);final.render(renderer)
   }
 }

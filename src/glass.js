@@ -1,0 +1,114 @@
+import * as T from 'three'
+
+// One local environment for each stretch of street, in metres. Each row
+// holds a capture position, then the half extents of its parallax box.
+export const probes=[
+  [65.1,3.96,-1.71,13,3,8.2],
+  [47.25,3.62,-.27,12,2.8,7.1],
+  [33.4,3.872,-2.29,14,2.4,8.06],
+  [17.38,4.2,-1.54,12,2.7,7.6],
+  [-.72,4.2,-2.23,13,2.56,8.5],
+  [-26.6,4.65,.35,14,2.6,10.6],
+  [-46.71,5.19,1.48,16,2.7,10.6],
+  [-67,4.8,1.19,16,2.35,10.1],
+  [82.69,2.87,1.65,13,2.6,9.2],
+  [94.53,2.72,13.16,10,2.6,6],
+  [60.74,2.92,22.53,14,2.78,3.2],
+  [36.8,2.34,16.73,12,2.2,6.88],
+  [20.08,2.38,21.42,11,2.2,2.81],
+  [6.06,2.21,20.96,12,2.13,3.74],
+  [-19.74,2.54,17.65,15,2.46,7.6],
+  [-52.79,2.62,14.51,17,2.58,6.28],
+  [7.8,2.17,29,2.29,1.97,7.86],
+  [10.424,2.354,40.66,2.65,2.19,7.21],
+  [8.468,2.07,55.62,2.47,1.93,7.95],
+  [4.71,2.38,68.06,10.7,2.02,7.12],
+  [-6.74,2.37,66.78,9.13,2.31,7.51],
+  [-14.399,1.582,66.784,4.11,1.964,3.95],
+  [-25.85,1.49,72.86,10.2,1.93,2.52],
+  [-40.5,1.81,60,6.3,2.84,13.68],
+  [-38.6,1.78,45.67,7.24,2.61,7.68],
+  [-61,1.16,43.95,14.1,2.25,7.23],
+  [-80.09,2.45,20,7.3,2.55,18],
+  [87.5,2.77,7.61,8.4,2.4,8.6],
+]
+export const columns=4
+export const reflectionUniforms={
+  streetViews:{value:null},
+  sampleAt:{value:probes.map(p=>new T.Vector3().fromArray(p))},
+  bounds:{value:probes.map(p=>new T.Vector3().fromArray(p,3))}
+}
+
+// Store three differently lit sets of 28 panoramic captures on disk. Only
+// the current set is resident on the GPU. Mip levels stay inside each view.
+export async function loadGlass(mode){
+  if(window.pantilesCapture)return null
+  const img=await new T.ImageLoader().loadAsync('./lighting/glass-'+mode+'.webp')
+  const w=img.width/columns,h=w/2,size=w*h*4
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  const pixels=new Uint8Array(size*probes.length)
+  for(let i=0;i<probes.length;i++){
+    ctx.drawImage(img,-(i%columns)*w,-Math.floor(i/columns)*h)
+    pixels.set(ctx.getImageData(0,0,w,h).data,i*size)
+  }
+  const tex=new T.DataArrayTexture(pixels,w,h,probes.length)
+  tex.format=T.RGBAFormat;tex.type=T.UnsignedByteType
+  tex.generateMipmaps=true;tex.wrapS=T.RepeatWrapping
+  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter
+  tex.needsUpdate=true
+  return tex
+}
+export const reflectShader=`
+uniform highp sampler2DArray streetViews;
+uniform vec3 sampleAt[28],bounds[28];
+int district(vec3 p){
+  float x=p.x,z=p.z;
+  if(x<-73.&&z>7.)return 26;
+  if(z>33.&&x<-32.)return x<-50.?25:(z>51.?23:24);
+  if(z>61.5){
+    if(x<-18.16)return 22;
+    if(x<-10.5&&z>70.75)return 22;
+    if(x<-11.)return 21;
+    return x<-1.?20:19;
+  }
+  if(z>24.5&&x<14.5&&x>3.1)return z>48.?18:(z>33.2?17:16);
+  if(z>10.55&&x<72.){
+    if(x>50.)return 10;
+    if(x>26.5)return 11;
+    if(x>13.7)return 12;
+    if(x> -5.)return 13;
+    return x> -38.?14:15;
+  }
+  if(x>73.5)return z>10.4?9:(z>4.3?27:8);
+  if(x>55.5)return 0;
+  if(x>40.)return 1;
+  if(x>25.2)return 2;
+  if(x>7.5)return 3;
+  if(x> -14.)return 4;
+  if(x> -36.)return 5;
+  if(x> -57.)return 6;
+  return 7;
+}
+vec3 streetReflection(vec3 p,vec3 n,float roughness){
+  int id=district(p);
+  // Intersect the reflected ray with the opposite row. Re-project from
+  // the capture position so nearby reflections slide across the glass.
+  vec3 extent=bounds[id],center=sampleAt[id];
+  extent.y=max(13.,extent.y);
+  vec3 rel=clamp(p-center,-extent+.025,extent-.025);
+  vec3 dir=reflect(normalize(p-cameraPosition),n);
+  vec3 side=extent-rel*sign(dir);
+  vec3 distanceToPlane=side/max(abs(dir),vec3(.00001));
+  float floorDist=(p.y-(center.y-bounds[id].y))/max(.00001,-dir.y);
+  float t=min(min(distanceToPlane.x,distanceToPlane.z),distanceToPlane.y);
+  if(dir.y<0.)t=min(t,max(.18,floorDist));
+  float fade=smoothstep(.2,4.,t);
+  vec3 d=normalize(mix(dir,normalize(rel+dir*t),fade*.88));
+  vec2 uv=vec2(atan(d.z,d.x)*.159154943,asin(clamp(d.y,-1.,1.))*.318309886)+.5;
+  // A fourth-root transfer curve retains the HDR highlights in an ordinary WebP.
+  vec3 c=textureLod(streetViews,vec3(uv,float(id)),clamp(roughness*10.8-.69,.05,7.5)).rgb;
+  return c*c*c*c*16.;
+}
+`

@@ -4,6 +4,8 @@ A first-person Three.js reconstruction of the outdoor promenade in Royal Tunbrid
 
 ## Run it
 
+[Download the standalone preview from GitHub Releases](https://github.com/enlyth/pantiles/releases). Save **Pantiles.html** from the latest preview’s assets and open it locally. The main branch can include newer work.
+
 Clone the private repository on a computer signed in to GitHub. Use Node.js 22.12 or newer, npm and a browser with hardware-accelerated WebGL 2.
 
 ```sh
@@ -29,7 +31,7 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 
 The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. The Chalybeate Spring is by the Bath House at the opposite end.
 
-[Bandstand](data/views/bandstand.jpg) · [Bath House](data/views/bath.jpg) · [Clock](data/views/clock.jpg) · [Colonnade](data/views/arcade.jpg)
+[Coach and Horses Passage](data/views/passage.jpg) · [The Sussex Arms at dusk](data/views/sussex.jpg) · [Bandstand](data/views/bandstand.jpg) · [Bath House](data/views/bath.jpg) · [Clock](data/views/clock.jpg) · [Colonnade](data/views/arcade.jpg)
 
 ## Scope and accuracy
 
@@ -69,6 +71,6 @@ URL="file://$PWD/release/The%20Pantiles.html" node scripts/test.mjs
 URL="file://$PWD/release/The%20Pantiles.html" node scripts/engines.mjs
 ```
 
-The rendering code groups static meshes by section and material and instances repeated geometry. A cube camera captures shop reflections. A cached directional shadow map and a depth-based ambient occlusion pass provide contact shading. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement.
+The rendering code groups static meshes by section and material and instances repeated geometry. The window reflections use 28 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A 3D texture holds indirect light and visibility for the sky, two solar positions and warm lamps. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting. Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement.
 
 Most placements are in [world.js](src/world.js), terrace and navigation logic in [ground.js](src/ground.js), and camera and input in [main.js](src/main.js). The survey export has its own [rebuild instructions](data/geo/README.md).

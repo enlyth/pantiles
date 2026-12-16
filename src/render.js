@@ -80,6 +80,6 @@ export function draw(){
     const dist=b.center.distanceTo(camera.position)-b.radius
     o.visible=dist<(o.userData.detail?40:162)
   }
-  composite(scene)
+  composite(scene,lighting.expose(camera.position))
 }
 resize()

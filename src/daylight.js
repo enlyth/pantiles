@@ -1,19 +1,20 @@
 import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import './core.js'
+import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
 
 // Match the two solar directions in scripts/lighting/bake.cpp. At dusk
 // only diffuse skylight, practicals and the blue of the sky remain.
 export const times={
   day:{title:'Daylight',texture:'./textures/sky.hdr',sun:[.51,.765,.43],key:0xffecd0,strength:5.4,
     light:[1.88,2.2,2.79],bounce:[3.36,2.76,2.25],haze:0xc3d3de,fog:.0042,sky:[1.84,1.9,2.02],
-    elevation:48,exposure:1.19,glow:.12,indoor:.16,brightness:.275},
+    elevation:48,scatter:.043,exposure:1.15,glow:.12,indoor:.16,brightness:.275},
   afternoon:{title:'Golden hour',texture:'./lighting/afternoon.hdr',sun:[-.86,.445,-.247],key:0xffbc76,strength:6.35,
     light:[1.38,1.55,2.17],bounce:[4.5,2.54,1.18],haze:0xe9b991,fog:.005,sky:[1.8,1.62,1.49],
-    elevation:19.2,exposure:1.32,glow:.205,indoor:.26,brightness:.226},
+    elevation:19.2,scatter:.057,exposure:1.27,glow:.205,indoor:.26,brightness:.226},
   dusk:{title:'Dusk',texture:'./lighting/dusk.hdr',sun:[-.86,.445,-.247],key:0x9cb7ff,strength:0,
-    light:[.32,.54,1.08],bounce:[0,0,0],haze:0x6f859e,fog:.006,sky:[.135,.221,.42],
-    elevation:20.6,exposure:1.5,glow:1.58,indoor:1,brightness:.104}
+    light:[.32,.54,1.08],bounce:[0,0,0],haze:0x6f859e,fog:.006,sky:[.058,.102,.237],
+    elevation:20.6,scatter:.103,exposure:1.46,glow:1.58,indoor:1,brightness:.104}
 }
 const presets=Object.keys(times)
 const skies=new Map()
@@ -69,15 +70,34 @@ const indirect=`
   vec3 practical=vec3(1.,.51,.21)*field.w*lampFactor;
   irradiance=vec3(ambientFloor)+skyLight+bounced+practical;
   iblIrradiance=vec3(0.);
-  float glassFactor=1.-smoothstep(.18,.36,material.roughness);
-  radiance*=mix(.23+skyAccess*.69,3.85,glassFactor);
+  #ifdef STANDARD
+    float glassFactor=1.-smoothstep(.18,.4,material.roughness);
+    #ifdef STREET_GLASS
+      vec3 skyLobe=skyFactor*(.078+.28*skyAccess)+.12*practical;
+      if(material.roughness<.56){
+        vec3 mirror=streetReflection(wp,wn,material.roughness);
+        float strength=mix(.74,2.91,glassFactor);
+        radiance=mix(mirror*strength,skyLobe,smoothstep(.35,.56,material.roughness));
+      }else{
+        radiance=skyLobe;
+      }
+    #else
+      radiance*=mix(.23+skyAccess*.69,3.85,glassFactor);
+    #endif
+  #else
+    irradiance=irradiance*.52+.15*skyFactor;
+  #endif
 `
-function applyField(m){
+function applyField(m,glass){
   const original=m.onBeforeCompile,oldKey=m.customProgramCacheKey()
-  m.customProgramCacheKey=()=>oldKey+'field'
+  m.customProgramCacheKey=()=>oldKey+(glass?'local-reflections':'field')
   m.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer)
     Object.assign(shader.uniforms,fieldUniforms)
+    if(glass){
+      Object.assign(shader.uniforms,reflectionUniforms)
+      shader.fragmentShader='#define STREET_GLASS\n'+reflectShader+shader.fragmentShader
+    }
     const token='#include <lights_fragment_end>'
     shader.fragmentShader=fieldShader+shader.fragmentShader.replace(token,indirect+token)
   }
@@ -163,7 +183,11 @@ function aimSun(sun,s){
 }
 export async function daylight(renderer,scene,compact,initial){
   const hasFloat=renderer.extensions.has('EXT_color_buffer_float')
-  const [map,field]=await Promise.all([loadSky(initial),loadField().catch(e=>{console.warn(e);return false})])
+  const [map,field,pan]=await Promise.all([
+    loadSky(initial),loadField().catch(e=>{console.warn(e);return false}),
+    loadGlass(initial).catch(e=>{console.warn(e);return null})
+  ])
+  const glass=!!(field&&pan)
   const sun=new T.DirectionalLight()
   const resolution=Math.min(renderer.capabilities.maxTextureSize,compact?4096:8192)
   sun.castShadow=true
@@ -179,7 +203,7 @@ export async function daylight(renderer,scene,compact,initial){
   probe.position.set(32,4,-3.8)
   const materials=new Set()
   let current,requested=initial
-  function apply(time,texture){
+  function apply(time,texture,reflections){
     current=time
     const s=times[time]
     aimSun(sun,s)
@@ -194,24 +218,61 @@ export async function daylight(renderer,scene,compact,initial){
     scene.fog.color.set(s.haze);scene.fog.density=s.fog
     renderer.toneMappingExposure=s.exposure
     renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
-    scene.environment=null
-    probe.update(renderer,scene)
-    scene.environment=cube.texture
-    scene.environmentIntensity=.59
+    if(glass){
+      reflectionUniforms.streetViews.value?.dispose()
+      reflectionUniforms.streetViews.value=reflections
+    }else{
+      scene.environment=null
+      probe.update(renderer,scene)
+      scene.environment=cube.texture
+      scene.environmentIntensity=.59
+    }
   }
+  // Let the eye adapt a little inside the passage. Use the light at
+  // head height, independent of view direction and of which signs are lit.
+  const previous=new T.Vector3(500,0,0)
+  let last=0
   return {
+    expose(position){
+      const s=times[current]
+      let exposure=s.exposure
+      if(field){
+        const data=fieldUniforms.lightField.value.image.data
+        const a=(position.x+92)*2,b=(position.y+1.8)*2,d=(position.z+18)*2
+        const x=Math.floor(a),y=Math.floor(b),z=Math.floor(d)
+        if(x>=0&&x<415&&y>=0&&y<35&&z>=0&&z<207){
+          let sky=0,glow=0
+          for(let k=0;k<8;k++){
+            const i=x+(k&1),j=y+((k>>1)&1),h=z+(k>>2)
+            const n=(i+416*(j+36*h))*4
+            const w=(1-Math.abs(a-i))*(1-Math.abs(b-j))*(1-Math.abs(d-h))
+            sky+=data[n]*w/255
+            glow+=data[n+3]*w/255
+          }
+          const dark=1-T.MathUtils.smoothstep(1.6*sky*sky+.42*glow*glow*s.glow,.03,.44)
+          exposure*=1+dark*(current==='dusk'?.11:.29)
+        }
+      }
+      const now=performance.now(),settle=previous.distanceToSquared(position)>12?1:1-Math.exp((last-now)*.0024)
+      renderer.toneMappingExposure+=(exposure-renderer.toneMappingExposure)*settle
+      previous.copy(position);last=now
+      return s.scatter
+    },
     attach(world){
       for(const mesh of world.children)materials.add(mesh.material)
-      if(field)for(const m of materials)if(m.isMeshStandardMaterial)applyField(m)
-      apply(initial,map)
+      if(field)for(const m of materials){
+        if(m.isMeshStandardMaterial)applyField(m,glass)
+        else if(m.isMeshLambertMaterial)applyField(m,false)
+      }
+      apply(initial,map,pan)
     },
     get current(){return current},
     async set(time){
       if(!presets.includes(time))return
       requested=time
       if(time!==current){
-        const map=await loadSky(time)
-        if(requested===time)apply(time,map)
+        const [map,refl]=await Promise.all([loadSky(time),glass?loadGlass(time):null])
+        if(requested===time)apply(time,map,refl)
       }
     }
   }
