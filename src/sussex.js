@@ -331,8 +331,9 @@ function panelDoor(p,m,x,y,w,h,color){
 }
 
 // The old roof has two parallel ridges joined across the entrance and an open
-// valley above the rear extension. The leading edge of each tile course stands
-// proud. The UVs stay aligned across courses even on the triangular hips.
+// valley above the rear extension. Follow the uneven hips in continuous
+// strips, keeping only the eave lip. Individual lips alias at street level,
+// so the mipmapped slate textures supply the relief and seams up the pitch.
 function slope(surface,a,b,c,d){
   const dr=Math.abs(a[0]-b[0])+Math.abs(c[0]-d[0])>Math.abs(a[2]-b[2])+Math.abs(c[2]-d[2])?0:2
   const across=2-dr
@@ -340,15 +341,15 @@ function slope(surface,a,b,c,d){
   const length=Math.hypot(rise,run)
   const n=Math.max(1,Math.round(length/.115))
   const patina=random(Math.round(100*(a[0]+b[2]+d[1])))
-  const row=(p,q,i,lift)=>p.map((v,k)=>v+(q[k]-v)*i/n+(k===1?lift:0))
-  for(let i=0;i<n;i++){
-    const lower=[row(a,d,i,.018),row(b,c,i,.018)]
-    const upper=[row(b,c,i+1,0),row(a,d,i+1,0)]
-    const coords=(pts,y)=>pts.flatMap(pt=>[pt[dr]/4.04,(y+.058)/29])
-    const left=.765+patina()*.22,right=.765+patina()*.22
-    surface.quad(...lower,...upper,[...coords(lower,i),...coords(upper,i+1)],[left,right,right*.79,left*.79])
-    const lip=[row(a,d,i,0),row(b,c,i,0)]
-    surface.quad(...lip,...lower.reverse(),[...coords(lip,i-.04),...coords(lower,i)],[.35,.35,.55,.55])
+  const row=(p,q,i)=>p.map((v,k)=>v+(q[k]-v)*i/n+(k===1?.018*(1-i/n):0))
+  const coords=(pt,y)=>[pt[dr]/4.04,(y+.058)/29]
+  let left=a,right=b,level=-.04,l=.31,r=.31
+  for(let i=0;i<=n;i++){
+    const nextLeft=row(a,d,i),nextRight=row(b,c,i)
+    const u=.42+patina()*.195,v=.42+patina()*.195
+    surface.quad(left,right,nextRight,nextLeft,
+      [...coords(left,level),...coords(right,level),...coords(nextRight,i),...coords(nextLeft,i)],[l,r,v,u])
+    left=nextLeft;right=nextRight;level=i;l=u;r=v
   }
 }
 

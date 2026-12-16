@@ -1,5 +1,6 @@
 import {odey,odeyBoard} from './odey.js'
 import {lounge} from './lounge.js'
+import {outdoorSet,shadeDeck} from './bandstand.js'
 import {charlotte} from './charlotte.js'
 import {ragged} from './ragged.js'
 import {wineRooms} from './wine.js'
@@ -225,7 +226,8 @@ export function* worldSteps(){
     settle(o,x,z,angle)
   }
   yield 'The bandstand and café terraces'
-  place(g,F.bandstand(),-32.52,upper(-32.52),6.91,PI)
+  const bandstand=place(g,F.bandstand(shadeDeck),-32.52,upper(-32.52),6.91,PI)
+  outdoorSet(bandstand)
   // The clipped deck has a single entrance at the side stair.
   hit(-32.52,4.26,5.8,.04)
   hit(-28.62,6.91,.04,3.36)
@@ -233,7 +235,6 @@ export function* worldSteps(){
   hit(-36.84,5.36,.9,.04);hit(-36.84,6.39,.9,.04)
   hit(-32.52,9.39,4.4,.18)
   hit(-32.52,9.56,5.8,.05)
-  hit(-32.52,8.7,2.63,1.18)
   for(const s of [-1,1]){
     hit(-32.52+s*3.4,4.76,1.42,.04,-s*PI/4)
     hit(-32.52+s*3.4,9.06,1.42,.05,s*PI/4)
@@ -271,7 +272,7 @@ export function* worldSteps(){
       if(i<n)prop(F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id}),x+i*step,v,.84,a)
     }
   }
-  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[90,10.8]])prop((x===4?odeyBoard:F.menu)({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
+  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[85.43,7.7]])prop((x===4?odeyBoard:F.menu)({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
   for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[5.93,-4.75],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
   for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
   // Follow both runs of the Lower Walk shop line around the dogleg.

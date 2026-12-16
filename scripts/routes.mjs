@@ -72,6 +72,15 @@ try{
       // A blocked doorway would send the route around the exterior instead.
       trip.ok&&=trip.length>15.5&&trip.length<21
     }
+    // The player can walk across the apron and up to the microphone,
+    // but cannot walk through the kit, keys, bass, sax or mic stand.
+    check('Bandstand apron',[-35.77,5.91],[-29.52,5.18])
+    paths.at(-1).ok&&=paths.at(-1).length<7.5
+    check('Bandstand microphone',[-29.52,5.18],[-32.5,6.5])
+    for(const [x,z] of [[-32.52,8.345],[-30.06,7.513],[-34.89,7.008],[-31.54,6.122],[-33.43,6.237]]){
+      if(route.clearance(x,z)>0)throw Error('Missing bandstand obstacle at '+[x,z])
+    }
+    if(route.clearance(90,10.8)<.7)throw Error('Blocked approach to Pink Alley')
     check('Direct aisle to garden',[-20.55,67.93],[-35.973,64.03])
     paths.at(-1).ok&&=paths.at(-1).length<26
     // Walk around the bar end, through the opening in the return and

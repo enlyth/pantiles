@@ -61,8 +61,8 @@ function cymbal(g,x,z,h,r,lean,hat=false){
   pin(c,nickel,0,.081,0,.006,.052)
   box(c,nickel,0,.086,0,.029,.009,.013)
 }
-export function drumKit(g){
-  const q=part(g,-1.338,.003,-1.135,.136)
+export function drumKit(g,x,z,yaw){
+  const q=part(g,x,.003,z,yaw)
   // Wool stage mat, white line work, radial motifs and a brass border.
   print(q,'lounge drum mat',0,.007,0,1.853,1.711,509,471,(c,w,h)=>{
     c.fillStyle='#312726';c.fillRect(0,0,w,h)
@@ -129,8 +129,8 @@ export function microphone(g,x,z,h,angle){
   wire(q,jet,[[0,h+.16,-.359],[.022,h+.084,-.292],[.037,h-.073,.013],
     [.016,.114,.006],[.041,.012,.097],[.231,.007,.131],[.311,.009,-.056],[.251,.006,-.267]],.0048,19)
 }
-export function keyboard(g){
-  const p=part(g,1.03,0,-1.173,-.439)
+export function keyboard(g,x,z,yaw){
+  const p=part(g,x,0,z,yaw)
   // X frame, split sustain pedal, 88 notes and a two-page score.
   for(const z of [-.132,.132]){
     for(const s of [-1,1]){
@@ -139,7 +139,9 @@ export function keyboard(g){
     pin(p,nickel,0,.41,z,.042,.059,true)
   }
   for(const s of [-1,1])bar(p,jet,[s*.409,.024,-.217],[s*.409,.024,.217],.022)
-  const q=part(p,0,.798,0)
+  // The bench and pedal are at -z. Turn the keybed and score towards
+  // the player, keeping the rear nameplate on the audience side.
+  const q=part(p,0,.798,0,PI)
   padded(q,jet,0,0,0,1.376,.125,.383)
   box(q,maroon,0,.05,.058,1.271,.026,.031)
   for(let i=0;i<52;i++){
@@ -151,7 +153,7 @@ export function keyboard(g){
   for(let i=0;i<9;i++)pin(q,nickel,.215+i*.041,.069,-.041,.009,.018)
   box(q,ink,0,.066,-.043,.212,.019,.078)
   box(q,0x7dd8e3,0,.076,-.038,.113,.003,.047)
-  label(q,'STAGE  •  88',.457,.004,.192,.193,.032,'#18191e','#eee6cf','italic')
+  label(p,'STAGE  •  88',.457,.802,.192,.193,.032,'#18191e','#eee6cf','italic')
   bar(q,jet,[-.178,.037,-.117],[-.178,.325,-.178],.009)
   bar(q,jet,[.179,.037,-.117],[.179,.325,-.178],.009)
   const book=part(q,0,.226,-.132)
@@ -175,10 +177,12 @@ export function keyboard(g){
       }
     })
   }
-  for(const s of [-1,1])bar(p,ink,[.186*s,.013,-.499],[-.186*s,.453,-.806],.019)
+  for(const s of [-1,1])for(const d of [-.15,.15]){
+    bar(p,ink,[.186*s,.013,-.651+d],[.186*s,.453,-.651-d],.019)
+  }
   padded(p,jet,0,.484,-.651,.514,.086,.336)
   box(p,jet,.015,.023,-.331,.058,.035,.16)
   box(p,nickel,.015,.042,-.349,.039,.016,.103)
   wire(p,jet,[[.019,.021,-.26],[.174,.009,-.173],[.363,.018,-.236],[.44,.137,-.173],
-    [.52,.528,-.181],[.504,.777,-.221],[.416,.784,-.14]],.006,14)
+    [.52,.528,.13],[.504,.777,.221],[.416,.784,.14]],.006,14)
 }

@@ -721,10 +721,8 @@ function backdrop(g){
       }),0,.866*i,.134,.838,.326)
     }
   }
-  box(g,charcoal,0,.699,-1.791,2.604,.295,1.14)
-  box(g,iron,0,.855,-1.791,2.634,.037,1.17)
 }
-export function bandstand(){
+export function bandstand(shadeDeck){
   const g=group('The Pantiles Bandstand')
   const block=painted('Whitewashed plinth',1024,192,(c,r)=>{
     c.fillStyle='#b0a998';c.fillRect(0,0,1024,192)
@@ -745,6 +743,7 @@ export function bandstand(){
       c.fillStyle=r()>.43?'#b2a69b24':'#171a1a1e'
       c.fillRect(r()*1024,r()*1024,r()*11,r()*5)
     }
+    shadeDeck(c)
   })
   octagon(g,block,3.883,2.632,.994,0,.474)
   octagon(g,stage,3.9,2.65,1,.473,.077)

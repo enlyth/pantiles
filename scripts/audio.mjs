@@ -15,6 +15,11 @@ const browser=await ({chromium,firefox,webkit})[engine].launch(engine==='chromiu
 
 function listen(){
   const probe=window.probe={events:[],samples:[],peak:0,total:0,n:0}
+  const sound=OscillatorNode.prototype.start
+  OscillatorNode.prototype.start=function(){
+    if(this.type==='custom')probe.events.push({kind:'reed',frequency:this.frequency.value})
+    return sound.apply(this,arguments)
+  }
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(time,begin,length){
     const kind=this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
@@ -139,11 +144,13 @@ try{
   await pose(-39.9,1,Math.PI);await move(2.93)
   const gravel=await capture('gravel')
   assert(gravel.steps.length>=2&&gravel.steps.every(n=>n>6.85&&n<10.05))
-  await pose(-32.52,6.91);await move(2.04)
-  await wait(record?12100:400)
+  // Cross the open apron in front of the saxophone and microphone.
+  await pose(-32.52,5.18);await move(2.04)
+  await wait(record?12100:2100)
   const stage=await capture('stage')
   assert(stage.steps.length&&stage.steps.every(n=>n>10.05&&n<13.25))
-  assert(stage.groups('note').length>0)
+  assert(stage.groups('note').some(e=>Math.abs(e.duration-.56)<.001),'Brushes should play at the bandstand')
+  assert(stage.groups('reed').length>0,'Tenor sax should play at the bandstand')
   await pose(-27.1,68.1)
   await wait(record?6500:1100)
   const pub=await capture('pub')
@@ -160,6 +167,7 @@ try{
   await pose(-80.4244,-12.4929,1.76)
   await wait(record?11100:2200)
   const lounge=await capture('lounge')
+  assert.equal(lounge.groups('reed').length,0,'The outdoor sax should stay at the bandstand')
   assert(lounge.groups('note').some(e=>Math.abs(e.duration-.56)<.001),'Brushes should play on the upper stage')
   assert(lounge.rms>lower.rms*1.45,'Music should be audible at the stage')
   await press('h')

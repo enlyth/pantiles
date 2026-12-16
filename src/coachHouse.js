@@ -18,6 +18,7 @@ const brick=new T.MeshStandardMaterial({
 const scale=2.235 // 30 mortar courses
 const tile=roofTile.clone()
 tile.color.setRGB(.44,.46,.45)
+tile.normalScale.setScalar(.56)
 const verdigris=paint(0x647477,.51,.39)
 const rim=paint(0x9c8152,.39,.48)
 const brickwork=(g,x,y,z,w,h,d)=>masonry(g,brick,x,y,z,w,h,d,scale)
@@ -237,19 +238,18 @@ function roof(g,w,eaves,run,rise,reach,mode='stable'){
   const skin=surface(g,tile)
   const n=Math.ceil(Math.hypot(run,rise)/.148)
   const h=eaves+rise
-  const rng=random(Math.round(w*2381))
+  // At street level each course projects to only a pixel or two. Keep the
+  // exposed eave, and let the filtered slate and normal maps carry the rows
+  // across the pitch without a second, unfiltered grid of dark mesh edges.
+  const m=mode==='shed'?.579:1
   for(const dir of [1,-1]){
-    for(let k=0;k<n;k++){
-      const y=eaves+rise*k/n,z=-run+reach+dir*run*(1-k/n)
-      const u=y+rise/n,v=z-dir*run/n
-      const l=dir===1?-.131:w+.131,a=dir===1?w+.131:-.131
-      const t=k/27,s=(k+1)/27,m=(.872+rng()*.199)*(mode==='shed'?.579:1)
-      skin.quad([l,y+.014,z],[a,y+.014,z],[a,u,v],[l,u,v],
-        [l/3.997,t,a/3.997,t,a/3.997,s,l/3.997,s],[m,m,m*.714,m*.714])
-      skin.quad([l,y,z],[a,y,z],[a,y+.014,z],[l,y+.014,z],
-        [l/3.997,t,a/3.997,t,a/3.997,t+.006,l/3.997,t+.006],[.436,.436,.636,.636])
-    }
     const z=reach+run*(dir-1)
+    const l=dir===1?-.131:w+.131,a=dir===1?w+.131:-.131
+    const y=eaves+.014,v=reach-run,s=n/27
+    skin.quad([l,y,z],[a,y,z],[a,h,v],[l,h,v],
+      [l/3.997,0,a/3.997,0,a/3.997,s,l/3.997,s],[.36*m,.36*m,.47*m,.47*m])
+    skin.quad([l,eaves,z],[a,eaves,z],[a,y,z],[l,y,z],
+      [l/3.997,0,a/3.997,0,a/3.997,.006,l/3.997,.006],[.436,.436,.636,.636])
     const angle=dir*Math.atan2(rise,run)
     box(g,shade,w*.5,(h+eaves)*.5-.087,z-dir*run/2,w+.218,.144,Math.hypot(run,rise)).rotation.x=angle
     box(g,shade,w/2,eaves-.096,z,w+.24,.153,.112)

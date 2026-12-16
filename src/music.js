@@ -25,8 +25,7 @@ const waltz=[
   [34,53,55,60,62,[70]],          [43,53,59,62,68,[]]
 ]
 
-// Generate a quiet sweep of brushes on the snare only on the first
-// visit. The same short buffer can then be played at different speeds.
+// Both stages use the same short sweep of brushes at different speeds.
 function snare(ctx){
   const rate=24000
   const buffer=ctx.createBuffer(1,Math.round(.56*rate),rate)
@@ -46,6 +45,30 @@ function snare(ctx){
     gain.gain.value=volume
     noise.connect(gain).connect(out)
     noise.start(when)
+  }
+}
+
+// The outdoor melody sits an octave below the piano's top line. A soft
+// scoop into each note and a little vibrato on the longer answers.
+function tenor(ctx){
+  const harmonics=[0,1,.62,.44,.29,.16,.12,.07,.03]
+  const reed=ctx.createPeriodicWave(new Float32Array(harmonics.length),new Float32Array(harmonics))
+  return (out,t,note,length,level)=>{
+    const tone=ctx.createOscillator(),gain=ctx.createGain()
+    tone.setPeriodicWave(reed)
+    tone.frequency.value=220*2**((note-69)/12)
+    tone.detune.setValueAtTime(-31,t)
+    tone.detune.linearRampToValueAtTime(0,t+.066)
+    for(let i=0;t+.21+i*.097<t+length;i++){
+      tone.detune.linearRampToValueAtTime(i%2?-8:8,t+.21+i*.097)
+    }
+    gain.gain.setValueAtTime(0,t)
+    gain.gain.linearRampToValueAtTime(level,t+.041)
+    gain.gain.linearRampToValueAtTime(level*.68,t+length-.085)
+    gain.gain.linearRampToValueAtTime(0,t+length)
+    tone.connect(gain).connect(out)
+    tone.start(t)
+    tone.stop(t+length)
   }
 }
 
@@ -104,7 +127,7 @@ export function trio(ctx,destination,{bass,keys,lead}){
     'The Ragged Trousers':[4,84,-1,.35],
     'Mad Dog Taproom':[20,89,-5,.39]
   }
-  let playing,brush
+  let playing,brush,sax
   return venue=>{
     const now=ctx.currentTime
     if(!venue)return
@@ -148,13 +171,26 @@ export function trio(ctx,destination,{bass,keys,lead}){
     }
     bass(out,t,low+shift,.295)
     if(bar%4!==3)bass(out,t+beat*2,low+shift+(low>39?-5:7),.222)
+    const outside=venue==='bandstand'
+    if(outside){
+      brush??=snare(ctx)
+      brush(out,t+beat,1.08,.13)
+      brush(out,t+beat*3,.93,.116)
+      if(bar%4===2)brush(out,t+beat*3.66,1.32,.068)
+    }
     const comp=(notes,start,s)=>notes.forEach((n,i)=>keys(out,start+i*.015,n+shift,s))
     comp([a,b,c,d],t+beat*(bar%4===1?.57:.042),.101)
     if(bar%4!==3)comp([b,d,c],t+beat*(bar%3?2.52:2.03),.061)
     // In the second chorus the trio trades a few phrases with the keys.
     if(melody&&(bar<16||bar%8>=4)){
       const rhythm=bar%2?[.07,1.56,2.06]:[.54,1,2,2.58]
-      tune.forEach((n,i)=>lead(out,t+beat*rhythm[i],n+shift,melody*(.166-.019*i)))
+      if(outside){
+        sax??=tenor(ctx)
+        tune.forEach((n,i)=>{
+          const duration=i+1<tune.length?rhythm[i+1]-rhythm[i]-.045:1.12
+          sax(out,t+beat*rhythm[i],n,beat*duration,.107-.011*i)
+        })
+      }else tune.forEach((n,i)=>lead(out,t+beat*rhythm[i],n+shift,melody*(.166-.019*i)))
     }
   }
 }
