@@ -31,30 +31,49 @@ function loadSky(time){
   }
   return skies.get(time)
 }
+const hearthPulse={value:0}
+export function hearthLight(seconds){
+  const t=seconds*1.67
+  hearthPulse.value=.073*Math.sin(t*3.19+.21)+.053*Math.sin(t*5.71+2.15)+.036*Math.sin(t*9.13+.68)
+}
 const fieldUniforms={
-  lightField:{value:null},
+  hearthPulse,
+  lightField:{value:null},pubField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
   lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
-async function loadField(){
-  if(!('DecompressionStream' in window))return false
-  const buf=await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./lighting/irradiance.bin')
+async function lightTexture(name,x,y,z){
+  const buf=await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./lighting/'+name+'.bin')
   const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
   const data=new Uint8Array(await new Response(stream).arrayBuffer())
-  if(data.length!==416*36*208*4)throw Error('Unexpected dimensions for the light field')
-  const t=new T.Data3DTexture(data,416,36,208)
+  if(data.length!==x*y*z*4)throw Error('Unexpected dimensions for '+name)
+  const t=new T.Data3DTexture(data,x,y,z)
   t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=t.magFilter=T.LinearFilter
   t.needsUpdate=true
-  fieldUniforms.lightField.value=t
+  return t
+}
+async function loadField(){
+  if(!('DecompressionStream' in window))return false
+  const [street,pub]=await Promise.all([lightTexture('irradiance',416,36,208),lightTexture('taproom',152,44,192)])
+  fieldUniforms.lightField.value=street
+  fieldUniforms.pubField.value=pub
   return true
 }
 // A continuous half-metre grid spans both walks, the mews and the west
 // return. Sample just in front of the wall to avoid including its interior.
 const fieldShader=`
 #define LIGHT_FIELD
-uniform highp sampler3D lightField;
+uniform highp sampler3D lightField,pubField;
 uniform vec3 skyFactor,solarFactor;
-uniform float ambientFloor,lampFactor,eveningFactor;
+uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse;
+// Signed inset from the two connected rooms. Keep exterior paving and
+// the upper floors on the larger grid. Blend across both door reveals.
+float pubInset(vec3 p){
+  vec2 mainRoom=vec2(6.09,3.948)-abs(p.xz-vec2(-24.4,66.80));
+  vec2 snug=vec2(1.95,3.16)-abs(p.xz-vec2(-31.903,65.17));
+  float body=max(min(mainRoom.x,mainRoom.y),min(snug.x,snug.y));
+  return min(body,3.59-p.y);
+}
 vec4 readField(vec3 p) {
   vec3 grid=2.*(p+vec3(92.,1.8,18.));
   vec4 field=texture(lightField,(grid+.5)/vec3(416.,36.,208.));
@@ -67,12 +86,34 @@ const indirect=`
   vec3 wn=normalize(normal*mat3(viewMatrix));
   vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
   vec4 field=readField(wp+wn*.305);
+  float indoor=smoothstep(-.055,.235,pubInset(wp+wn*.114));
+  vec3 arrival=vec3(0.);
+  float roomAO=1.;
+  if(indoor>.0){
+    // Lower half stores energy as in the street volume. Upper half
+    // contains the first directional moment of local lamps and short AO.
+    vec3 uvw=((wp+wn*.084-vec3(-34.5,-1.25,61.))*8.+.5)/vec3(152.,44.,192.);
+    vec4 room=texture(pubField,uvw);
+    vec4 detail=texture(pubField,uvw+vec3(0.,0.,.5));
+    field=mix(field,room*room*vec4(1.6,.6,.6,7.),indoor);
+    arrival=indoor*(2.*detail.rgb-1.);
+    roomAO=mix(1.,.43+.634*detail.w,indoor);
+  }
   float skyAccess=field.x;
   float groundGlow=mix(field.y,field.z,eveningFactor);
   vec3 skyLight=skyFactor*(.15+pow(skyAccess,.81)*.93)*(.8+.29*wn.y);
   vec3 bounced=solarFactor*groundGlow*(1.-.35*wn.y);
-  vec3 practical=vec3(1.,.51,.21)*field.w*lampFactor;
-  irradiance=vec3(ambientFloor)+skyLight+bounced+practical;
+  float wrap=clamp(1.+1.18*dot(wn,arrival),.17,2.04);
+  vec3 lampColor=mix(vec3(1.,.51,.21),vec3(1.,.607,.328),indoor);
+  vec3 practical=lampColor*field.w*mix(lampFactor,1.17,indoor)*wrap;
+  if(indoor>0.){
+    vec3 fire=wp-vec3(-29.51,.161,68.677);
+    float d2=dot(fire,fire);
+    float fade=(1.-smoothstep(1.6,7.,d2))*smoothstep(-.15,.12,fire.x);
+    float light=(.4+hearthPulse)*fade*max(.13,-dot(fire,wn)*inversesqrt(d2+.01));
+    practical+=vec3(1.,.291,.065)*light/(.31+d2);
+  }
+  irradiance=roomAO*((vec3(ambientFloor)+skyLight)*(1.-.31*indoor)+bounced+practical);
   iblIrradiance=vec3(0.);
   #ifdef STANDARD
     float glassFactor=1.-smoothstep(.18,.4,material.roughness);
@@ -92,6 +133,14 @@ const indirect=`
     #else
       radiance*=mix(.23+skyAccess*.69,3.85,glassFactor);
     #endif
+    if(indoor>0.){
+      // A little directional sheen on polished brass, glasses and varnish.
+      vec3 eyeDir=normalize(cameraPosition-wp);
+      float spec=max(0.,dot(reflect(-eyeDir,wn),arrival));
+      float hot=pow(spec,mix(42.,4.,material.roughness));
+      radiance*=mix(1.,.42,indoor);
+      radiance+=practical*hot*3.7*indoor;
+    }
   #else
     irradiance=irradiance*.52+.15*skyFactor;
   #endif
@@ -148,7 +197,7 @@ function addSky(scene){
 function shadeLamps(m,s){
   const type=m.userData.light||m.userData.pubLight
   if(!type)return
-  const k=s.indoor
+  const k=m.userData.indoorLamp?.772:s.indoor
   if(type==='festoon'){
     m.color.set(0xffcf7d).multiplyScalar(.72+k*k*21)
   }else if(type==='shop'){

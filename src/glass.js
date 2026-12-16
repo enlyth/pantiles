@@ -12,8 +12,8 @@ export const probes=[
   [-46.71,5.19,1.48,16,2.7,10.6],
   [-67,4.8,1.19,16,2.35,10.1],
   [82.69,2.87,1.65,13,2.6,9.2],
-  [94.53,2.72,13.16,10,2.6,6],
-  [60.74,2.92,22.53,14,2.78,3.2],
+  [94.53,1.95,13.16,10,2.38,6],
+  [60.74,2.061,23.38,12,2.421,3.2],
   [36.8,2.34,16.73,12,2.2,6.88],
   [20.08,2.38,21.42,11,2.2,2.81],
   [6.06,2.21,20.96,12,2.13,3.74],
@@ -30,7 +30,24 @@ export const probes=[
   [-38.6,1.78,45.67,7.24,2.61,7.68],
   [-61,1.16,43.95,14.1,2.25,7.23],
   [-80.09,2.45,20,7.3,2.55,18],
-  [87.5,2.77,7.61,8.4,2.4,8.6],
+  [87.5,2.176,7.61,8.4,2.4,8.6],
+  [-20.406,4.614,-11.553,2.46,2.15,5.61],
+  [73.241,4.141,-10.24,2.233,2.326,6.8],
+  [86.622,2.949,-8.214,2.281,1.76,5.84],
+  [39.711,2.967,10.539,4.3,2.034,9.557],
+  [84.679,1.44,19.572,2.136,2.106,7.89],
+  [-37.996,1.421,66.392,4.72,2.275,6.523],
+  [-54.314,2.936,75.817,13.664,2.217,6.743],
+  [-81.13,3.904,-2.867,6.037,1.917,5.546],
+  // Pub interiors. Measured relative to the finished timber floor.
+  [-22.302,1.22,67.67,3.879,1.538,2.89],
+  [-27.31,1.124,66.782,2.934,1.442,3.619],
+  [-31.95,1.193,65.101,1.611,1.565,2.989],
+  [-23.89,1.22,65.54,2.651,1.538,2.45],
+  [52.559,1.486,32.165,2.356,2.169,7.963],
+  [75.723,1.527,25.711,9.266,2.49,3.337],
+  [86.188,1.288,27.886,4.436,2.312,3.892],
+  [24.085,4.428,75.317,5.678,1.941,4.43],
 ]
 export const columns=4
 export const reflectionUniforms={
@@ -39,7 +56,7 @@ export const reflectionUniforms={
   bounds:{value:probes.map(p=>new T.Vector3().fromArray(p,3))}
 }
 
-// Store differently lit sets of 28 panoramic captures on disk. Only
+// Store differently lit sets of panoramic captures on disk. Only
 // the current set is resident on the GPU. Mip levels stay inside each view.
 export async function loadGlass(mode){
   if(window.pantilesCapture)return null
@@ -62,9 +79,28 @@ export async function loadGlass(mode){
 }
 export const reflectShader=`
 uniform highp sampler2DArray streetViews;
-uniform vec3 sampleAt[28],bounds[28];
+uniform vec3 sampleAt[${probes.length}],bounds[${probes.length}];
 int district(vec3 p){
   float x=p.x,z=p.z;
+  if(x<-17.95&&x>-33.76&&z>62.08&&z<70.678&&p.y<3.61){
+    if(x<-30.36&&z<68.391)return 38;
+    if(x>=-30.36&&z>62.87){
+      if(x<-25.61)return 37;
+      return z<66.735&&x<-21.627?39:36;
+    }
+  }
+  if(x<-33.46&&x>-42.&&z>60.85&&z<71.48)return 33;
+  if(x<-41.01&&x>-73.6&&z>60.1)return 34;
+  if(x<-74.&&z<=7.)return 35;
+  if(x>18.46&&z>53.)return 43;
+  if(x>46.&&x<64.&&z>25.8&&z<51.)return 40;
+  if(x>36.66&&x<46.41&&z>4.2&&z<18.88)return 31;
+  if(x>81.13&&x<90.477&&z>12.55&&z<23.92)return 32;
+  if(x>80.768&&x<95.&&z>=23.92)return 42;
+  if(x>65.451&&x<=81.13&&z>17.)return 41;
+  if(z<-6.517&&x>-23.261&&x<-17.761)return 28;
+  if(z<-5.341&&x>68.21&&x<78.57)return 29;
+  if(z<-3.45&&x>81.34&&x<91.16)return 30;
   if(x<-73.&&z>7.)return 26;
   if(z>33.&&x<-32.)return x<-50.?25:(z>51.?23:24);
   if(z>61.5){
@@ -96,7 +132,7 @@ vec3 streetReflection(vec3 p,vec3 n,float roughness){
   // Intersect the reflected ray with the opposite row. Re-project from
   // the capture position so nearby reflections slide across the glass.
   vec3 extent=bounds[id],center=sampleAt[id];
-  extent.y=max(13.,extent.y);
+  if(id<36||id>39)extent.y=max(13.,extent.y);
   vec3 rel=clamp(p-center,-extent+.025,extent-.025);
   vec3 dir=reflect(normalize(p-cameraPosition),n);
   vec3 side=extent-rel*sign(dir);

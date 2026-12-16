@@ -26,7 +26,7 @@ export async function snapshot(){
   }
   const lights=[],area=new T.Vector3(),edge=new T.Vector3()
   const p=new T.Vector3(),q=new T.Vector3(),r=new T.Vector3()
-  const v=new Float32Array(12e6)
+  const v=new Float32Array(16e6)
   let index=0
   scene.traverseVisible(o=>{
     if(o.userData.intensity){o.getWorldPosition(p);lights.push(p.x,p.y,p.z,o.userData.intensity)}
@@ -38,7 +38,7 @@ export async function snapshot(){
       o.getWorldPosition(p)
       lights.push(p.x,p.y,p.z,power)
     }
-    if(m.transparent||power||o.isInstancedMesh)return
+    if(m.transparent||power||o.isInstancedMesh||!m.color)return
     const pos=g.attributes.position,ix=g.index,n=ix?ix.count:pos.count
     const {r:R,g:G,b:B}=m.color
     const albedo=Math.min(.78,Math.max(.042,(R*.27+G*.63+B*.1)*(maps.get(m.map)??1)))

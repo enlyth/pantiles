@@ -3,6 +3,7 @@ import * as T from 'three'
 import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clamp,round,max,min,cos,sin} from './core.js'
 import {pavement,pavingUniforms} from './paving.js'
 import {railing} from './furniture.js'
+import {pubFloor} from './pubFloor.js'
 import {grade,linden,diagonal,patioHeight} from './grades.js'
 
 // Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
@@ -21,6 +22,10 @@ export function ground(x,z){
   if(x>=-2.05&&x<=4.94&&z>=10.53&&z<=18.75)return -.48+.60*ramp(z,17.56,18.75)
   if(x>=4.94&&x<=13.19&&z>=16.46&&z<=18.75)return lerp(1.602,lower(13.19,z),ramp(x,10.67,13.19))
   if(z>23){
+    if(z>=62.06&&z<=70.7&&x>=-33.7&&x<=-16.76){
+      const level=pubFloor(x,z,lower)
+      if(level!==undefined)return level
+    }
     if(x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return patioHeight(x)
     if(x>=-35.69&&x< -32&&z>=44.95&&z<=50.36)return lerp(lower(-35.69,z),.23,ramp(x,-35.69,-33.25))
     return lower(x,z)
@@ -124,7 +129,11 @@ export function terrain(){
   patch(-12,76,23.5,49,lower,bricks,2.06)
   patch(-12,21.38,49,62,lower,bricks,2.06)
   // The glass canopy covers a terrace below the level of the adjacent lane.
-  patch(-42,-18.4,62,83,lower,setts,1.98)
+  // Leave the floor of the Sussex Arms to its interior floorboards.
+  patch(-42,-30.30,62,83,lower,setts,1.98)
+  patch(-30.30,-18.52,62,63,lower,setts,1.98)
+  patch(-30.30,-18.52,70.6,83,lower,setts,1.98)
+  patch(-18.52,-18.4,62,83,lower,setts,1.98)
   patch(-18.4,-10.95,62,63.07,lower,setts,1.98)
   patch(-18.4,-10.95,70.53,83,lower,setts,1.98)
   patch(-10.95,11.2,62,72.14,lower,yard,2.06)

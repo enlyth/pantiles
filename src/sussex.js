@@ -2,6 +2,7 @@
 // centre of the east-facing wall, immediately behind the white entrance lobby.
 // See data/sussex for the survey, photographs and choices behind this model.
 import * as T from 'three'
+import {pubRooms} from './pubRooms.js'
 import {textureFile, PI, sin, cos, random, group, place, mesh, box, paint, cyl, bar as rod, buffers, pbr} from './core.js'
 
 const ink=0x252421, zinc=0x515654, ivory=0xe2e0d7, slate=0x526169
@@ -174,8 +175,9 @@ function palette(){
   upstairs.emissiveMap=upstairs.map
   shadow.emissiveMap=upstairs.map
   const clear=new T.MeshStandardMaterial({
-    color:0x71868d,metalness:.36,roughness:.105,transparent:true,opacity:.28,depthWrite:false
+    color:0x71868d,metalness:.36,roughness:.105,transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide
   })
+  clear.forceSinglePass=true
   const canopy=drawing(768,384,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h)
     g.addColorStop(0,'rgba(215,210,193,.93)')
@@ -591,7 +593,7 @@ function inn(p,m){
   }
   const back=orient(p,0,0,-12,PI)
   const rearWindows=[[-1.867,3.419,1.036,1.637],[.076,3.419,1.042,1.637]]
-  masonry(back,m,7.8,5.244,rearWindows,-.19)
+  masonry(back,m,7.8,5.244,[...rearWindows,[-.42,-.125,1.32,2.289]],-.19)
   for(const [x,y,w,h] of rearWindows)sash(back,m,x,y,w,h,3,4,true)
   face(back,m.sign,2.229,4.238,.027,2.634,1.317)
   for(const x of [1.662,2.73]){
@@ -626,16 +628,41 @@ function rearAnnexe(p,m){
   const side=orient(g,1.48,0,1.65,PI/2)
   masonry(side,m,3.30,2.379,[[-.629,.571,.769,1.497],[.844,-.1,.946,2.155]],-.288)
   sash(side,m,-.629,.571,.769,1.497,3,4)
-  panelDoor(side,m,.844,-.1,.946,2.155,slate)
+  // The garden door swings towards the return of the landing.
+  const open=orient(side,.371,0,-.013,-PI/2-.193)
+  panelDoor(open,m,.473,-.1,.946,2.155,slate)
+  for(const x of [.075,.475,.872])box(open,slate,x,.967,-.144,.108,2.12,.047)
+  for(const y of [-.019,.659,1.336,1.998])box(open,slate,.467,y,-.142,.927,.095,.044)
+  for(let i=0;i<2;i++)for(let j=0;j<3;j++){
+    const x=.278+i*.395,y=.312+j*.668
+    box(open,0x42505a,x,y,-.127,.274,.502,.023)
+    for(const s of [-1,1]){
+      box(open,slate,x,y+s*.247,-.139,.303,.026,.028)
+      box(open,slate,x+s*.139,y,-.139,.026,.508,.028)
+    }
+  }
+  box(open,gold,.782,.91,-.179,.061,.163,.021)
+  bar(open,gold,[.782,.928,-.173],[.782,.928,-.219],.019)
+  bar(open,gold,[.782,.928,-.219],[.616,.928,-.219],.017)
   wallLamp(side,m,.158,1.94,paint(0xb48c51,.495,.475))
   const end=orient(g,-4.74,0,1.65,-PI/2)
   masonry(end,m,3.3,2.379,[],-.302)
-  // Low walls inside the extension obscure the party wall.
-  box(g,m.shadow,-1.563,1.059,1.447,5.81,2.552,.061)
-  box(g,0x392c25,-.01,1.059,1.625,.045,2.552,3.17)
-  box(g,wood,-1.57,-.178,1.618,6.11,.224,3.18)
-  box(g,0x5e5444,-1.57,2.251,1.628,6.11,.135,3.18)
-  for(const x of [-3.3,-.2])cyl(g,m.lamp,x,1.81,2.2,.218,.056,.19,10)
+  // Match the inside of each hipped roof with a lower set of painted
+  // boards. Both ridges can be seen from the old stair landing.
+  const lining=paint(0x878871,.79).clone()
+  lining.side=T.DoubleSide
+  const ceiling=surface(g,lining)
+  const underside=a=>[a[0],a[1]-.099,a[2]]
+  function boards(a,b,c,d){
+    const n=18
+    const pt=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+    for(let i=0;i<n;i++){
+      const ra=pt(a,d,i/n),rb=pt(b,c,i/n)
+      const rc=pt(b,c,(i+1)/n),rd=pt(a,d,(i+1)/n)
+      ceiling.quad(ra,rb,rc,rd,[0,0,1,0,1,1,0,1],[.88,.88,.96,.96])
+      if(i)bar(g,0x585b4d,ra,rb,.004,5)
+    }
+  }
   for(const [x,left,right] of [[-3.062,-4.814,-1.574],[.009,-1.574,1.548]]){
     const a=[left,2.379,3.396],b=[right,2.379,3.396]
     const c=[right,2.379+(right<0?.227:0),0],d=[left,2.379+(left>-2?.227:0),0]
@@ -648,8 +675,15 @@ function rearAnnexe(p,m){
     ridge(g,a,u)
     ridge(g,b,u)
     ridge(g,u,v)
-    box(g,slate,(left+right)/2,2.307,1.689,right-left,.162,3.39)
+    const [A,B,C,D,U,V]=[a,b,c,d,u,v].map(underside)
+    boards(A,B,U,U)
+    boards(B,C,V,U)
+    boards(D,A,U,V)
+    for(const k of [A,B,V])bar(g,0x535647,U,k,.048,7)
+    box(g,0x787562,x,2.636,.028,3.224,1.061,.063)
+    for(const limit of [left,right])box(g,slate,limit,2.297,1.685,.142,.165,3.4)
   }
+  ceiling.emit()
   gutter(front,6.397,2.351)
   gutter(side,3.429,2.351)
   gutter(end,3.429,2.351)
@@ -659,7 +693,7 @@ function rearAnnexe(p,m){
   tread.color.setRGB(1.51,1.326,1.17)
   // Four chamfered stone treads and a short black safety rail on the return.
   for(let i=0;i<4;i++){
-    const top=-.112-i*.145
+    const top=-.112-i*.132
     const run=.542+i*.284
     box(g,m.wall,1.465+run/2,top-.129,1.168,run,.172,2.344)
     box(g,tread,1.483+run/2,top-.036,1.194,run+.057,.072,2.407)
@@ -671,6 +705,11 @@ function rearAnnexe(p,m){
   for(let i=1;i<6;i++)cyl(g,iron,1.985,.338,2.297+i*.14,.012,.012,.909,6)
   bar(g,iron,[1.985,.808,2.298],[1.985,.808,3.139],.027,8)
   bar(g,iron,[1.985,.808,3.139],[1.491,.808,3.139],.027,8)
+  // The rail turns down the exposed edge beside the change of level.
+  bar(g,iron,[1.985,.808,2.31],[1.985,.808,2.395],.027)
+  bar(g,iron,[1.985,.808,2.395],[2.654,.514,2.395],.027)
+  bar(g,iron,[2.654,.514,2.395],[2.654,-.545,2.395],.021)
+  for(let i=1;i<5;i++)bar(g,iron,[1.985+.134*i,.808-.059*i,2.395],[1.985+.134*i,-.223-.082*i,2.395],.011)
   for(let i=1;i<4;i++)cyl(g,iron,1.985-i*.124,.338,3.139,.012,.012,.909,6)
   const x=1.482
   for(const [a,b] of [[[x,2.209,0],[x,1.98,1.13]],[[x,1.98,1.13],[x,2.186,3.30]],
@@ -730,7 +769,10 @@ function entry(p,m){
     }
     for(const y of [.053,.799,2.205,2.689])box(wing,trim,0,y,.029,1.446,.076,.121)
     box(wing,trim,0,2.452,0,1.479,.458,.079)
-    const d=orient(g,v*.307,0,-.027)
+    // Fold both leaves back into the glazed porch, keeping the original
+    // fanlight, push plates, lower panels and ironmongery.
+    const hinge=orient(g,v*.623,0,-.054,-v*(PI/2+.271))
+    const d=orient(hinge,-v*.307,0,-.018)
     boards(d,.612,.856,0,.441,0,grey)
     face(d,m.clear,0,1.503,-.028,.576,1.421)
     for(let s=-1;s<=1;s++)box(d,grey,s*.278,1.521,0,s===0?.03:.059,1.335,.064)
@@ -766,60 +808,6 @@ function entry(p,m){
     bar(bench,iron,[x,0,-.151],[x,.846,-.269],.021)
     bar(bench,iron,[x,.414,-.263],[x,.414,.218],.027)
     bar(bench,iron,[x,0,.16],[x,.443,.131],.027)
-  }
-}
-
-// Ground floor visible through the entrance and sash windows. The dark
-// tongue-and-groove counter sits behind brass beer engines and red bar stools.
-function barRoom(p,m){
-  const g=orient(p,0,-.085,0)
-  box(g,0x342622,0,-.076,-6,7.769,.136,11.996)
-  box(g,0x57493d,0,2.919,-6,7.784,.212,11.97)
-  box(g,m.shadow,3.764,1.401,-6,.081,2.982,11.982)
-  box(g,m.shadow,0,1.412,-10.988,7.737,2.977,.096)
-  for(const x of [-2.782,-1.744,.275,2.93])box(g,wood,x,2.716,-5.52,.144,.19,10.97)
-  box(g,0x282b29,1.222,.507,-4.621,.706,1.014,6.56)
-  box(g,0x844127,1.17,1.057,-4.621,.912,.106,6.648)
-  box(g,0x502c1d,1.167,1.123,-4.621,.947,.036,6.685)
-  for(let i=0;i<37;i++)box(g,0x303432,.874,.501,-1.409-i*.177,.059,.913,.158)
-  for(let i=0;i<6;i++){
-    const z=-2.138-i*.247
-    cyl(g,gold,1.132,1.275,z,.042,.025,.269,8)
-    cyl(g,gold,1.132,1.152,z,.083,.068,.041,8)
-    cyl(g,i%2?ink:wood,1.132,1.518,z,.034,.053,.218,8)
-    bar(g,i%2?brass:ivory,[1.053,1.396,z],[1.091,1.396,z],.086)
-  }
-  const r=random(4307)
-  for(const h of [1.014,1.552,2.09]){
-    box(g,wood,3.527,h,-4.742,.35,.074,6.682)
-    for(let j=0;j<23;j++){
-      const a=.169+r()*.106,z=-1.785-j*.255
-      const color=[0x20342a,0x6c3927,0x313024,0x9a6126][Math.floor(r()*4)]
-      cyl(g,color,3.429,h+.045+a/2,z,.056,.051,a,6)
-      cyl(g,color,3.429,h+.09+a,z,.028,.017,.091,6)
-      cyl(g,r()<.5?0xb18f66:0xb9a980,3.429,h+.144,z,.058,.058,.073,6)
-    }
-  }
-  for(let i=0;i<5;i++){
-    const z=-1.715-1.308*i
-    const seat=orient(g,.172,0,z)
-    cyl(seat,0x7d2730,0,.69,0,.241,.234,.096,12)
-    cyl(seat,wood,0,.603,0,.206,.195,.075,12)
-    for(const dx of [-1,1])for(const dz of [-1,1])
-      bar(seat,wood,[dx*.18,0,dz*.18],[dx*.124,.63,dz*.124],.024,6)
-    bar(g,iron,[1.089,2.253,z],[1.089,2.848,z],.012)
-    cyl(g,m.lamp,1.089,2.115,z,.219,.054,.265,12)
-    cyl(g,gold,1.089,2.043,z,.215,.213,.022,12)
-  }
-  for(let j=0;j<4;j++){
-    const table=orient(g,-2.672,0,-1.272-2.394*j)
-    cyl(table,wood,0,.739,0,.514,.514,.089,12)
-    cyl(table,wood,0,.354,0,.138,.072,.716,10)
-    cyl(table,brass,0,.87,0,.061,.056,.155,8)
-    for(const v of [-1,1]){
-      cyl(table,0x5e2f20,0,.448,v*.643,.25,.25,.075,10)
-      box(table,0x46281f,0,.631,v*.875,.369,.414,.064)
-    }
   }
 }
 
@@ -1366,7 +1354,7 @@ export function sussexArms(){
   p.name='The Sussex Arms'
   inn(p,m)
   rearAnnexe(p,m)
-  barRoom(p,m)
+  pubRooms(p)
   entry(p,m)
   court(p,m)
   cellar(p)

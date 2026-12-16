@@ -4,17 +4,12 @@ import {exchange} from './exchange.js'
 import {coachHouse} from './coachHouse.js'
 import {courtyard} from './courtyard.js'
 import {sussexArms} from './sussex.js'
+import {pubPlan} from './pubRooms.js'
 import {pubGarden,picnicTable} from './pubGarden.js'
 
 function pub(g,footprints){
   place(g,sussexArms(),-18.4,-.26,66.8,PI/2)
-  const pub=[[-30.4,62.9],[-18.4,62.9],[-18.4,70.7],[-30.4,70.7]]
-  const rear=[[-33.7,62.07],[-30.4,62.07],[-30.4,68.28],[-33.7,68.28]]
-  footprints.push(pub,rear)
-  hit(-24.4,66.8,12.02,7.866)
-  hit(-32.05,65.175,3.35,6.258)
-  hit(-31.7,69.01,2.592,1.468)
-  hit(-17.75,66.8,1.523,2.331)
+  pubPlan(footprints)
   hit(-33.53,68.559,.217,.64)
   disc(-33.137,69.818,.323)
   hit(-34.35,60.735,1.521,.513,-.632)

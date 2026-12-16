@@ -6,7 +6,8 @@ import {home,places,makePlan,locationName} from './walkMap.js'
 import {soundscape} from './audio.js'
 import {walker} from './walking.js'
 import {preferences,gestures} from './gestures.js'
-import {times} from './daylight.js'
+import {times,hearthLight} from './daylight.js'
+import {tickHearth,hearthTime} from './pubFire.js'
 import {PI} from './core.js'
 
 const $=id=>document.getElementById(id)
@@ -164,6 +165,10 @@ function tick(t){
   if(!prefs.reduce){
     updateTrees(t*.001)
     if(x>71&&z<14)updateSpring(t*.001)
+    if(x> -39&&x< -12&&z>59&&z<75){
+      tickHearth(t*.001)
+      hearthLight(hearthTime.value)
+    }
   }
   if(active||dirty){
     const label=locationName(x,z)

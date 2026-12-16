@@ -1,6 +1,6 @@
 # The Sussex Arms, Sussex Mews
 
-The [Three.js model](../../src/sussex.js) shows the pub from the covered terrace, side lane and rear steps. You can walk down four shallow steps and between the picnic tables to the lobby. The bar behind the ground-floor sash windows provides depth when you look through the glass. The interior and cellar are outside the walking route.
+The [Three.js model](../../src/sussex.js) shows the pub from the covered terrace, side lane and rear steps. Walk down the shallow steps and between the picnic tables, through the glazed lobby and into the [public rooms](interior.md). You can follow the bar to the fire and leave through the rear annexe into the beer garden. The separate music venue in the basement stays behind a stair gate.
 
 ## Photographs and building record
 
@@ -20,7 +20,7 @@ The five study images are Wikimedia-hosted previews or originals, saved without 
 
 The pub’s [rear photograph](https://thesussextw.co.uk/app/uploads/2023/12/sussex-arms-1600x1034-optimized.jpg) from its [venue gallery](https://thesussextw.co.uk/explore-the-sussex/) shows the picnic tables, parasol, festoon cable, cast post, brass lantern and the white chamfered wall behind the annexe. The rear view in the [CAMRA gallery](https://camra.org.uk/pubs/sussex-arms-tunbridge-wells-128426) shows the second row of picnic tables and casks. The August 2025 photo above shows the integrated timber seat and the separate grey bench turned across the entrance rail. It also shows the bay tree in a half barrel and the single dark concert flyer.
 
-The [garden model](../../src/pubGarden.js) combines these dates. The four tables and open parasol are an estimate of the arrangement. The casks sit against the hall to leave the newer bench clear. The boundary planter follows a cluster of 2018 laser returns near x = −38 m, z = 63–65 m. The dark gate and shrubs continue the edge seen at the far end of the lane photo. The passage around the pub and the aisle between tables are walkable. The side steps lead to a closed entrance.
+The [garden model](../../src/pubGarden.js) combines these dates. The four tables and open parasol are an estimate of the arrangement. The casks sit against the hall to leave the newer bench clear. The boundary planter follows a cluster of 2018 laser returns near x = −38 m, z = 63–65 m. The dark gate and shrubs continue the edge seen at the far end of the lane photo. The passage around the pub and the aisle between tables are walkable. The short flight beside the annexe leads to the open garden door.
 
 ## Position and surface checks
 

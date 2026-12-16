@@ -5,6 +5,7 @@ import {daylight} from './daylight.js'
 import {batch} from './batch.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
+import {reflections} from './pubMirror.js'
 import {walkableWorld} from './world.js'
 
 function createRenderer(){
@@ -27,7 +28,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
-let staticScene,lighting,filterScene,budget
+let staticScene,lighting,filterScene,reflect,budget
 const economy=()=>quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
 export async function setTime(time){
   await lighting.set(time)
@@ -43,6 +44,7 @@ export async function prepare(ready,initial='day'){
   staticScene=batch(model)
   scene.add(staticScene)
   filterScene=visibility(staticScene)
+  reflect=reflections(renderer,scene,staticScene,filterScene)
   const deadline=performance.now()+25000
   const maps=new Set()
   for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap,o.material.roughnessMap,pavingUniforms.wearMap.value])if(t&&!t.image)maps.add(t)
@@ -96,6 +98,7 @@ export function adapt(dt,active){
   if(Math.abs(old-scale)>.02)resize()
 }
 export function draw(occlusion=true){
+  reflect(camera,economy())
   // Shadows are cached across the precinct. Rebuild from all casters, even
   // at a corner where the eye and the sun see entirely different blocks.
   if(renderer.shadowMap.needsUpdate)for(const o of staticScene.children)o.visible=true

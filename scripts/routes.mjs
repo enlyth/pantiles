@@ -51,7 +51,8 @@ try{
       ['Taproom terrace',1.46,13.36],['Raised landing',6.14,17.42],['Coach and Horses',7.38,20.2],['Tunnel',7.87,33.19],['Market Hall',10.21,39.46],
       ['Frant House',8.84,54],['Sussex Mews',6.3,66.41],['Mews steps',7.89,74.27],
       ['Clock gable',-4.52,73.3],['Pub',-5.29,69.36],['Pub threshold',-16.5,66.8],
-      ['Workshop',-27.45,73.71],['Rear',-37.91,69.834],['Behind the Exchange',-41.56,58.71],
+      ['Bar',-20.55,67.93],['Snug',-27.68,64.68],['Hearth',-27.31,68.62],['Parlour',-31.137,66.841],
+      ['Garden steps',-31.206,69.8],['Workshop',-27.45,73.71],['Rear',-37.91,69.834],['Behind the Exchange',-41.56,58.71],
       ['Rear steps',-33.282,47.87],['Old court',-41.02,45],['Car park',-53,44.98],
       ['Linden Park',-78.1,43.31],['Westerly',-79.88,30.305],['West junction',-79.764,15.38],
       ['Frant Road',24.865,76.331],['Swan',-20.65,-12.86],['Flat House',73,-13.2],['Woods',87.2,-11.7],
@@ -62,6 +63,15 @@ try{
       ['Garden bench',-34.963,69.51],['Mews gate',-36.79,72.717],['Kegs',-34.676,62.398],
       ['Bay tree',-33.347,70.48],['Rear tables',-36.235,65.38],['Auction door',-59.35,68.8],
     ])check(name,origin,[x,z])
+    for(const [name,from,to] of [
+      ['Bar to lane',[-16,66.8],[-31.206,69.8]],
+      ['Lane to bar',[-31.206,69.8],[-16,66.8]]
+    ]){
+      check(name,from,to)
+      const trip=paths.at(-1)
+      // A blocked doorway would send the route around the exterior instead.
+      trip.ok&&=trip.length>15.5&&trip.length<21
+    }
     const pink=[[40.12,21.14],[49,21.366],[53.81,22.03],[64,23.725],[71.47,24.65],
       [78.375,26.853],[82.1,28.33],[84.112,23.91],[84.643,19.38],[85.49,15.344],[86,7.83]]
     for(let i=1;i<pink.length;i++){

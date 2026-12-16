@@ -1,6 +1,7 @@
 // c++ -O3 -std=c++17 scripts/lighting/bake.cpp -lembree4 -o bake
-// Arguments: scene.bin light.raw [paths per sample]. One packed 3d texture,
-// one continuous grid at half-metre intervals, z as the outer dimension.
+// Arguments: scene.bin light.raw [paths per sample] [pub]. The street
+// field uses a 50cm lattice. A second pass inside the Sussex Arms samples
+// every 12.5cm, with a second slab for light direction and local occlusion.
 #include <embree4/rtcore.h>
 #include <algorithm>
 #include <atomic>
@@ -12,6 +13,7 @@
 #include <vector>
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 
 struct V {
   float x,y,z;
@@ -23,9 +25,10 @@ struct V {
 };
 struct Tri { V a,b,c; float albedo; };
 struct Lamp { V p; float intensity; };
-struct Sample { float sky,day,evening,lamp; };
+struct Sample { float sky,day,evening,lamp; V direction; float access; };
 struct Pixel { uint8_t sky,day,evening,lamp; };
-constexpr int W=416,H=36,D=208,COUNT=W*H*D;
+int W=416,H=36,D=208;
+bool interior=false;
 constexpr float tau=6.28318530718f;
 const V day=V{.51f,.765f,.43f}.unit(),evening=V{-.86f,.445f,-.247f}.unit();
 RTCScene scene;
@@ -66,6 +69,7 @@ Sample samplePoint(V origin,uint32_t index){
       h.ray=ray(p,d,65.f);
       h.hit.geomID=RTC_INVALID_GEOMETRY_ID;
       rtcIntersect1(scene,&h);
+      if(interior&&bounce==0)s.access+=std::min(1.f,h.ray.tfar/.9f)/spp;
       if(h.hit.geomID==RTC_INVALID_GEOMETRY_ID){
         if(d.y>=0)s.sky+=throughput*(.75f+.50f*d.y);
         break;
@@ -88,18 +92,28 @@ Sample samplePoint(V origin,uint32_t index){
     if(d2>54||d2>l.intensity*115)continue;
     float f=std::max(0.f,1.f-d2/54);
     float k=l.intensity/(.30f+d2)*f*f;
-    if(d2>.18f&&!visible(origin,v.unit(),sqrtf(d2)-.41f))k*=.065f;
+    // Nearby furniture should interrupt the cone from a small pendant.
+    const float trim=interior?.196f:.41f;
+    if(d2>trim*trim+.008f&&!visible(origin,v.unit(),sqrtf(d2)-trim))k*=interior?.045f:.065f;
     s.lamp+=k;
+    if(interior)s.direction=s.direction+v.unit()*k;
   }
   return s;
 }
 int at(int x,int y,int z){return x+W*(y+H*z);}
 V location(int x,int y,int z){
+  if(interior)return {x*.125f-34.5f,y*.125f-1.25f,z*.125f+61.f};
   return {x*.5f-92.f,y*.5f-1.8f,z*.5f-18.f};
 }
 int main(int argc,char **argv){
   if(argc<3)return 1;
   if(argc>3)spp=std::max(4,atoi(argv[3]));
+  if(argc>4){
+    if(strcmp(argv[4],"pub")!=0)return 1;
+    interior=true;
+    W=152;H=44;D=96;
+  }
+  const int COUNT=W*H*D;
   const auto start=std::chrono::steady_clock::now();
   std::ifstream input(argv[1],std::ios::binary);
   float nl=0,nt=0;
@@ -147,7 +161,8 @@ int main(int argc,char **argv){
   work();
   for(auto &t:threads)t.join();
   rtcReleaseScene(scene);rtcReleaseDevice(device);
-  std::vector<Pixel> packed(COUNT);
+  std::vector<Pixel> packed(COUNT*(interior?2:1));
+  auto linear=[](float f){return (uint8_t)std::clamp(roundf(255.f*f),0.f,255.f);};
   auto encode=[](float f){return (uint8_t)std::min(255.f,roundf(255.f*sqrtf(f)));};
   for(int z=0;z<D;z++)for(int y=0;y<H;y++)for(int x=0;x<W;x++){
     // Smooth stochastic noise, without carrying light through opaque walls.
@@ -162,12 +177,24 @@ int main(int argc,char **argv){
       float d=(t.sky-s.sky)*3.8f;
       float w=(n==1?.52f:n==2?.22f:.09f)/(1+d*d);
       a.sky+=w*t.sky;a.day+=w*t.day;a.evening+=w*t.evening;a.lamp+=w*t.lamp;
+      if(interior){
+        a.direction=a.direction+t.direction*w;
+        a.access+=t.access*w;
+      }
       sum+=w;
     }
     packed[at(x,y,z)]={encode(a.sky/sum/1.6f),encode(a.day/sum/.6f),encode(a.evening/sum/.6f),
       encode((s.lamp*.77f+.23f*a.lamp/sum)/7.f)};
+    if(interior){
+      // A broad field has a low first moment, a single lamp tends to a
+      // unit vector. Do not normalise away this difference in the shader.
+      V v=(s.direction*.68f+a.direction*(.32f/sum))*
+        (.5f/std::max(.012f,.68f*s.lamp+.32f*a.lamp/sum));
+      packed[COUNT+at(x,y,z)]={linear(.5f+v.x),linear(.5f+v.y),linear(.5f+v.z),
+        linear(.64f*s.access+.36f*a.access/sum)};
+    }
   }
   std::ofstream output(argv[2],std::ios::binary);
-  output.write((char*)packed.data(),COUNT*sizeof(Pixel));
+  output.write((char*)packed.data(),packed.size()*sizeof(Pixel));
   return output?0:5;
 }

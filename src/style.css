@@ -105,12 +105,21 @@ a{color:inherit}
 #defaults{font-size:12px;margin-top:18px;text-decoration:underline;text-underline-offset:3px;color:#776442;padding:0}
 #reset{padding:12px 17px;border-radius:40px;margin-top:18px}
 #stick,.touch,#hint .touch{display:none}
-@media(max-height:798px) and (min-width:630px){
+@media(max-height:940px) and (min-width:701px){
  #panel{padding:19px 23px}
- #panel:has(#guide:not([hidden])){width:min(94vw,max(570px,calc(170dvh - 686px)))}
+ #panel:has(#guide:not([hidden])){width:min(94vw,720px,max(545px,calc(174dvh - 797px)))}
  #panel h2{font-size:29px;margin:4px 0 12px}
  #places{margin:6px 0 12px}
  #places button{padding:6px}
+}
+@media(min-width:1060px) and (min-aspect-ratio:6/5){
+ #panel:has(#guide:not([hidden])){width:min(94vw,1220px);padding:24px 28px 26px}
+ #guide:not([hidden]){display:grid;grid-template-columns:1.27fr 1fr;column-gap:26px;grid-template-rows:auto auto auto 1fr}
+ .guide-top{grid-column:1/-1}
+ #places{grid-area:2/2/5/3;margin:0;gap:0 12px}
+ #places button{padding:5px 3px;gap:7px}
+ #guide .credit{margin-top:12px}
+ #plan{align-self:center}
 }
 @media(max-width:1080px){
  #where{font-size:16px;max-width:157px}

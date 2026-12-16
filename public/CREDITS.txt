@@ -19,7 +19,8 @@ witsand_woolshop / yellow_brick
 bark_brown_02 / japanese_camphor_bark / qwantani_late_afternoon_puresky /
 qwantani_dusk_1_puresky / overcast_soil_puresky / dirty_concrete
 brick_wall_006 / brick_wall_07 / brick_wall_09 / grey_roof_01 / brick_pavement_04 /
-asphalt_04 / herringbone_pavement_03 / weathered_planks / sandstone_blocks_05
+asphalt_04 / herringbone_pavement_03 / weathered_planks / sandstone_blocks_05 /
+wood_floor / dark_wood / leather_red_02
 
 Tree positions and dimensions adapted from Ben Mason Arb Ltd, The Pantiles
 Tree Condition Survey, April 2025. TWBC 26/01829/TCA. Survey plan includes
