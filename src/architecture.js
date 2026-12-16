@@ -17,7 +17,7 @@ function paint(color, roughness=.78, metalness=0) {
 function tint(color, strength) {
   return new T.Color(color).multiplyScalar(strength).getHex()
 }
-function bitmap(name) {
+export function bitmap(name) {
   if (!textures.has(name)) {
     const map = loader.load('./architecture/'+name+'.webp')
     map.wrapS = map.wrapT = T.RepeatWrapping

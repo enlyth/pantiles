@@ -153,6 +153,8 @@ function shadeLamps(m,s){
     m.color.set(0xffcf7d).multiplyScalar(.72+k*k*21)
   }else if(type==='shop'){
     m.color.setRGB(.25+.84*k,.24+.65*k,.218+.49*k)
+  }else if(type==='display'){
+    m.emissiveIntensity=.66+.44*k
   }else if(m.emissive){
     if(type.startsWith('pane')){
       const variant=Number(type.slice(-1))

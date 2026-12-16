@@ -150,7 +150,8 @@ function east(g,plant){
     place(g,bollard(),x,ground(x,z),z);disc(x,z,.121)
   }
   lampPost(g,17.79,76.789,false,PI/2)
-  const strip=wallFrame(g,10.418,72.01,10.433,74.599,true)
+  const strip=wallFrame(g,10.418,72.01,10.433,74.599)
+  hit(10.425,73.306,2.677,.574,strip.rotation.y)
   masonry(strip,brick,1.296,.41,0,2.612,.861,.5)
   masonry(strip,blockStone,1.296,.84,0,2.677,.086,.574)
   for(const x of [.116,2.458])cyl(strip,iron,x,1.293,0,.053,.053,1.029)

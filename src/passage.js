@@ -4,6 +4,7 @@ import * as T from 'three'
 import {place,group,box,mesh,bar,cyl,paint,pbr,buffers,PI,cos,sin,lerp,random} from './core.js'
 import {ground,disc,hit} from './ground.js'
 import {railing,planter} from './furniture.js'
+import {lowerShops} from './lowerShops.js'
 import {flowers} from './architecture.js'
 import {ivory,dark,iron,lead,brass,zinc,brick,render,honey,wallTile,roofTile,blockStone,masonry,
         wallFrame,elevation,slabRoof,pitched,pipe,stack,cornice,caption,plate,artwork} from './masonry.js'
@@ -62,9 +63,10 @@ function lowerWalk(g){
   stack(g,3.62,10,27.92,1.11,2.28,3)
   const shop=wallFrame(g,18.6,23.3,9.3,23.4,true)
   elevation(shop,render,-.16,4.093,[
-    [1.65,.82,2.58,2.17,'carpet'],[3.903,.452,1.082,2.544,'solid','Gallery'],
-    [5.203,.45,1.091,2.55,'solid','Carpets'],[7.36,.811,2.693,2.182,'carpet']
+    [1.65,.82,2.58,2.17,'void'],[3.903,.452,1.082,2.544,'void'],
+    [5.203,.45,1.091,2.55,'void'],[7.36,.811,2.693,2.182,'void']
   ])
+  lowerShops(shop)
   for(const a of [2.28,6.99]) {
     box(shop,dark,a,3.313,.073,4.493,.551,.135)
     caption(shop,a<4?'The Pantiles Gallery':'Fine Oriental Carpets',a,3.313,.145,4.406,.465,'#f2eee6','#161929',{border:false})
