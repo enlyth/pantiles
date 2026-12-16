@@ -365,10 +365,9 @@ function tower(g){
         new T.Vector2(-1.401,-1.275),new T.Vector2(1.401,-1.275),
         new T.Vector2(1.401,1.275),new T.Vector2(-1.401,1.275)
       ])
-      const aperture=new T.Path()
-      aperture.absarc(0,0,1.178,0,PI*2,true)
-      surround.holes.push(aperture)
-      mesh(f,new T.ShapeGeometry(surround,24),trim,0,12.927,1.552)
+      const aperture=Array.from({length:48},(_,k)=>new T.Vector2(1.178*cos(k*PI/24),-1.178*sin(k*PI/24)))
+      surround.holes.push(new T.Path(aperture))
+      mesh(f,new T.ShapeGeometry(surround),trim,0,12.927,1.552)
       mesh(f,new T.CircleGeometry(1.192,48),clock(),0,12.927,1.587)
       mesh(f,new T.TorusGeometry(1.195,.027,5,40),lead,0,12.927,1.59)
     }

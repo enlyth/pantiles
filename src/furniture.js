@@ -192,19 +192,37 @@ export function streetClock(){
     c.fillStyle='#161618';c.fillRect(0,0,768,116);c.fillStyle='#d4aa64'
     lines(c,['The Pantiles Clock'],384,88,87,'cursive')
   })
-  box(g,iron,0,4.26,.622,.34,.814,.826)
+  // Both dials and both nameplates close the ends themselves. Remove
+  // the metal backing faces so they never fight the lettering for depth.
+  const sleeve=new T.BoxGeometry()
+  sleeve.setIndex(new T.BufferAttribute(sleeve.index.array.slice(12),1))
+  sleeve.clearGroups()
+  add(g,sleeve,iron,0,4.26,.622,.34,.814,.826)
   for(const y of [3.825,4.68]){
     box(g,iron,0,y,.56,.425,.076,1.12)
     box(g,brass,0,y-.042,.56,.415,.012,1.11)
   }
-  box(g,iron,0,3.724,.56,.31,.147,1.12)
+  add(g,sleeve,iron,0,3.724,.56,.31,.147,1.12)
   box(g,iron,0,4.769,.622,.313,.12,.483)
   oval(g,iron,0,4.818,.624,.137,.098,.208)
   oval(g,gold,0,4.975,.624,.041,.063,.041)
+  // The dial, turned bezel and square surround share both circular
+  // edges. There is no layer of brass superimposed on a flat dial.
+  const face=new T.CircleGeometry(.35,48)
+  const uv=face.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+(uv.getX(i)-.5)*.932,.5+(uv.getY(i)-.5)*.932)
+  const frame=new T.Shape()
+  frame.moveTo(-.413,-.407);frame.lineTo(-.413,.407);frame.lineTo(.413,.407)
+  frame.lineTo(.413,-.407);frame.closePath()
+  const bore=new T.Path()
+  bore.absarc(0,0,.386,0,TAU,false);frame.holes.push(bore)
+  const surround=new T.ShapeGeometry(frame,24)
   for(const sign of [-1,1]){
-    panel(g,dial,.171*sign,4.26,.622,.8,.8,sign*PI/2)
-    ring(g,brass,.181*sign,4.26,.622,.368,.018,48).rotation.y=PI/2
-    panel(g,label,sign*.156,3.724,.56,1.114,.146,sign*PI/2)
+    add(g,face,dial,.171*sign,4.26,.622).rotation.y=sign*PI/2
+    add(g,surround,iron,.171*sign,4.26,.622).rotation.y=sign*PI/2
+    turned(g,brass,0,4.26,.622,[[.171,.386],[.192,.386],[.202,.38],
+      [.207,.368],[.202,.356],[.192,.35],[.171,.35]],48).rotation.z=-sign*PI/2
+    panel(g,label,sign*.156,3.724,.56,1.121,.149,sign*PI/2)
     ring(g,gold,.085*sign,3.506,.213,.132,.019).rotation.y=PI/2
     ring(g,iron,.085*sign,3.506,.213,.102,.025).rotation.y=PI/2
     rod(g,gold,[sign*.083,3.384,.26],[sign*.083,3.65,.92],.02)
@@ -267,7 +285,7 @@ function umbrellaCloth(){
   geom.setIndex(index);geom.computeVertexNormals()
   return geom
 }
-function parasol(g,color) {
+export function parasol(g,color) {
   const canvas=painted('linen'+color,256,512,(c,r)=>{
     const mid='#'+new T.Color(color).getHexString()
     const gradient=c.createLinearGradient(0,0,256,0)
