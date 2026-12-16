@@ -138,17 +138,23 @@ export function setZoom(value){
   camera.fov=2*Math.atan(Math.tan(base*Math.PI/360)/zoom)*180/Math.PI
   camera.updateProjectionMatrix()
 }
+const viewport=new T.Vector2()
 export function resize(mode=quality){
   if(mode!==quality)scale=1
   quality=mode
   budget?.(economy())
   lighting?.shadows(economy())
-  const w=innerWidth,h=Math.max(1,innerHeight)
-  camera.aspect=w/h
-  setZoom(zoom)
+  const {clientWidth:w,clientHeight:h}=renderer.domElement
+  if(!w||!h)return
   const max=mode==='high'?5200000:mode==='low'?1380000:3200000
   const cap=mode==='high'?2:mode==='low'?.93:compact?1.25:1.6
   const ratio=scale*Math.min(devicePixelRatio,cap,Math.sqrt(max/(w*h)))
+  // Window and ResizeObserver notifications can describe the same layout.
+  // Setting the canvas size again would clear its drawing buffer.
+  renderer.getSize(viewport)
+  if(viewport.x===w&&viewport.y===h&&renderer.getPixelRatio()===ratio&&camera.aspect===w/h)return
+  camera.aspect=w/h
+  setZoom(zoom)
   renderer.setDrawingBufferSize(w,h,ratio)
   elapsed=frames=0;warmup=18
 }

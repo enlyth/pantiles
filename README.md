@@ -86,6 +86,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `CHECK_BATCHING=1 node scripts/compare.mjs` | Compare the multi-draw and ordinary WebGL paths at the pixel level in Chromium |
 | `CHECK_TEXTURES=1 CHECK_WORKERS=1 node scripts/compare.mjs` | Compare predecoded images and background lighting against the fallback. Add `QUALITY_FROM=high QUALITY=low` to check the same views after reducing quality |
 | `node scripts/context.mjs` | Force the graphics context to restart, check that the camera stays put and compare the recovered shadows and textures |
+| `node scripts/resize.mjs` | Resize during loading and while zoomed, then check the camera projection and drawing buffer. Set `ENGINE=firefox` or `ENGINE=webkit` to change browsers. |
 | `node scripts/relight.mjs` | Measure frame delays while switching skies and check rapid changes of light. Set `FALLBACK=1` to run without workers |
 | `node scripts/idle.mjs` | Check that stationary views stop rendering, visible animations continue and keyboard input wakes the camera |
 | `node scripts/benchmark.mjs` | Time completed frames across 14 pans at a fixed drawing resolution. Use `REFERENCE=/path/to/old/dist` to alternate builds |

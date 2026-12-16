@@ -148,7 +148,12 @@ function controls(){
   })
   addEventListener('keyup',e=>walk.keys.delete(e.code))
   addEventListener('blur',stop)
-  addEventListener('resize',()=>{resize();refresh()})
+  // Preparation can span several resizes. Fit the first frame to the
+  // current canvas, then follow layout and device pixel ratio changes.
+  const fit=()=>{resize();refresh()}
+  fit()
+  new ResizeObserver(fit).observe(scene)
+  addEventListener('resize',fit)
   scene.addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     suspended=true
