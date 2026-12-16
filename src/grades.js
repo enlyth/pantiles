@@ -13,7 +13,9 @@ const lane=[[-42,-.99],[-38,-.89],[-34,-.79],[-30,-.65],[-25,-.4],[-20,-.25],[-1
 const southCourt=[[-11,.17],[-6,.29],[0,.34],[10,.34],[14,.46]]
 const northCourt=[[-11,.17],[-8,.2],[0,.26],[8,.22],[13,.24]]
 const passage=[[21,.11],[23.5,.15],[33,.28],[36,.29],[42,.33],[49,.29],[57,.24],[62,.22]]
-export const patioHeight=x=>-.38+.55*ramp(x,-12.05,-10.95)
+// The low end of the five terrace steps and the adjacent ramp coincide.
+export const patio={low:-.38,high:.17,foot:-12.18,head:-10.95,count:5}
+export const patioHeight=x=>lerp(patio.low,patio.high,ramp(x,patio.foot,patio.head))
 // Linden Park car park has two levels, with Sussex Mews between them.
 // Profile the visible ramps separately. Walls conceal the transitions between
 // the two parking floors. See data/geo/auction.md for the source sections.
@@ -29,7 +31,8 @@ function auctionLevel(x,z,low){
   const deck=.70+.055*ramp(z,74.1,76)
   if(x> -42.43){
     const {start,count,run,foot,top}=auctionSteps
-    const stair=lerp(foot,top,ramp(z,start,start+count*run))
+    const first=start-.5*run-.046
+    const stair=lerp(foot,top,ramp(z,first,first+count*run))
     return lerp(low,z>=74.1?deck:stair,ramp(z,69,start))
   }
   if(z>=74.75)return deck
@@ -73,7 +76,7 @@ function generalGrade(x,z,original){
   const high=lerp(.79,profile(x,[[12,.79],[14,.98],[19,1.92],[23,2.37],[28,2.55]]),ramp(x,11,13))
   const terrace=lerp(profile(x,lane),high,ramp(x,-2,.5))
   const level=lerp(court,terrace,ramp(z,69.5,74.2))
-  const step=lerp(court,terrace,ramp(z,72.14,73.4))
+  const step=lerp(court,terrace,ramp(z,71.916,73.176))
   const streetEnd=lerp(.22,high,ramp(z,61.5,73.4))
   return lerp(lerp(level,step,ramp(x,-3,.45)),streetEnd,ramp(x,11.2,14.3))
 }

@@ -189,10 +189,10 @@ function espresso(g){
 }
 
 function brickBack(g){
-  const x=.071
   // The returns are exposed stock brick, with a pipe rack bolted to the
   // faces. The dark service passage continues below a gold letter F.
-  masonry(g,sand,x,1.676,-6.593,3.617,3.489,.381,1.76)
+  // Finish at the party wall, clear of the stair handrail around the pier.
+  masonry(g,sand,.205,1.676,-6.593,3.349,3.489,.381,1.76)
   for(const u of [-1.618,1.876]){
     masonry(g,sand,u,1.707,-6.317,.38,3.538,.572,1.768)
     masonry(g,honey,u,2.83,-6.053,.411,.487,.15,1.788)

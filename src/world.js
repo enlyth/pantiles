@@ -1,3 +1,4 @@
+import {odey,odeyBoard} from './odey.js'
 import {lounge} from './lounge.js'
 import {charlotte} from './charlotte.js'
 import {ragged} from './ragged.js'
@@ -60,7 +61,7 @@ export function world(){
   g.add(terrain(),context())
   polygonBounds()
   const arcadeRooms=new Map([
-    ['The Grey Lady',lounge],['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
+    ['Odey’s',odey],['The Grey Lady',lounge],['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
     ['The Ragged Trousers',ragged],['The Wine Rooms',wineRooms]
   ])
   let seed=57
@@ -117,10 +118,10 @@ export function world(){
   arcade(g,-33,-7.51,-21.75,-8.33,4,1,true)
   // Swan Passage opens onto steps behind the hotel.
   row(-18.85,-8.55,7.7,-10.25,16.94,[
-    [-9.6,'Natasha Hodges',white,4,timber,{number:52}],[-3,'Beumée',0x363d3c,3,timber,{number:50}],
-    [7.7,'Oliver Greens',ink,3,timber,{number:48}]
+    [-9.6,'Natasha Hodges',white,4,timber,{number:52}],[-1.3,'Beumée',0x363d3c,3,timber,{number:50}],
+    [7.7,'Odey’s',ink,3,timber,{number:48,bays:2}]
   ],col)
-  arcade(g,-18.85,-8.55,7.7,-10.25,9,2)
+  arcade(g,-18.85,-8.55,7.7,-10.25,10,2)
   row(7.7,-10.25,41.4,-10.55,14,[
     [12.31,'The Ragged Trousers',blue,4,plaster,{number:44,bay:true}],
     [16.87,'The Pantiles Café',white,4,plaster,{number:42,bay:true}],
@@ -237,18 +238,22 @@ export function world(){
   prop(F.postbox(),9.93,1.53,.32,2.77)
   cafeTerrace(g,prop)
   const parasols=[0xe7d6b1,0x2c393b,0xded3b3,0xf2ead6,0x343d50,0xcbb399]
-  for(const [x,z,n,step,color,covered] of [
+  // Preserve the later seeded placements when the clock terraces replace tables.
+  for(const [x,z,n,step,color,covered,slots=n] of [
     [-81,-1.47,3,2.6,1,2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,3],
     [-30.94,-2.62,4,2.789,4,3],[-4,-4.27,3,2.55,2,2],
-    [37.7,-4.86,4,2.55,1,3],[51.7,-3.55,3,2.65,0,2],
+    [37.7,-4.86,3,2.55,1,3,4],[51.7,-3.55,1,2.65,0,0,3],
     [64.3,-2.64,2,2.33,3,2],[74.48,1.38,3,2.69,3,2],[79.3,6.82,3,2.6,1,3],
     [51.412,3.231,2,2.52,3,2],[27.4,8.36,2,2.5,1,2],[30.3,6.11,4,2.66,2,2],
     [86,1,2,2.7,0,2],[-65,4.92,3,2.6,3,3]
   ]){
-    for(let i=0;i<n;i++)prop(F.cafe({umbrella:i%covered===0,color:parasols[color],seed:seed++}),x+i*step,z+rng()*.28,.84,rng()*1.3)
+    for(let i=0;i<slots;i++){
+      const id=seed++,v=z+rng()*.28,a=rng()*1.3
+      if(i<n)prop(F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id}),x+i*step,v,.84,a)
+    }
   }
-  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[90,10.8]])prop(F.menu({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
-  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
+  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[90,10.8]])prop((x===4?odeyBoard:F.menu)({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
+  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[5.93,-4.75],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
   for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
   // Follow both runs of the Lower Walk shop line around the dogleg.
   for(let x=-61;x<=-19;x+=5.5){

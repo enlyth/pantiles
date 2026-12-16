@@ -9,6 +9,14 @@ const scale=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)))
 const step=x=>x*x*(3-2*x)
 export const bankPoint=(u,v)=>[104.55+c*u+s*v,15.85-s*u+c*v]
 export const bankDoor=(a,b)=>bankPoint(bankHalf-bankCut/2+(a+b)*m,-bankCut/2+(b-a)*m)
+// Two equal straight flights run side by side. A solid central wall
+// separates the different heights. At its end both paths meet the level
+// half landing, so turning in place never changes the visitor's elevation.
+export const bankStairs={
+  start:-4.682,going:.244,rise:.1886,count:10,
+  left:-5.691,right:-1.478,front:-5.933,spine:-7.495,rear:-8.67
+}
+const {start,going,rise,count,left,right,front,spine,rear}=bankStairs
 export function framptonsFloor(x,z){
   if(x<99||x>114.84||z<4.97||z>19.43)return null
   const u=(x-104.55)*c-(z-15.85)*s,v=(x-104.55)*s+(z-15.85)*c
@@ -19,6 +27,12 @@ export function framptonsFloor(x,z){
     return bankLevel+(outside-bankLevel)*step(scale(door,-.21,.684))
   }
   if(Math.abs(u)>bankHalf||v>0||v< -9||door>0)return null
+  if(v<front&&v>rear-.08&&u>=left&&u<=right){
+    // Interpolate at tread centres. The first and last half-treads blend
+    // into the level landings, including the apron at the bar entrance.
+    const up=Math.min(count,Math.max(0,(u-start)/going+.5))
+    return bankLevel+rise*(v>spine?up:2*count-up)
+  }
   return bankLevel
 }
 export function framptonsInterior(x,z){

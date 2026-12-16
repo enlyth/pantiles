@@ -117,7 +117,7 @@ int main(int argc,char **argv){
       if(W<1||W>400||H<1||H>120||D<1||D>400)return 1;
       origin={(float)atof(argv[8]),(float)atof(argv[9]),(float)atof(argv[10])};
     }else if(!strcmp(argv[4],"pub")){
-      W=152;H=44;D=96;origin={-34.5f,-1.25f,61.f};
+      W=152;H=60;D=96;origin={-34.5f,-3.25f,61.f};
     }else if(!strcmp(argv[4],"mottram")){
       W=184;H=48;D=96;origin={3.f,.5f,2.f};
     }else if(!strcmp(argv[4],"cameras")){

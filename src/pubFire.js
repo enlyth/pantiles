@@ -285,7 +285,7 @@ export function fireside(g,rear,side){
     bulb(shade,0,.001,0,.024)
     light(shade,0,-.057,.063,.493)
   }
-  const shelf=part(g,-.566,0,-9.193)
+  const shelf=part(g,-.962,0,-9.336)
   obstacle(shelf,0,.009,.92,.318)
   timber(shelf,fumed,0,.463,-.111,.89,.927,.036)
   for(const s of [-1,1])timber(shelf,fumed,.423*s,.459,0,.052,.921,.276)
@@ -295,7 +295,7 @@ export function fireside(g,rear,side){
   games(shelf,-.09,.965,.01)
   printFrame(rear,1.691,1.491,.696,.483,8)
   sconce(rear,1.675,2.083,.016)
-  const sideTable=part(g,-.526,0,-11.284)
+  const sideTable=part(g,-.645,0,-11.394)
   obstacle(sideTable,0,0,.45,.413)
   turned(sideTable,fumed,0,0,0,[[.179,.017],[.178,.048],[.049,.144],[.027,.352],[.033,.568],[.144,.732]],10)
   timber(sideTable,elm,0,.737,0,.457,.053,.426)

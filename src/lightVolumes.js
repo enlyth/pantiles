@@ -4,16 +4,17 @@
 // sampler. Positions in the atlas are voxel offsets, independent of the town.
 export const street={origin:[-92,-1.8,-28],size:[416,36,228]}
 export const rooms={
-  taproom:{origin:[-34.5,-1.25,61],size:[152,44,96],slot:[0,0,0]},
-  cameras:{origin:[61,.5,-21.625],size:[104,44,128],slot:[152,0,0]},
-  mottram:{origin:[3,.5,2],size:[184,48,96],slot:[0,44,0]},
-  hattons:{origin:[19,1.5,-23.25],size:[64,40,112],slot:[184,44,0]},
-  market:{origin:[30,.125,3.5],size:[176,40,128],slot:[0,92,0]},
-  bank:{origin:[98,-.875,4],size:[144,40,136],slot:[112,132,0]},
-  clock:{origin:[52.5,.625,-22.875],size:[108,44,132],slot:[0,172,0]},
-  lounge:{origin:[-85,1.5,-20.25],size:[80,72,128],slot:[108,172,0]},
-  north:{origin:[7,1.5,-27],size:[112,40,144],slot:[0,132,0]},
-  cellar:{origin:[1.75,-1.25,10.5],size:[104,32,56],slot:[0,44,96]}
+  taproom:{origin:[-34.5,-3.25,61],size:[152,60,96],slot:[0,88,0]},
+  cameras:{origin:[61,.5,-21.625],size:[104,44,128],slot:[152,120,0]},
+  mottram:{origin:[3,.5,2],size:[184,48,96],slot:[0,0,0]},
+  hattons:{origin:[19,1.5,-23.25],size:[64,40,112],slot:[184,0,0]},
+  market:{origin:[30,.125,3.5],size:[176,40,128],slot:[0,48,0]},
+  bank:{origin:[98,-.875,4],size:[144,60,136],slot:[0,148,0]},
+  clock:{origin:[52.5,.625,-22.875],size:[108,44,132],slot:[144,164,0]},
+  lounge:{origin:[-85,1.5,-20.25],size:[80,72,128],slot:[176,48,0]},
+  north:{origin:[7,1.5,-27],size:[112,40,144],slot:[0,208,0]},
+  odey:{origin:[-2.5,1.5,-17.25],size:[88,40,64],slot:[112,208,56]},
+  cellar:{origin:[1.75,-1.25,10.5],size:[104,32,56],slot:[112,208,0]}
 }
 export const atlasSize=[0,1,2].map(i=>Math.max(...Object.values(rooms).map(r=>r.slot[i]+r.size[i])))
 export const length=([x,y,z])=>x*y*z*4

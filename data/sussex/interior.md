@@ -1,10 +1,12 @@
 # Inside the Sussex Arms
 
-Walk through the glazed lobby beneath the terrace, down the aisle with the bar on the right, round its far end and through the opening by the clock. The door on the left in the rear room leads out to the steps and the beer garden. Both entrances work in either direction. The serving area, the lane door on the long wall, upstairs and the separate Forum Basement venue are closed. A railing marks the head of the stairs.
+Walk through the glazed lobby beneath the terrace, down the aisle with the bar on the right, round its far end and through the opening by the clock. The door on the left in the rear room leads out to the steps and the beer garden. Both entrances work in either direction. The serving area, the lane door on the long wall, upstairs and the separate Forum Basement venue are closed. A railing with Kent and Sussex pointers marks the head of the Forum stair. The WC stair is separate. Pass the end of the bar, turn right along the short return wall and take the lit wooden stair to the WC landing. The WC door stays shut.
 
 ## Reconstructing the rooms
 
 The starting point was the [existing exterior](README.md), particularly the window and door positions, measured roof lines and the wall shared with the Corn Exchange. The pub’s own [interior photography](https://thesussextw.co.uk/) and the [customer gallery](https://www.restaurantji.co.uk/kent/tunbridge-wells/the-sussex-arms-/gallery/) show how details in one view line up with those across the room. Two [visitors’ accounts](https://www.pubsgalore.co.uk/pubs/66366/) from May 2019 and November 2026 describe the shape of the counter, the seating areas, the main fireplace, the low room off to the right and the way through to another room at the rear.
+
+The model follows a local visitor’s description of the shallow recess with two red couches on the right of the lobby and the wall across the end of the counter. [CAMRA’s access notes](https://camra.org.uk/pubs/sussex-arms-tunbridge-wells-128426) describe the five terrace steps and adjoining ramp, the three at the garden and the steep descent to the toilets. The lower landing, door finishes, stair counts inside and the turn at the bottom of the gated Forum stair are inferred.
 
 No measured interior plan was available. We estimated the opening widths, interior levels, furniture positions and distances between rooms. The model combines several dates. The source images even show different finishes on the same counter. The arrangement favours the pub’s March 2023 photographs, with both doors held open for the walk. Posters, prices, framed prints, drinks labels and newspaper clippings are illustrative. None of the venue or visitor photographs are served with the scene.
 
@@ -25,6 +27,8 @@ The [room model](../../src/pubRooms.js) uses the existing building’s coordinat
 | Front door | −16.96, 66.80 | −0.32 m at the lobby, with a short transition onto the terrace |
 | Aisle | −20.55, 67.93 | −0.318 m |
 | Front of the main hearth | −27.31, 68.62 | −0.318 m |
+| Head of WC stairs | −27.55, 63.70 | −0.318 m |
+| Lower WC landing | −23.21, 63.70 | −2.814 m |
 | Opening by the clock | −30.40, 66.38 | Falls 54 mm across the reveal |
 | Garden door | −31.21, 68.28 | −0.372 m |
 | Bottom of the steps | −31.21, 69.80 | Matches Sussex Mews |

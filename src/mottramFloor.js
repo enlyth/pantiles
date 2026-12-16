@@ -27,6 +27,6 @@ export function mottramFloor(x,z){
   if(v<0)return
   // Three oak risers up to the mug wall, then two down into the room
   // beneath the double bow. Blend foot height across each short flight.
-  if(u> -7)return cookshop+(china-cookshop)*ramp(u,-4.823,-5.673)
+  if(u> -7)return cookshop+(china-cookshop)*ramp(u,-4.552,-5.4)
   return showroom+(china-showroom)*ramp(u,-9.616,-9.014)
 }

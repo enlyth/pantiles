@@ -3,7 +3,8 @@
 // See data/geo/pink.md for the references and the measured sections.
 import * as T from 'three'
 import {group,place,box,cyl,bar,mesh,paint,PI,cos,sin,random} from './core.js'
-import {ground,hit,disc} from './ground.js'
+import {ground,lower,hit,disc} from './ground.js'
+import {vintry,rear,porchLevel,serviceLevel} from './pinkSteps.js'
 import {nevillOffset} from './grades.js'
 import {wallFrame,elevation,slabRoof,masonry,cornice,stack,pipe,brick,honey,render,iron,dark,
   lead,ivory,brass,zinc,blockStone,roofTile,plate,caption,artwork} from './masonry.js'
@@ -87,7 +88,7 @@ function trellis(parent,x,y,w,h){
 function vintryPorch(q,u,floor){
   // Historic England records a curved flight of four steps under the
   // trellised porch. The concentric noses project into the alley.
-  const low=base(q,u,1.62),rise=(floor-low)/4
+  const low=lower(...point(q,u,1.62)),rise=(floor-low)/4
   for(let i=0;i<4;i++){
     const radius=1.001-i*.043,front=1.686-.245*i,level=low+rise*(i+1)
     const path=[[-radius+u,-.063]]
@@ -98,9 +99,12 @@ function vintryPorch(q,u,floor){
     path.push([u+radius,-.063])
     slabRoof(q,blockStone,path,level-rise-.086,rise+.074)
     slabRoof(q,i===3?taupe:blockStone,path.map(([x,z])=>[x+(x-u)*.014,z+.017]),level-.044,.049)
-    solid(q,u,(front-.36)/2,2*radius,front-.36)
-    solid(q,u,front-.233,radius*1.39,.457)
-    for(const s of [-1,1])solid(q,u+s*radius*.741,front-.291,.541,.198,s*.496)
+  }
+  // The side lattice and stone returns bound the walk. Leave the
+  // central run open to the shallow landing under the canopy.
+  for(const s of [-1,1]){
+    solid(q,u+s*.796,.419,.194,.906)
+    solid(q,u+s*.843,1.101,.163,.641,s*.19)
   }
   const g=place(q,group(),u,floor,0)
   box(g,black,0,1.124,-.121,1.196,2.243,.155)
@@ -179,10 +183,8 @@ function cornerBow(q,y){
 function numberSeven(g){
   // Original front runs from (84.55,12.60) to (76,9.54). Stand the
   // independent east finish 31 cm out to provide depth for the sashes.
-  const u=.31/Math.hypot(15.85,5.67),front=[84.55+15.85*u,12.60+5.67*u]
-  const back=[front[0]-12*5.67*u/.31,front[1]+12*15.85*u/.31]
-  const q=frame(g,back,front,'No. 7 · Pink Alley')
-  const y=ground(80.275,11.071),threshold=base(q,2.49,1.47)+.628
+  const q=frame(g,vintry.a,vintry.b,'No. 7 · Pink Alley')
+  const y=ground(80.275,11.071),threshold=porchLevel(lower)
   const cuts=[[2.49,threshold,1.14,2.224,'void'],[9.372,y+.947,1.059,1.404,'office'],
     [1.111,y+4.571,1.177,1.703],[3.535,y+4.571,1.123,1.703],[4.959,y+4.534,.598,1.788],
     [1.112,y+7.143,1.088,1.352],[3.365,y+7.143,1.166,1.352],[4.86,y+7.193,.605,1.311]]
@@ -309,7 +311,7 @@ function wheelie(q,x,r,bin,lid,size=1){
   solid(q,x,.441*size,.674*size,.76*Math.min(1.09,size),r)
 }
 function serviceCourt(g){
-  const a=[85.24,22.14],b=[92.56,27.1],c=[88.21,31.9]
+  const a=[85.24,22.14],b=rear.a,c=rear.b
   const q=frame(g,a,b,'Pantiles House · service court')
   const w=q.len
   const cuts=[[1.374,-.721,1.203,2.265,'service'],[3.589,.694,1.179,1.258,'office'],
@@ -331,20 +333,21 @@ function serviceCourt(g){
   compressor(q,7.342,base(q,7.342,.41),true)
   lampBracket(q,.566,1.897,.032)
   const flank=frame(g,b,c,'Pantiles House · rear stair')
-  const bays=[[1.241,-.621,1.142,2.377,'solid'],[3.711,.197,1.255,1.613,'blind'],[5.551,.197,1.28,1.613,'blind']]
+  const sill=serviceLevel(lower)
+  const bays=[[1.241,sill,1.142,2.377,'solid'],[3.711,.197,1.255,1.613,'blind'],[5.551,.197,1.28,1.613,'blind']]
   for(const u of [1.232,3.589,5.526])bays.push([u,3.381,1.118,1.86])
   elevation(flank,whiteWash,-1.289,8.611,bays)
   cornice(flank,8.65)
   for(const x of [.212,flank.len-.15])pipe(flank,x,-1.19,8.657,.112)
   for(let k=0;k<3;k++){
-    const d=1.012-.285*k
-    masonry(flank,blockStone,1.243,-.998+k*.134,d*.5,1.571,.214,d)
+    const d=1.351-.285*k
+    masonry(flank,blockStone,1.243,sill-(2-k)*.134-.107,d*.5,1.571,.214,d)
   }
-  solid(flank,1.24,.525,1.613,1.061)
+  solid(flank,1.24,.042,1.583,.142)
   for(const u of [.424,2.057]){
-    masonry(flank,whiteWash,u,-.44,.551,.134,1.371,1.235)
-    box(flank,taupe,u,.284,.552,.181,.088,1.248)
-    solid(flank,u,.569,.161,1.27)
+    masonry(flank,whiteWash,u,-.44,.689,.134,1.371,1.511)
+    box(flank,taupe,u,.284,.69,.181,.088,1.524)
+    solid(flank,u,.707,.161,1.546)
   }
   lampBracket(flank,2.189,1.966)
   slabRoof(g,lead,[b,[94.95,27.377],[97.98,29.442],[99.161,40.781],[83.49,37.066],c],8.498,.186)

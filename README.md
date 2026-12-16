@@ -40,13 +40,15 @@ The opening viewpoint looks southwest along the Lower Walk. The steps on the rig
 
 The outdoor route includes both walks, the bandstand deck, Fish Market, Bath Square, Pink Alley, Market Street beside Catherine Hills, the approach to Nevill Street, Coach and Horses Passage, Sussex Mews, both pub terraces, the raised approach to the Old Auction House and a return via Linden Park Road. Gates, planting and street furniture close off the unfinished streets beyond the precinct. Some of these barriers were added specifically for the walk.
 
-The Sussex Arms is open. Follow the aisle past the bar and fireplace, look in the snug and take the door near the clock into the parlour. The garden door leads down to the picnic tables. The [reference photographs and construction notes](data/sussex/interior.md) explain the estimated room layout and furniture. The cellar venue, upper floor and staff areas stay closed.
+At the Sussex Arms, climb the five shallow steps by the string lights or take the ramp alongside them. As you enter, the two red sofas are tucked into the corner on your right. To find the WC stairs, turn right just past the bar, follow the short wall and turn right again. You can walk down to the door and back. To reach the parlour, go through the opening by the clock. The garden door leads down to the picnic tables. The [reference photographs and construction notes](data/sussex/interior.md) explain the estimated room layout and furniture. The separate Forum Basement stair behind the rail in the parlour, upper floor and staff areas stay closed. The white PRIVATE door beside the pub has its own [five steps and landing](data/architecture/exchangeSteps.md).
 
 In the Fish Market, the [Duke of York and Sankey’s](data/architecture/dukeRooms.md) have separate public rooms. Enter the Duke through its corner doors, walk along the oak bar and return to the benches through the door by the steps. At Sankey’s the customer aisle wraps around the oyster bar. The [Mad Dog Taproom](data/architecture/taproom.md), formerly The Pantiles Tap, is down on the sunken terrace opposite the Corn Exchange. Its low brick cellar leads past the taps to a snug.
 
-On the Upper Walk, the central door at No. 44 opens into [The Ragged Trousers](data/architecture/ragged.md). Go between the tables to the dark timber bar and the view of the little yard. At [The Wine Rooms](data/architecture/wine.md), No. 40, go in through the left door, past the chandelier and along the bottle racks to the rear tables.
+At No. 72, enter [The Grey Lady](data/architecture/lounge.md) through the right-hand door. Climb the 22 steps to the first-floor music room with its small stage, tables and bar. Continue east along the Upper Walk to [Odey’s](data/architecture/odey.md) at No. 48. Its coffee counter and cake case are on the right as you come in.
 
-At [Charlotte’s](data/architecture/charlotte.md) below the clock, follow the tiled floor past the red bar. Six steps lead up to the Indigo Room. The passage along the banquette on the right stays on the lower level and leads to the Eden Table. [Framptons](data/architecture/framptons.md) is inside the former bank. The angled entrance beside the Nevill Street gates leads to a bar made of salvaged doors. The staircase beyond the pumps and the upstairs restaurant are closed.
+The central door at No. 44 opens into [The Ragged Trousers](data/architecture/ragged.md). Go between the tables to the dark timber bar and the view of the little yard. At [The Wine Rooms](data/architecture/wine.md), No. 40, go in through the left door, past the chandelier and along the bottle racks to the rear tables.
+
+At [Charlotte’s](data/architecture/charlotte.md) below the clock, follow the tiled floor past the red bar. Six steps lead up to the Indigo Room. The passage along the banquette on the right stays on the lower level and leads to the Eden Table. [Framptons](data/architecture/framptons.md) is inside the former bank. The angled entrance beside the Nevill Street gates leads to a bar made of salvaged doors. Follow the stairs beyond the pumps, turn on the half landing and climb the second flight to the closed dining-room door.
 
 Walk into [Trevor Mottram](data/architecture/mottram.md) through the open door at No. 37. Follow the aisle past the till and up the short flight to the mug room. Beyond it, two steps descend to the double bow windows at No. 33. Across the walk, [Pantiles Cameras](data/architecture/cameras.md) at No. 22 has a recessed entrance, sales cabinets, printing desk and a small passport portrait corner. At [Hattons](data/architecture/hattons.md) at No. 38, go through the central door and along the tables to the cake counter and the pantry shelves. All three appear as map destinations. The back doors stay closed. [Other furnished shops](data/architecture/shopRooms.md) are visible from outside.
 
@@ -74,7 +76,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `npm run build` | Create the static site in `dist/` for HTTP hosting |
 | `npm run portable` | Rebuild the site and embed its assets in `release/The Pantiles.html` |
 | `npx playwright install chromium firefox webkit` | Install the browser engines for the test scripts |
-| `npm test` | Check corner sliding, build, then exercise 34 routes, the map, mouse look, keyboard movement into the shops and through both pub doors, reset and emulated touch controls |
+| `npm test` | Check corner sliding, build, then exercise the routes, the map, mouse look, keyboard movement into the shops and bars, reset and emulated touch controls |
 | `node scripts/clearance.mjs --strict` | Probe the walkable area every 5 cm for geometry and headroom problems |
 | `node scripts/edges.mjs` | Check whether the ground below the model shows through from street level. Use `EXTRA=2000` to include random positions |
 | `node scripts/visibility.mjs` | Compare rendered views with hidden scenery enabled and disabled |
@@ -82,6 +84,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/shimmer.mjs` | Measure luminance variation and retained edge detail during a slow camera pan |
 | `node scripts/motion.mjs` | Compare moving frames, stops and jumps to a fresh frame at the same viewpoint |
 | `node scripts/seams.mjs` | Identify the overlapping meshes and their local coordinates after a depth scan |
+| `node scripts/stairs.mjs` | Walk both ways on each flight and ramp. Compare the floor height with the visible treads and check clearance overhead |
 | `node scripts/props.mjs --strict` | Check pavement furniture, feet on slopes, canopy spacing and overlaps with buildings |
 | `SAVE=1 node scripts/flicker.mjs` | Vary the depth range without moving the camera, highlighting unstable surfaces. Repeat with `FALLBACK=1` for logarithmic depth |
 | `node scripts/routes.mjs` | Check 212 walks including the full circuit, both directions through the pub and the eastern passages |

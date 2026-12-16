@@ -160,7 +160,7 @@ export function courtyard(g,plant){
   }
   for(const [x,z] of [[.101,65.914],[7.99,71.708],[-6.227,68.846],[-16.612,72.382],[-24.717,73.275]])drain(g,x,z)
   for(const [x,z] of [[.917,63.221],[6.172,67.704],[8.364,71.054],[-5.008,65.245],[-20.624,72.112],[-27.138,73.26]])accessCover(g,x,z,-.063)
-  litterBin(g,9.71,71.433);litterBin(g,-8.346,62.521)
+  litterBin(g,9.71,71.433);litterBin(g,-6.696,62.109)
   for(const [x,z] of [[-29.61,72.794],[-21.226,72.85],[-13.2,72.716]]) {
     place(g,bollard(),x,ground(x,z),z);disc(x,z,.108)
   }

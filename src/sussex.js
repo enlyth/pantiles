@@ -2,6 +2,7 @@
 // centre of the east-facing wall, immediately behind the white entrance lobby.
 // See data/sussex for the survey, photographs and choices behind this model.
 import * as T from 'three'
+import {patio} from './grades.js'
 import {pubRooms} from './pubRooms.js'
 import {textureFile, PI, sin, cos, random, group, place, mesh, box, paint, cyl, bar as rod, buffers, pbr} from './core.js'
 
@@ -1000,16 +1001,31 @@ function court(p,m){
   const uv=stone.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.91,uv.getY(i)*1.91)
   mesh(p,stone,floor,0,bottom,z).rotation.x=-PI/2
-  const lip=0x8d7a66
-  for(let j=0;j<4;j++){
-    const height=(j+1)*.1375
-    const z0=6.35+j*.275
-    const end=j===3?7.498:z0+.275
+  // Separate the five shallow steps from the short incline by the
+  // right gatepost. Both meet the same level paving in Sussex Mews.
+  const lip=0x8d7a66,divide=.211
+  const run=patio.head-patio.foot,rise=patio.high-patio.low,start=18.4+patio.foot
+  const gap=run/patio.count,side=(divide-1.063)*.5
+  for(let j=0;j<patio.count;j++){
+    const height=(j+1)*rise/patio.count
+    const z0=start+(j+.5)*gap
+    const end=j===patio.count-1?7.498:z0+gap
     const center=(end+z0)/2
-    box(p,lip,0,bottom+height/2-.021,center,2.123,height+.023,end-z0)
-    box(p,m.stone,0,bottom+height-.013,center-.011,2.156,.026,end-z0+.022)
-    box(p,0x806f5b,0,bottom+height-.017,z0-.018,2.144,.019,.017)
+    box(p,lip,side,bottom+height/2-.021,center,divide+1.057,height+.023,end-z0)
+    box(p,m.stone,side,bottom+height-.013,center-.007,divide+1.068,.026,end-z0+.014)
+    box(p,0x806f5b,side,bottom+height-.017,z0-.008,divide+1.065,.019,.016)
   }
+  const rampWidth=1.062-divide,rampX=divide+rampWidth/2
+  const bed=new T.BoxGeometry(rampWidth,1,run),points=bed.attributes.position
+  for(let i=0;i<points.count;i++)points.setY(i,points.getY(i)>0?rise*(.5+points.getZ(i)/run):-.053)
+  bed.computeVertexNormals()
+  mesh(p,bed,m.stone,rampX,bottom,start+run/2)
+  for(let j=1;j<16;j++){
+    const strip=box(p,j%2?0x998974:0x928670,rampX,bottom+rise*j/16+.002,start+run*j/16,
+      rampWidth-.063,.006,.009)
+    strip.rotation.x=-Math.atan2(rise,run)
+  }
+  box(p,m.stone,rampX,bottom+rise-.046,start+run+.024,rampWidth,.092,.048)
   for(const side of [-1,1]){
     const x=side*2.42
     box(p,0x775f4c,x,.122,6.924,2.718,.601,1.15)

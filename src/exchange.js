@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {place,group,box,mesh,bar,cyl,paint,pbr,buffers,PI,cos,sin,lerp,random} from './core.js'
 import {ground,disc,hit} from './ground.js'
+import {shoppingSteps,serviceSteps} from './exchangeFloor.js'
 import {railing,planter,bench,bollard,lamp} from './furniture.js'
 import {ivory,dark,iron,lead,brass,zinc,brick,render,honey,wallTile,roofTile,blockStone,masonry,
         wallFrame,elevation,slabRoof,pitched,pipe,stack,cornice,caption,plate,artwork} from './masonry.js'
@@ -64,24 +65,27 @@ function rearEntry(g){
   }
   bar(q,iron,[front,8.871,.43],[front,9.317,.43],.019,8)
   mesh(q,new T.SphereGeometry(.093,10,7),lead,front,9.092,.433)
-  hit(-32.451,47.558,1.388,4.221)
-  // Survey height rises about a metre over six stone treads.
-  for(let i=0;i<6;i++){
-    const x=-35.5+(i+.5)*2.44/6,z=47.658
-    const y=-.87+1.1*(i+1)/6
+// The original blanket blocker reached over the entire landing. Bring
+  // it back to the closed handles, with room on the top step to turn.
+  hit(-32.451,47.558,.758,4.221,0,false)
+  const {start,run,count,top:landing}=shoppingSteps
+  const stop=-32.127
+  for(let i=0;i<count;i++){
+    const a=start+i*run,b=i===count-1?stop:a+run
+    const y=lerp(-.87,landing,(i+1)/count)
     for(let j=0;j<4;j++){
-      masonry(g,blockStone,x,y-.58,z+(j-1.5)*1.347,.412,1.16,1.342)
-      masonry(g,blockStone,x-.181,y-.024,z+(j-1.5)*1.347,.068,.048,1.345)
+      const z=47.658+(j-1.5)*1.347
+      masonry(g,blockStone,(a+b)/2,y-.601,z,b-a-.002,1.197,1.342)
+      masonry(g,blockStone,a+.019,y-.024,z,.069,.054,1.345)
     }
   }
   for(const z of [44.948,50.367]){
-    hit(-34.177,z,2.977,.158)
+    hit(-33.958,z,3.373,.214)
     disc(-34.841,z,.25)
     masonry(g,brick,-34.004,-.064,z,3.232,1.933,.213)
     masonry(g,blockStone,-34.004,.922,z,3.243,.102,.239)
     place(g,planter({seed:352}),-34.841,.979,z)
   }
-  masonry(g,blockStone,-32.761,-.334,47.66,.629,1.128,5.328)
   masonry(g,brick,-33.446,-.113,40.412,2.419,1.699,9.095)
   masonry(g,blockStone,-33.487,.754,40.414,2.459,.117,9.098)
   hit(-33.463,40.423,2.442,9.215)
@@ -129,9 +133,9 @@ function hall(g){
     if(i===4||i===5){
       // Infilled arched windows, air bricks and weather-darkened sills on
       // the formerly open exchange hall side above the pub terrace.
-      for(let j=1;j<q.len-.6;j+=2.833){
+      for(let j=i===4?.83:1;j<q.len-.6;j+=2.833){
         masonry(q,render,j,3.513,.022,1.525,2.841,.053)
-        box(q,0xaa9380,j,2.002,.069,1.721,.137,.186)
+        box(q,0xaa9380,j,2.002,.069,i===4?1.484:1.721,.137,.186)
         for(let k=0;k<=16;k++){
           const t=(k-8)/8
           const o=box(q,k%2?0x906d53:0x765744,j+t*.79,5.048+.093*(1-t*t),.061,.088,.216,.113)
@@ -145,24 +149,94 @@ function hall(g){
   stack(g,-28.35,7.752,62.425,.952,1.818,2)
   stack(g,-30.327,7.36,62.222,.74,1.987,2)
   stack(g,-22.511,6.184,62.718,.925,3.227,2)
-  // Low brick rail and a service door facing the corner of the courtyard.
-  const door=wallFrame(g,-12.61,63.014,-8.77,61.604)
-  masonry(door,render,1.634,1.866,.118,1.48,2.226,.188)
-  box(door,ivory,1.642,1.903,.242,1.248,2.112,.063)
-  box(door,lead,2.032,1.897,.327,.143,.069,.094)
-  caption(door,'PRIVATE',1.637,2.29,.286,.508,.142,'#c5a656','#232321')
-  const stair=wallFrame(g,-9.94,62.221,-9.794,65.574,true)
-  for(let i=0;i<6;i++){
-    const h=.199+(6-i)*.12
-    masonry(stair,blockStone,.24+.339*i,h/2,0,.342,h,1.232)
-  }
-  for(const s of [-1,1]){
-    for(let i=0;i<7;i++)bar(stair,iron,[.072+.336*i,.1,s*.593],[.072+.336*i,1.776-.123*i,s*.593],.019,6)
-    bar(stair,iron,[.049,1.785,s*.593],[2.126,1.031,s*.593],.029)
-  }
-  hit(-9.895,63.226,1.289,2.292)
+  serviceEntry(g)
   return pts
 }
+
+// White service door in the chamfered Corn Exchange wall, just beyond
+// the railings of the public glass patio. The approach turns on a landing.
+function serviceEntry(g){
+  const {x,z,X,Z,back,landing,run,count,top,depth}=serviceSteps
+  const q=wallFrame(g,x,z,X,Z)
+  q.name='Corn Exchange • private stair'
+  const yaw=q.rotation.y,c=cos(yaw),s=sin(yaw)
+  const guard=(u,v,w,d)=>hit(x+u*c+v*s,z-u*s+v*c,w,d,yaw,false)
+  const mid=(back+landing)/2
+  const door=place(q,group(),mid,top,0)
+  // White-painted door and reveal inside the infilled arch.
+  masonry(door,render,0,3.087,.021,1.283,2.017,.054)
+  for(let j=-7;j<=7;j++){
+    const t=j/7
+    const segment=box(door,j%3?0x8b6345:0x79543e,t*.093,4.193+.083*(1-t*t),.052,.085,.197,.104)
+    segment.rotation.z=-t*.181
+  }
+  masonry(door,blockStone,0,2.174,.087,1.366,.13,.201)
+  box(door,dark,0,1.037,.097,1.135,2.097,.187)
+  for(const t of [-1,1]){
+    box(door,ivory,t*.518,1.039,.156,.091,2.078,.159)
+    box(door,render,t*.574,1.039,.099,.027,2.095,.196)
+  }
+  box(door,ivory,0,2.063,.154,1.109,.098,.166)
+  box(door,ivory,0,1.028,.151,.929,1.961,.087)
+  for(const j of [-1,1])for(const [y,h] of [[.487,.609],[1.366,1.016]]){
+    const u=.202*j
+    box(door,0xcfcac0,u,y,.194,.354,h,.014)
+    box(door,0xeeeae1,u,y,.202,.323,h-.036,.018)
+  }
+  box(door,lead,0,.037,.137,1.069,.061,.284)
+  box(door,zinc,0,.107,.208,.911,.089,.011)
+  for(const y of [.243,1.869])cyl(door,zinc,-.473,y,.237,.013,.013,.129,8)
+  box(door,lead,.381,1.039,.223,.063,.193,.024)
+  bar(door,zinc,[.381,1.078,.225],[.381,1.078,.311],.019)
+  bar(door,zinc,[.381,1.078,.311],[.251,1.076,.311],.016)
+  box(door,dark,.383,.996,.237,.011,.025,.005)
+  box(door,brass,0,1.493,.22,.408,.119,.024)
+  caption(door,'PRIVATE',0,1.493,.234,.398,.112,'#c3a05b','#221f1b',{size:.573,track:.094})
+  guard(mid,.159,1.211,.316)
+
+  // Four lower stone treads and a fifth rise to a full-depth landing.
+  const foot=landing+run*(count-1),rise=(top-.196)/count
+  const height=i=>top-i*rise
+  for(let i=0;i<count;i++){
+    const from=i===0?back:landing+run*(i-1)
+    const to=landing+i*run,w=to-from,u=(to+from)/2,y=height(i)
+    masonry(q,blockStone,u,(y-.058)/2,depth/2,w-.003,y-.062,depth-.033,1.927)
+    masonry(q,blockStone,u+.006,y-.031,depth/2,w-.002,.062,depth,2.054)
+    masonry(q,blockStone,to+.012,y-.029,depth/2,.023,.053,depth+.009,1.86)
+    box(q,0x766655,to+.016,y-.062,depth/2,.012,.011,depth-.028)
+  }
+  // Only the door and the three exposed edges block movement. The gap
+  // between rails at the lower end is aligned with the first tread.
+  const left=back+.045,right=foot-.045,outer=depth-.047,inner=.208
+  function post(u,v,y,Y,major){
+    const r=major?.023:.012
+    bar(q,iron,[u,y-.033,v],[u,Y,v],r,7)
+    if(major){
+      cyl(q,iron,u,y+.015,v,.048,.036,.03,9)
+      cyl(q,iron,u,Y-.055,v,.031,.031,.038,9)
+    }
+  }
+  const corner=landing-.043
+  for(const v of [inner,outer]){
+    const rail=(i,h)=>[lerp(corner,right,i/8),top+h-i*rise/2,v]
+    for(let i=0;i<=8;i++){
+      const [u,Y]=rail(i,.923)
+      post(u,v,height(Math.ceil(i/2)),Y,i%4===0)
+    }
+    for(const h of [.104,.923])bar(q,iron,rail(0,h),rail(8,h),h>.5?.027:.015,9)
+  }
+  for(const h of [.104,.923]){
+    const y=top+h
+    bar(q,iron,[left,y,.032],[left,y,outer],h>.5?.027:.015,9)
+    bar(q,iron,[left,y,outer],[corner,y,outer],h>.5?.027:.015,9)
+  }
+  for(let i=0;i<8;i++)post(lerp(left,corner,i/8),outer,top,top+.923,i===0)
+  for(let i=0;i<10;i++)post(left,lerp(.082,outer,i/10),top,top+.923,i===0)
+  guard(left,.731,.096,depth+.037)
+  guard((back+foot)/2,outer,foot-back+.04,.111)
+  guard((landing+foot)/2,.133,foot-landing+.13,.259)
+}
+
 function rearTerrace(g){
   const w=wallFrame(g,-47.56,34.225,-33.276,35.622,true)
   const windows=[]

@@ -66,7 +66,7 @@ try{
   await pg.keyboard.press('m')
   await snap(pg,'map')
   assert(await pg.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-  assert.equal(await pg.locator('#places button').count(),27)
+  assert.equal(await pg.locator('#places button').count(),28)
   for(const kind of ['shop','pub','street','all']){
     await pg.click('#categories [data-kind='+kind+']')
     const count=await pg.locator('#places button:visible').count()
@@ -130,6 +130,7 @@ try{
     [[34.52778,6.90169,4.63638,0],'Sankey’s',2.61],
     [[10.019,-8.71,1.5797,0],'The Ragged Trousers',2.97],
     [[17.569,-8.76,1.5797,0],'The Wine Rooms',2.99],
+    [[2.74,-8.656,1.63474,0],'Odey’s',3.03],
     [[2.022,16.616,.785,0],'Mad Dog Taproom',2.61]
   ]){
     await pg.evaluate(args=>pantiles.view(...args),pose)

@@ -139,10 +139,11 @@ const indirect=`
       tint=mix(tint,vec3(1.173,.222,1.085),violet*(.516+.376*high));
       tint=mix(tint,vec3(.185,.735,1.691),high*.744*(1.-smoothstep(.13,2.246,length(rig-vec2(-.12,.421)))));
     }
-  }else if(testPoint.y<5.65){
+  }else if(testPoint.y<5.65||(testPoint.x>99.2&&testPoint.z>4.5&&testPoint.y<6.15)){
     if(testPoint.x>99.2&&testPoint.z>4.5){
       inset=shopInset(testPoint-vec3(106.932,0.,12.032),vec2(.84847,.52926),vec2(5.951,4.5),3.06);
       inset=min(inset,dot(testPoint.xz-vec2(109.35,17.923),vec2(-.2257,-.9742)));
+      inset=max(inset,shopInset(testPoint-vec3(105.384,0.,7.740),vec2(.84847,.52926),vec2(2.1065,1.433),6.01));
       uvw=${roomUV('bank')};
       tint=vec3(1.,.691,.408);
     }else if(testPoint.z>61.&&testPoint.x< -17.){
@@ -158,6 +159,10 @@ const indirect=`
         inset=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
         uvw=${roomUV('cameras')};
         tint=vec3(1.,.91,.81);
+      }else if(testPoint.x> -1.93&&testPoint.x<=7.43){
+        inset=shopInset(testPoint-vec3(3.0132,0.,-12.8789),vec2(.997956,-.063899),vec2(4.509,2.923),5.41);
+        uvw=${roomUV('odey')};
+        tint=vec3(1.,.765,.569);
       }else if(testPoint.x>7.43&&testPoint.x<19.86){
         inset=max(shopInset(testPoint-vec3(9.943,0.,-17.249),vec2(.99996,-.008902),vec2(2.303,6.98),5.38),
                   shopInset(testPoint-vec3(18.366,0.,-18.066),vec2(.99996,-.008902),vec2(1.565,7.72),5.36));
@@ -209,6 +214,18 @@ const indirect=`
   float wrap=clamp(1.+1.18*dot(wn,arrival),.17,2.04);
   vec3 lampColor=mix(vec3(1.,.51,.21),tint,indoor);
   float power=lampFactor;
+  // On jazz evenings a pair of coloured washes meet below the bandstand
+  // canopy. Keep the practical spill along the path and stairs amber.
+  if(power>1.&&wp.x>-37.12&&wp.x<-27.92&&wp.z>3.31&&wp.z<10.51&&wp.y>2.51){
+    vec2 stage=wp.xz-vec2(-32.52,6.91);
+    vec2 edge=abs(stage);
+    float apron=max(max(edge.x-3.78,edge.y-2.50),.708*(edge.x+edge.y-5.42));
+    float mask=(1.-smoothstep(-.65,.746,apron))*smoothstep(2.65,3.24,wp.y)
+              *(1.-smoothstep(5.95,6.36,wp.y));
+    float rose=.5+.47*sin(stage.x*1.46+stage.y*.84);
+    vec3 hue=mix(vec3(.095,.108,.84),vec3(.866,.061,.252),rose);
+    lampColor=mix(lampColor,hue,mask*.94);
+  }
   // Let light from the town and the striped spill from the street lamps
   // pick out tread tops. Keep the vertical risers and shop walls darker.
   #ifdef PAVING
@@ -312,7 +329,10 @@ function shadeLamps(m,s){
   const type=m.userData.light||m.userData.pubLight
   if(!type)return
   const k=m.userData.indoorLamp?.772:s.indoor
-  if(type==='festoon'){
+  if(type==='stage'){
+    m.emissive.set(s.glow>1?m.userData.gel:0xffc484)
+    m.emissiveIntensity=s.glow>1?12:.11+k*k*8
+  }else if(type==='festoon'){
     m.color.set(0xffcf7d).multiplyScalar(.72+k*k*21)
   }else if(type==='shop'){
     m.color.setRGB(.25+.84*k,.24+.65*k,.218+.49*k)

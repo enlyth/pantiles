@@ -507,7 +507,9 @@ function stock(g){
   box(g,0x527a80,-2.729,1.374,-1.486,.011,.206,.326).rotation.z=.224
 }
 export function servery(room){
-  const g=part(room,.341,0,-5.017,-PI/2)
+  // Leave a seating bay in front of the short return, with the other
+  // return meeting the wall at the head of the cellar stairs.
+  const g=part(room,.341,0,-5.754,-PI/2)
   counter(g)
   canopy(g)
   glasses(g)
@@ -515,7 +517,7 @@ export function servery(room){
   stock(g)
   adverts(g)
   serviceProps(g)
-  for(const [i,x] of [-2.459,-.973,1.966].entries())stool(g,x,.381,.717,.21,i!==1,.147-i*.177)
+  for(const [i,x] of [-2.161,-.866,1.966].entries())stool(g,x,.381,.717,.21,i!==1,.147-i*.177)
 }
 
 function serviceProps(g){

@@ -51,7 +51,7 @@ try{
       ['Taproom terrace',1.46,13.36],['Raised landing',6.14,17.42],['Coach and Horses',7.38,20.2],['Tunnel',7.87,33.19],['Market Hall',10.21,39.46],
       ['Frant House',8.84,54],['Sussex Mews',6.3,66.41],['Mews steps',7.89,74.27],
       ['Clock gable',-4.52,73.3],['Pub',-5.29,69.36],['Pub threshold',-16.5,66.8],
-      ['Bar',-20.55,67.93],['Snug',-27.68,64.68],['Hearth',-27.31,68.62],['Parlour',-31.137,66.841],
+      ['Bar',-20.55,67.93],['Behind the bar return',-28.14,64.69],['Hearth',-27.31,68.62],['Parlour',-31.137,66.841],
       ['Garden steps',-31.206,69.8],['Workshop',-27.45,73.71],['Rear',-37.91,69.834],['Behind the Exchange',-41.56,58.71],
       ['Rear steps',-33.282,47.87],['Old court',-41.02,45],['Car park',-53,44.98],
       ['Linden Park',-78.1,43.31],['Westerly',-79.88,30.305],['West junction',-79.764,15.38],
@@ -74,6 +74,16 @@ try{
     }
     check('Direct aisle to garden',[-20.55,67.93],[-35.973,64.03])
     paths.at(-1).ok&&=paths.at(-1).length<26
+    // Walk around the bar end, through the opening in the return and
+    // down to the WC landing, without leaving through either pub door.
+    const wc=[[-19.63,65.93],[-20.55,67.93],[-27.31,68.62],[-27.994,65.94],
+      [-28.146,63.724],[-26.9,63.722],[-25.556,63.73],[-23.212,63.73]]
+    for(let i=1;i<wc.length;i++){
+      check('Sussex: to WC '+i,wc[i-1],wc[i])
+      check('Sussex: from WC '+i,wc[i],wc[i-1])
+      for(const row of paths.slice(-2))row.ok&&=row.length<10
+    }
+    if(Math.abs(ground(...wc.at(-1))+2.814)>.002)throw Error('WC landing height')
     const {cameraPoint:cp,cameraInterior}=await import('/src/camerasFloor.js')
     for(const [name,start,target] of [
       ['No22: entrance',origin,cp(0,-3.36)],
@@ -115,6 +125,15 @@ try{
     }
     const fade=Array.from({length:19},(_,i)=>hattonsInterior(...hp(0,-i*.1)))
     if(hattonsInterior(...hp(3.34,-4))||fade[0]!==0||fade.at(-1)!==1||fade.some((a,i)=>i&&a<fade[i-1]))throw Error('Bad No 38 doorway')
+    const {odeyPoint:op,odeyInterior}=await import('/src/odeyFloor.js')
+    const coffees=[[-.542,2.127],[-.542,-.714],[-.535,-1.312],[-.394,-2.013],
+      [-.446,-2.814],[-.694,-3.563],[.981,-4.361],[1.972,-4.79],
+      [-.364,-4.149],[-1.723,-3.333],[-2.036,-2.56],[-1.713,-1.59],[-.542,1.721]]
+    check('No48: from street',origin,op(...coffees[0]))
+    for(let i=1;i<coffees.length;i++)check('No48: walk '+i,op(...coffees[i-1]),op(...coffees[i]))
+    const fade48=Array.from({length:25},(_,i)=>odeyInterior(...op(-.542,-i*.1)))
+    if(fade48[0]!==0||fade48.at(-1)!==1||fade48.some((a,i)=>i&&a<fade48[i-1]))throw Error('No48 doorway')
+    if(route.inside(...op(1.124,-1.512))||route.inside(...op(3.761,-3.548)))throw Error('Staff room or private entrance reachable')
     const {raggedPoint:rp,raggedInterior}=await import('/src/raggedFloor.js')
     const {winePoint:wp,wineInterior}=await import('/src/wineFloor.js')
     for(const [name,start,target] of [
@@ -196,6 +215,19 @@ try{
     for(let i=1;i<terrace.length;i++){
       check('Deck outward '+i,terrace[i-1],terrace[i])
       check('Deck return '+i,terrace[i],terrace[i-1])
+    }
+    // Walk all the way onto each landing and return through the foot
+    // of the stair. Both doors should stop a sustained forward input.
+    for(const [name,from,to,level,dx,dz] of [
+      ['Private stair',[-10.295,66.815],[-10.287,62.835],.852,-.021,-.057],
+      ['Corn Exchange landing',[-42.16,48.134],[-33.17,47.656],.23,.061,0]
+    ]){
+      if(!route.inside(...to)||Math.abs(ground(...to)-level)>.01)throw Error(name+' missing or blocked')
+      check(name,from,to)
+      check(name+' down',to,from)
+      const p={x:to[0],z:to[1]}
+      for(let j=0;j<22;j++)route.move(p,dx,dz)
+      if(Math.hypot(p.x-to[0],p.z-to[1])>.263)throw Error(name+' door is open')
     }
     const canvas=document.createElement('canvas')
     canvas.width=1031;canvas.height=561

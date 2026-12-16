@@ -6,6 +6,14 @@ const inPorch=(x,z)=>x> -18.4&&x<=-16.76&&Math.abs(z-66.8)<1.01
 const onSteps=(x,z)=>x>=-32.83&&x<=-30.4&&z>68.28&&z<=69.66
 function smooth(t){return t*t*(3-2*t)}
 
+// The stair sits behind the servery. Its lower end is a level landing
+// in front of the WC door. Local -Z points towards the back of the pub.
+export const wcFlight={left:2.573,right:3.641,top:-8.787,bottom:-4.206,n:13,run:.258,drop:2.496}
+export function onWcStair(x,z){
+  const {left,right,top,bottom}=wcFlight,u=66.8-z,v=x+18.4
+  return u>left&&u<right&&v>=top-.31&&v<=bottom
+}
+
 // Both entrances fade into the interior over the length of the approach.
 export function pubInterior(x,z){
   if(inBar(x,z)||inAnnexe(x,z))return 1
@@ -17,6 +25,10 @@ export function pubInterior(x,z){
 // The bar, annexe and terrace are at three different levels. Interpolate
 // within the doorways so the camera does not jump at either threshold.
 export function pubFloor(x,z,lower){
+  if(onWcStair(x,z)){
+    const {top,n,run,drop}=wcFlight
+    return -.318-drop*ramp(x+18.4,top-run*.5+.025,top+(n-.5)*run+.025)
+  }
   if(inBar(x,z)||inAnnexe(x,z))return lerp(-.318,-.372,ramp(x,-30.23,-30.57))
   if(inPorch(x,z))return lerp(-.318,-.38,ramp(x,-17.11,-16.76))
   if(onSteps(x,z))return lerp(-.372,lower(x,z),ramp(z,68.71,69.58))

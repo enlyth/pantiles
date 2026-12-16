@@ -1,3 +1,6 @@
+import {odeyFloor} from './odeyFloor.js'
+import {pinkStepHeight} from './pinkSteps.js'
+import {exchangeFloor} from './exchangeFloor.js'
 import {loungeFloor} from './loungeFloor.js'
 import {framptonsFloor,framptonsBed} from './framptonsFloor.js'
 import {charlotteFloor} from './charlotteFloor.js'
@@ -29,6 +32,10 @@ const lineScale=Math.hypot(turn,1)
 const bathGrade=(x,z)=>upper(x)+.7*ramp(-z,7,20.3)
 const woodsGrade=(x,z)=>lower(x,z)+1.18*ramp(-z,3.1,13.58)
 export function ground(x,z){
+  if(x> -1.72&&x<6.42&&z< -9.58){
+    const floor=odeyFloor(x,z)
+    if(floor!==undefined)return floor
+  }
   if(x> -84.55&&x< -76.91&&z< -6){
     const floor=loungeFloor(x,z)
     if(floor!==undefined)return floor
@@ -65,33 +72,37 @@ export function ground(x,z){
     const floor=cameraFloor(x,z)
     if(floor!==undefined)return floor
   }
-  if(x>=-2.05&&x<=4.94&&z>=10.53&&z<=18.75)return -.48+.60*ramp(z,17.56,18.75)
-  if(x>=4.94&&x<=13.19&&z>=16.46&&z<=18.75)return lerp(1.602,lower(13.19,z),ramp(x,10.67,13.19))
+  // Interpolate between consecutive tread centres. The terrace risers
+  // face south, while the higher landing has its first riser at the east.
+  if(x>=-2.05&&x<=4.94&&z>=10.53&&z<=18.75)return -.48+.60*ramp(z,17.406,18.596)
+  if(x>=4.94&&x<=13.345&&z>=16.46&&z<=18.75)return lerp(1.602,lower(13.345,z),ramp(x,10.82,13.34))
+  if(x>80&&x<94&&z>20&&z<31.1){
+    const height=pinkStepHeight(x,z,lower)
+    if(height!==undefined)return height
+  }
   if(z>23){
     if(z>=62.06&&z<=70.7&&x>=-33.7&&x<=-16.76){
       const level=pubFloor(x,z,lower)
       if(level!==undefined)return level
     }
     if(x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return patioHeight(x)
-    if(x>=-35.69&&x< -32&&z>=44.95&&z<=50.36)return lerp(lower(-35.69,z),.23,ramp(x,-35.69,-33.25))
-    return lower(x,z)
+    return exchangeFloor(x,z,lower)??lower(x,z)
   }
   if(x< -68&&z>=edge&&z<10.5&&z>diagonal(x))return lindenHead(x,z)
   // The bandstand's three side steps are on its south-west face.
   const dx=abs(x+32.52),dz=abs(z-6.91)
-  if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return upper(-32.52)+.55
-  if(x>=-37.32&&x<=-36.42&&abs(z-5.91)<.47){
-    const top=upper(-32.52)
-    return lerp(upper(x),top+.415,ramp(x,-37.32,-36.51))+.135*ramp(x,-36.51,-36.42)
+  if(x>=-37.396&&x< -36.276&&abs(z-5.91)<.47){
+    return lerp(upper(x),upper(-32.52)+.55,ramp(x,-37.378,-36.294))
   }
+  if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return upper(-32.52)+.55
   if(x<-12&&z<10.5&&x>=-91)return upper(x)
   if(x>=-12&&x<=71&&z<edge)return upper(x)
-  if(x>=-12&&x<-3&&z<=6.7)return lerp(upper(x),lower(x,6.7),ramp(z,edge,6.7))
-  if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.4)return lerp(upper(x),lower(x,1.4),ramp(z,edge,1.4))
+  if(x>=-12&&x<-3&&z<=6.942)return lerp(upper(x),lower(x,6.7),ramp(z,edge+.242,6.942))
+  if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.6)return lerp(upper(x),lower(x,1.4),ramp(z,edge+.2,1.6))
   if(x>=bathEnd&&x<89.7&&z<=-3.1)return woodsGrade(x,z)
-  if(x>71&&x<bathEnd&&z<1.4){
+  if(x>71&&x<bathEnd&&z<1.6){
     const t=min(Math.hypot(x-71,max(0,z-edge)),(z-bathEdge(x))/lineScale)
-    return lerp(bathGrade(x,z),lower(x,z),clamp(t/1.8))
+    return lerp(bathGrade(x,z),lower(x,z),ramp(t,.2,2))
   }
   return lower(x,z)
 }
@@ -101,7 +112,7 @@ export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:co
 export const disc=(x,z,r)=>planes.push({x,z,r})
 // Keep a fallback outside the scene. The visible objects should stop
 // every approach before the camera can make contact with these lines.
-const outside=[[-86,-20.6],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[116.49,11.29],[103.87,2.58],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[54,-22.77],[52.27,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-15.6],[-74,-15.6],[-75,-20.6],[-86,-20.6]]
+const outside=[[-86,-20.6],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[116.49,11.29],[103.87,2.58],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[54,-22.77],[52.27,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-17.25],[-2,-17.25],[-4,-15.6],[-74,-15.6],[-75,-20.6],[-86,-20.6]]
 const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
 export const perimeters=[outside,island]
 export function polygonBounds(){
@@ -156,7 +167,8 @@ export function terrain(){
     }
     mesh(g,buffers(v,idx,uv,null,col),m)
   }
-  patch(-225,225,-140,155,()=>-2.15,road,4)
+  // The lowest visible floor is now the Sussex Arms basement landing.
+  patch(-225,225,-140,155,()=>-4.1,road,4)
   patch(-91,-12,-18,-.4,upper,flags,3.75,true)
   patch(-68,-12,-.4,10.5,upper,gravel,3.4)
   patch(-94,-68,-.4,10.5,lindenHead,setts,1.98)
@@ -194,7 +206,12 @@ export function terrain(){
   patch(-12,21.38,49,62,lower,bricks,2.06)
   // The glass canopy covers a terrace below the level of the adjacent lane.
   // Leave the floor of the Sussex Arms to its interior floorboards.
-  patch(-42,-30.30,62,83,lower,setts,1.98)
+  // The Forum stair descends under the parlour. Stop the paving below
+  // the four edges of the well, inside its retaining walls.
+  patch(-42,-33.152,62,83,lower,setts,1.98)
+  patch(-33.152,-30.68,62,62.421,lower,setts,1.98)
+  patch(-33.152,-30.68,64.214,83,lower,setts,1.98)
+  patch(-30.68,-30.30,62,83,lower,setts,1.98)
   patch(-30.30,-18.52,62,63,lower,setts,1.98)
   patch(-30.30,-18.52,70.6,83,lower,setts,1.98)
   patch(-18.52,-18.4,62,83,lower,setts,1.98)

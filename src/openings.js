@@ -11,6 +11,7 @@ import {cameraInterior,cameraPoint,shopWidth} from './camerasFloor.js'
 import {mottramInterior,shopPoint,shopLeft,shopRight} from './mottramFloor.js'
 import {dukeInterior,dukePoint,dukeHalf} from './dukeFloor.js'
 import {loungeInterior,loungePoint} from './loungeFloor.js'
+import {odeyInterior,odeyPoint,odeyWidth,odeyDepth} from './odeyFloor.js'
 import {tapInterior} from './tapFloor.js'
 
 function room(inside,corners,lo,hi,sides){
@@ -30,6 +31,7 @@ function bay(inside,point,left,right,depth,lo,hi,sides=[[0,1]]){
   return room(inside,[point(left,0),point(right,0),point(right,-depth),point(left,-depth)],lo,hi,sides)
 }
 export const interiors=[
+  bay(odeyInterior,odeyPoint,-odeyWidth/2,odeyWidth/2,odeyDepth,1.96,5.58),
   bay(loungeInterior,loungePoint,-3.5,3.5,13,1.9,8.94),
   bay(wineInterior,winePoint,-wineWidth/2,wineWidth/2,wineDepth,1.94,5.5),
   bay(hattonsInterior,hattonsPoint,-hattonsWidth/2,hattonsWidth/2,12,1.92,5.48),
@@ -39,7 +41,7 @@ export const interiors=[
   bay(mottramInterior,shopPoint,shopLeft,shopRight,7.12,1.02,4.59),
   // The rear sashes at No. 44 look onto the small patio and its steps.
   bay(raggedInterior,raggedPoint,-raggedWidth/2,raggedWidth/2,raggedDepth,1.94,5.52,[[0,1],[2,3]]),
-  bay(framptonsInterior,bankPoint,-bankHalf,bankHalf,9,-.68,3.36,[[0,1],[1,2]]),
+  bay(framptonsInterior,bankPoint,-bankHalf,bankHalf,9,-.68,6.24,[[0,1],[1,2]]),
   bay(dukeInterior,dukePoint,-dukeHalf,dukeHalf,13.1,.79,4.24,[[0,1],[1,2]]),
   // The standalone fish market is glazed on all four sides. Leave its
   // exterior view entirely to the main camera frustum.

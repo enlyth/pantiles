@@ -10,7 +10,7 @@ const marker={
   name:'mark-backdrop',enforce:'pre',
   transform(code,id){
     if(!id.endsWith('/src/ground.js'))return
-    const original='patch(-225,225,-140,155,()=>-2.15,road,4)'
+    const original='patch(-225,225,-140,155,()=>-4.1,road,4)'
     if(!code.includes(original))throw Error('Cannot locate the base plane in ground.js')
     return code.replace(original,original.replace('road','window.basePlane=new T.MeshBasicMaterial({fog:false,toneMapped:false})'))
   }
@@ -56,7 +56,7 @@ async function measure(extra){
         // Trace the first marked pixel back to the base of the model.
         const c=pantiles.camera,p=c.position
         const dir=p.clone().set(2*((k/4)%w+.5)/w-1,2*(Math.floor(k/4/w)+.5)/h-1,0).unproject(c).sub(p)
-        const t=(-2.15-p.y)/dir.y
+        const t=(-4.1-p.y)/dir.y
         point=[p.x+t*dir.x,p.z+t*dir.z].map(v=>+v.toFixed(2))
       }
     }

@@ -57,6 +57,69 @@ function curtain(g,x,z,side){
   for(const t of [-1,1])box(g,brass,x+side*.067,1.089+t*.023,z,.309,.016,.129)
 }
 
+function privateFlight(g){
+  // No. 17 is glazed but locked. The ninth riser meets a full landing
+  // and an inward-opening private door below the first-floor joists.
+  const x=-2.555,first=.619,run=.225,rise=.185,top=.043+9*rise,end=first+8*run
+  box(g,sage,-2.022,1.95,-1.786,.151,3.858,3.343)
+  box(g,sage,-2.574,1.946,-3.475,1.001,3.866,.14)
+  box(g,sage,-3.037,3.39,-2.316,.047,.99,2.34)
+  box(g,sage,x,3.39,-1.133,.99,1.028,.071)
+  boards(g,x,3.87,-2.316,.987,2.343,true,ceiling)
+  timber(g,elm,x,2.857,-1.141,.939,.073,.112)
+  for(let j=0;j<9;j++){
+    const h=.043+rise*(j+1),d=j===8?3.413-end:run,z=-first-j*run-d/2
+    timber(g,oak,x,(h-.04)/2,z,.926,h-.04,d,0,j)
+    timber(g,elm,x,h-.02,z+.011,.929,.04,d+.022,0,j)
+    timber(g,brass,x,h-.004,z+d/2+.022,.869,.007,.005)
+  }
+  for(const e of [-3,-2.112]){
+    timber(g,elm,e,(top+.228)/2,-(first+end)/2,.033,.165,Math.hypot(8*run,8*rise)+.208).rotation.x=Math.atan2(rise,run)
+    timber(g,elm,e,top+.056,-2.923,.034,.12,.965)
+  }
+  const rail=t=>[-2.185,1.107+8*rise*t,-first-8*run*t]
+  bar(g,elm,rail(-.038),rail(1),.036,10)
+  bar(g,elm,rail(1),[-2.185,top+.879,-2.716],.036,10)
+  for(const t of [0,.5,1]){
+    const [x,y,z]=rail(t)
+    bar(g,brass,[x,y,z],[-2.09,y-.049,z],.013,6)
+  }
+  const door=part(g,x,top,-3.394)
+  timber(door,fumed,0,1,0,.791,2,.044)
+  for(const s of [-1,1]){
+    timber(door,elm,s*.417,1,.02,.061,2,.059)
+    for(const y of [.501,1.475])timber(door,elm,s*.179,y,.024,.298,.84,.022)
+  }
+  timber(door,elm,0,2.022,.02,.897,.066,.059)
+  cyl(door,brass,-.332,.993,.063,.039,.026,.075,10).rotation.x=PI/2
+  cyl(g,cast,x,2.869,-.811,.118,.118,.049,12)
+  cyl(g,lamp,x,2.818,-.811,.099,.083,.056,12)
+  light(g,-2.56,2.261,-1.19,.857)
+  // The operator's stair photo shows the nursery rhyme painted on the
+  // plaster. Draw a small procession in the shared pub artwork atlas.
+  const march=art('duke/steps',440,224,(c,w)=>{
+    text(c,'The grand old Duke of York',w*.5,33,39,w*.95,'#211813','Georgia','italic')
+    c.strokeStyle=c.fillStyle='#211813'
+    c.lineWidth=3.8
+    c.lineCap='round'
+    const stride=new Path2D('M-21 0H22L15 -20L8 -12L0 -25L-10 -12L-15 -18Z M-13 1Q-8 26 14 15L18 13L12 10L11 2 '+
+      'M-5 17L-13 57L5 62L7 26L28 43Q32 45 31 40L8 19Z M-6 22L-29 39L-21 51L-19 49L-22 39L-8 32 '+
+      'M-11 59L-34 82L-28 87L-32 80L-5 60 M-2 60L23 81L31 73L23 76L4 62 M-11 47L4 51')
+    for(let j=0;j<5;j++){
+      c.save()
+      c.translate(47+86*j,114-7*j)
+      c.stroke(stride)
+      c.fillRect(4,5,4,4)
+      for(let i=0;i<4;i++)c.fillRect(-3,28+7*i,3,3)
+      c.restore()
+    }
+  })
+  const mural=label(g,march,-3.01,2.033,-1.384,1.899,.968)
+  mural.rotation.y=PI/2
+  mural.material=mural.material.clone()
+  mural.material.alphaTest=.33
+}
+
 function shell(g,w,d,wall,block){
   const half=w/2
   // The clipped front and the return both have a clear opening.
@@ -105,9 +168,19 @@ function shell(g,w,d,wall,block){
   frontage(side,1.16,d-.24,[[d*.183,1.894],[d*.348,1.894],[d*.51,1.894],[d*.682],[d*.873,1.894]])
   const corner=part(g,half-.58,0,-.58,PI/4)
   for(const s of [-1,1])timber(corner,fumed,s*.808,1.473,-.115,.117,2.899,.261)
+  // Return the header and the pub ceiling around the private stairwell.
+  const end=3.475,right=-2.022,depth=end-1.16,z=-(end+1.16)/2
+  const head=(x,z,w,d)=>block(x,3.436,z,w,1.028,d,wall)
+  head(0,-.58,w,1.16)
+  head(0,-(d+end)/2,w,d-end)
+  head(-half+.12,z,.24,depth)
+  head((half+right)/2,z,half-right,depth)
   for(const top of [false,true]){
     const y=top?2.886:.043,m=top?ceiling:oak
-    boards(g,0,y,-(d+1.16)/2,w-.026,d-1.16,top,m)
+    if(top){
+      boards(g,0,y,-(d+end)/2,w-.026,d-end,true,m)
+      boards(g,(half+right)/2,y,z,half-right,depth,true,m)
+    }else boards(g,0,y,-(d+1.16)/2,w-.026,d-1.16,false,m)
     boards(g,-.58,y,-.59,w-1.16,1.14,top,m)
     // Fill the triangular return only inside the clipped corner.
     const v=new T.BufferGeometry(),r=half-1.16
@@ -118,7 +191,8 @@ function shell(g,w,d,wall,block){
   const party=part(g,-half+.243,0,0,PI/2)
   box(party,sage,d*.5,1.464,.024,d-.517,2.904,.049)
   for(const u of [1.37,3.65,7.72,10.83]){
-    timber(g,fumed,0,2.773,-u,w-.33,.211,.193)
+    const trim=u===1.37?half-.165+right:0
+    timber(g,fumed,trim/2,2.773,-u,w-.33-trim,.211,.193)
   }
   timber(g,fumed,.738,2.787,-6.54,.22,.189,12.743)
   for(const z of [-3.67,-7.731]){
@@ -127,18 +201,9 @@ function shell(g,w,d,wall,block){
     column(g,.747,z)
     timber(g,elm,.744,1.164,z,.461,.04,.377)
   }
-  timber(g,elm,-2.962,2.824,-6.553,.16,.137,12.493)
+  timber(g,elm,-2.962,2.824,-(12.8+end)/2,.16,.137,12.8-end)
   timber(g,elm,2.962,2.824,-7.025,.16,.137,11.431)
-  // Guarded stairs are visible through the side door labelled No. 17.
-  box(g,sage,-2.022,1.451,-1.786,.151,2.837,3.343)
-  box(g,sage,-2.574,1.441,-3.475,1.001,2.856,.14)
-  for(let j=0;j<11;j++){
-    const x=-2.548,z=-.722-.246*j,h=.206+j*.182
-    timber(g,oak,x,h/2,z,.954,h,.236)
-    timber(g,elm,x,h+.022,z+.007,.956,.043,.251)
-  }
-  bar(g,elm,[-2.181,.98,-.623],[-2.181,2.703,-2.983],.036,7)
-  light(g,-2.56,2.261,-1.19,.857)
+  privateFlight(g)
   return part(g,half,0,0,-PI/2)
 }
 // Framed topographical prints and the blackboard sit behind three

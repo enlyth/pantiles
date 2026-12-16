@@ -21,11 +21,11 @@ export function dukeFloor(x,z){
   const u=c*(x-47)-s*(z-4.785),v=s*(x-47)+c*(z-4.785)
   const front=(u+v-clip)*Math.SQRT1_2
   const side=u-dukeHalf
-  if(Math.abs(v+sideDoor)<.792&&side>-.015&&side<stepRun+.116){
+  if(Math.abs(v+sideDoor)<.792&&side>-.015&&side<stepRun+.205){
     // Two low stone treads. Interpolate through the nosings so eye and
     // footsteps move continuously between the sloping terrace and bar.
     const outside=.799+.037*(v+sideDoor)
-    return dukeLevel+(outside-dukeLevel)*ramp(side,.079,stepRun+.104)
+    return dukeLevel+(outside-dukeLevel)*ramp(side,.365,stepRun+.175)
   }
   if(Math.abs(u-v-dukeHalf)<1.143&&front>=-.159&&front<.277){
     return dukeLevel+(1.103-.015*(u-v-dukeHalf)-dukeLevel)*ramp(front,-.159,.277)

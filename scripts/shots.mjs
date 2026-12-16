@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import {raggedPoint,raggedYaw} from '../src/raggedFloor.js'
 import {winePoint,wineYaw} from '../src/wineFloor.js'
 import {cameraPoint,shopYaw} from '../src/camerasFloor.js'
+import {vintry,rear} from '../src/pinkSteps.js'
 import {loungePoint,loungeYaw} from '../src/loungeFloor.js'
 import {shopPoint} from '../src/mottramFloor.js'
 import {mkdirSync} from 'node:fs'
@@ -14,7 +15,7 @@ pg.on('pageerror',err=>console.log('ERR',err))
 pg.on('response',res=>{if(res.status()>=400)console.log(res.url(),res.status())})
 const start=Date.now()
 await pg.goto(process.env.URL||'http://localhost:5190/')
-await pg.waitForFunction(()=>window.pantiles!=null,{},{timeout:65000})
+await pg.waitForFunction(()=>window.pantiles!=null,{},{timeout:145000})
 console.log('startup',Date.now()-start)
 await pg.waitForTimeout(650)
 console.log(await pg.evaluate(()=>{const {renderer}=pantiles,g=renderer.getContext();return [g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),renderer.info.render,renderer.info.memory]}))
@@ -140,8 +141,19 @@ const views={
   sidemews:[-4.13,68.66,-.891,.139],pinkbrick:[63.312,23.329,1.358,.153],
   brickstep:[5.156,69.04,-1.702,.204],fern:[-3.13,69.79,-1.116,.043],
   pubentry:[-15.7,66.826,3.144,-.084],vestibule:[-17.715,66.828,3.124,-.032],
+  privateDoor:[-7.131,65.293,2.636,-.21],privateUp:[-8.2244,62.323,3.4935,-.342],privateTop:[-10.248,63.036,.347,-.427],
+  exchangeUp:[-36.32,47.51,.01,.066],exchangeDown:[-33.458,47.76,3.112,-.58],
+  saapproach:[-10.208,66.791,3.14,-.492],sagate:[-12.859,66.761,.041,.023],sagarden:[-31.221,70.779,1.54,-.236],
+  saexit:[-31.13,67.474,-1.51,-.599],saforum:[-31.858,65.233,1.408,-.634],sawinder:[-31.624,64.715,1.763,-.991],
+  bfront:[103.46807,8.01047,-.40564,.183],bstep:[107.08955,7.87687,2.57403,.094],
+  bdoor:[104.56975,6.12715,-2.11302,-.28],btop:[105.90582,6.8969,2.97433,.011],
+  odey:[2.27975,-13.47324,-.615,-.126],odeyin:[2.756,-8.335,1.651,-.022],
+  sasofa:[-19.38,66.982,1.881,-.302],sawarm:[-19.828,65.936,1.583,-.22],sacorner:[-19.41,67.754,1.643,-.254],
+  saend:[-27.85,67.302,1.207,-.11],sawall:[-28.58,66.19,1.152,-.078],sastair:[-28.209,63.741,-.02,-.351],
+  sasteps:[-27.4,63.691,-.008,-.55],sahalf:[-25.291,63.748,.08,-.496],salower:[-23.566,63.728,-.02,.025],
+  saup:[-23.287,63.729,3.142,.522],sareturn:[-26.163,63.693,3.123,.397],
   bar:[-20.55,67.93,2.85,-.085],pumps:[-23.708,68.795,1.426,-.042],
-  snug:[-27.68,64.68,-2.66,-.081],hearth:[-27.31,68.62,3.177,-.189],
+  snug:[-28.24,64.68,-2.66,-.081],hearth:[-27.31,68.62,3.177,-.189],
   fire:[-28.124,68.823,2.906,-.459],parlour:[-31.012,66.553,3.032,-.112],
   gardenout:[-31.18,67.03,-1.52,-.174],gardenin:[-31.184,70.147,1.557,.044],
   lounge:[-27.204,66.048,2.471,-.104],barback:[-28.515,66.175,-.228,-.166],
@@ -152,6 +164,8 @@ const views={
   dukehead:[48.07,-.04,-1.92,.175],table:[39.58,8.32,-.35,-.17],endseat:[40.03,16.31,.38,-.14],
   shelf:[43.25,3.12,-1.4,.01],dukeview:[39.51,1.83,-.86,.231],
   ruins:[-47.19,17.03,-1.422,.03],gap:[-18.45,19.35,-1.37,.068],slit:[50.23,21.79,1.41,.014],
+  pinksteps:[...vintry.point(0,2.614),2.799,-.388],pinkporch:[...vintry.point(0,.491),-.348,-.513],
+  housesteps:[...rear.point(0,2.117),-.736,-.345],houseland:[...rear.point(0,.531),2.405,-.352],
   vintry:[83.97,23.97,2.452,.06],pink:[86.758,11.381,-1.834,.087],
   pinkup:[82.901,27.886,1.313,.196],nameplate:[86.616,13.896,2.757,-.558],
   office:[72.042,24.226,-.698,.25],cellars:[53.072,36.714,-2.025,.049],

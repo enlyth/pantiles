@@ -50,11 +50,12 @@ export function wiring(g){
   // dark oak boxing, with galvanised conduit and surface lighting.
   const ceiling=fumed.clone()
   ceiling.color.setRGB(.334,.308,.271)
-  const width=6.718,back=-4.606,h=3.238
-  boards(g,.537,h,back,width,4.034,true,ceiling)
+  // Stop the timber soffit at the stair opening, clear of the landing.
+  const width=6.718,back=-4.177,h=3.238,depth=3.176
+  boards(g,.537,h,back,width,depth,true,ceiling)
   for(const s of [-1,1]){
-    timber(g,elm,.536,h+.091,back+s*2.012,width+.041,.191,.073)
-    timber(g,fumed,.536+s*width*.5,h+.083,back,.092,.202,4.074)
+    timber(g,elm,.536,h+.091,back+s*(depth/2-.005),width+.041,.191,.073)
+    timber(g,fumed,.536+s*width*.5,h+.083,back,.092,.202,depth+.04)
   }
   const y=3.062
   box(g,iron,.531,y,-4.513,6.632,.311,.143)

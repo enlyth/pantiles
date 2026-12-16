@@ -5,6 +5,7 @@ import {cyl,group,paint,place,random} from './core.js'
 import {ground,hit} from './ground.js'
 import {artwork,zinc,brass} from './masonry.js'
 import {cafe} from './furniture.js'
+import {clockTerrace} from './clockTerrace.js'
 import {folded,windbreak} from './duke.js'
 
 const navy=0x192943,silver=paint(0xb3a99a,.32,.56)
@@ -82,6 +83,7 @@ function screens(g,from,to,z,kind,n){
 }
 
 export function cafeTerrace(g,prop){
+  clockTerrace(g,prop)
   screens(g,12.22,15.46,-3.334,'cafe',2)
   screens(g,16.34,19.24,-3.275,'wine',2)
   screens(g,20.46,22.34,-3.396,'hattons',1)
@@ -95,7 +97,7 @@ export function cafeTerrace(g,prop){
     [21.536,-4.81,.093,123,false,true,true],[24.79,-4.907,-.114,133,true,true],
     [21.31,-9.19,.03,137,false,true]
   ]){
-    const o=cafe({umbrella:!!umbrella,seed,color:deli?navy:0x293449,deli})
+    const o=cafe({umbrella:!!umbrella,seed,color:x===8.89?0x187258:deli?navy:0x293449,deli})
     if(furled)folded(o.children[0],paint(navy,.93),paint(0x19253b,.67))
     prop(o,x,z,.84,a)
   }

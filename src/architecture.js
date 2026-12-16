@@ -553,7 +553,7 @@ function masonryBox(w,h,d,tile) {
 // Give the street wall a fine grid on the front only. Vertex tints reproduce
 // slow runoff below the cornice and weathering around the projecting floors.
 // The other five faces can keep their original single quads.
-function rain(geometry,W,H,rise,seed) {
+function rain(geometry,W,H,rise,seed,openBase=false) {
   const {position,uv}=geometry.attributes
   const ix=Array.from(geometry.index.array),p=Array.from(position.array),t=Array.from(uv.array)
   const col=Array.from({length:p.length},()=>1)
@@ -561,6 +561,9 @@ function rain(geometry,W,H,rise,seed) {
   const hash=k=>Math.abs(Math.sin(seed*64.819+k*123.17)*5637.11)%1
   const n=Math.ceil(W/.426),rows=Math.ceil(H/.531)
   ix.splice(24,6)
+  // The former bank has separate ceilings around a through stairwell.
+  // Leave out the lower face of its otherwise solid upper storeys.
+  if(openBase)ix.splice(18,6)
   for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
     const u=i/n,v=j/rows,x=W*u,y=H*v,k=p.length/3
     p.push(u-.5,v-.5,.5)
@@ -637,6 +640,9 @@ export function building({
   const letter=(label,bg,fg,x,y,z,W,H,f=0,p)=>face(x,y,z,W,H,sign(label,bg,fg,W/H,f),p)
   const fish=/sankey|old fish/i.test(name), corn=/corn exchange/i.test(name)
   const victoria=/victoria/i.test(name), bath=/bath house/i.test(name), duke=/duke of york/i.test(name)
+  // The survey envelope of the Bath House overlaps the upper stair
+  // landing at Framptons. Keep the party wall continuous to the roof.
+  if(bath)d=8.512
   const special=corn||victoria||bath, blackSash=victoria||(!bath&&/house|duke|hotel|frampton|jenner/i.test(name))
   const camera=name==='Pantiles Cameras',cocktail=name==='Charlotte’s'
   const eggs=number===11,pet=number===9,ripples=number===13,sweets=number===15
@@ -914,7 +920,6 @@ export function building({
     const cut=1.16
     dukeRoom(group,w,d,wall,block)
     box(-cut/2,.03,.033,w-cut,.598,.115,store)
-    block(0,3.436,-d/2,w,1.028,d,wall)
     // Project the corner soffit slightly past both faces of the render.
     box(0,2.93,-cut/2,w+.062,.059,cut+.06,store)
     const corner=pivot(half-cut/2,0,-cut/2,Math.PI/4)
@@ -1670,8 +1675,7 @@ export function building({
     // Keep the street wall intact and pull its service core back from both.
     if(bath){
       block(0,first/2-.14,-.054,w,first+.28,.108,stucco)
-      const coreDepth=8.512
-      block((3.07-w)/2,first/2-.14,-coreDepth*.5-.054,3.07,first+.28,coreDepth-.108,stucco)
+      block((3.07-w)/2,first/2-.14,-d*.5-.054,3.07,first+.28,d-.108,stucco)
     }else block(0,first/2-.14,-d/2,w,first+.28,d,stucco)
     block(0,first,-.144,w-.082,.185,.151,stucco)
     if(bath) return // The spring enclosure has its own ground-floor openings.
@@ -1704,13 +1708,13 @@ export function building({
   else if(duke)tavernFront()
   else if(name==='Framptons')framptons(group)
   else if(camera||cocktail||name==='Hattons'||name==='The Wine Rooms'||name==='The Ragged Trousers')arcadeBrand()
-  else if(!kitchen)shopfront()
+  else if(!kitchen&&name!=='Odey’s')shopfront()
 
   const spanD=d+(veranda?0:P)
   if(floors>1) {
     const line=veranda?0:P
     const elevation=block(0,(H+first)/2,(line-d)/2,w,H-first,spanD,wall,style==='brick'?2.65:2.53)
-    rain(elevation.geometry,w,H-first,rise,seed)
+    rain(elevation.geometry,w,H-first,rise,seed,name==='Framptons')
     if(veranda) {
       block(0,5.364,P/2,w,2.828,P,stucco)
       box(0,6.819,P/2,w+.09,.073,P+.29,lead)
@@ -1785,7 +1789,10 @@ export function building({
       }
       for(let i=0;i<n;i++) {
         const x=(i+.5)*unit-half
-        if(number===33||(bakehouse&&level===1)){
+        if(number===48){
+          const french=level===1
+          sash(group,x,y-(french?.196:0),.02,french?1.439:1.19,french?2.168:1.673,2,4,iron,true)
+        }else if(number===33||(bakehouse&&level===1)){
           bow(x,y,unit*(number===33?.946:.717),number===33?2.17:1.843,level)
         }else if(number===37&&level===1){
           if(i===1)archway(x,y-.292,1.301,2.009,.081)

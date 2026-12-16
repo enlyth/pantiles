@@ -95,7 +95,7 @@ function engraving(id){
   return sheet
 }
 
-function gallery(g,x,y,z,w,id){
+export function gallery(g,x,y,z,w,id){
   const h=w*(id%2?1.129:.702)
   const p=part(g,x,y,z)
   const m=id%3===2?mould:jet
@@ -157,8 +157,6 @@ export function wallArt(g){
   for(const [x,y,w,id] of [[-3.964,1.884,.683,5],[-6.523,2.17,.66,0],[-6.523,1.511,.652,4]]){
     gallery(east,x,y,0,w,id)
   }
-  gallery(g,-4.144,2.568,-7.062,.718,1)
-  gallery(g,-3.348,2.804,-7.063,.519,2)
   const last=part(g,-2.051,0,-.237,PI)
   gallery(last,0,2.147,0,.834,4)
   gallery(last,0,1.419,0,.538,3)

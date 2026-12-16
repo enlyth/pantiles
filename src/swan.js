@@ -436,9 +436,10 @@ function swanSteps(q){
     [9.103,5.263,1.855,2.252],[2.528,7.356,1.311,1.976],[5.601,7.356,1.311,1.976],
     [9.096,8.063,1.416,1.914]
   ])
-  const east=wallFrame(q,b,end,b,start)
+  // Set the upper doorway wholly on the landing, clear of the end of the rail.
+  const east=wallFrame(q,b,end,b,start),door=1.015
   elevation(east,render,2.339,13.531,[
-    [1.545,5.154,1.308,2.283,'solid'],[4.497,5.124,1.009,1.931],[7.851,4.335,1.272,1.898],
+    [door,5.12,1.308,2.317,'solid'],[4.497,5.124,1.009,1.931],[7.851,4.335,1.272,1.898],
     [1.553,8.524,1.351,1.972],[4.435,8.524,1.351,1.972],[7.857,8.524,1.351,1.972]
   ])
   // Front and copings return around both sides of the stair court.
@@ -465,6 +466,7 @@ function swanSteps(q){
   slab(2.561,6.921,8.05)
   slab(3.822,10.346,13.544)
   slab(4.994,15.84,17.784)
+  masonry(east,stone,door,5.052,.146,1.368,.142,.31)
   for(const [t,h,rise] of [[8.05,2.561,1.261],[13.544,3.822,1.172]]){
     for(let k=0;k<7;k++)slab(h+rise*(k+1)/7,t+k*.328,t+(k+1)*.328)
     for(const x of [a+.157,mid,b-.18]){
@@ -477,7 +479,7 @@ function swanSteps(q){
     }
   }
   for(const x of [a+.619,b-.633])place(q,planter({seed:141}),x,3.83,-11.138)
-  for(const x of [a+.547,b-.588])place(q,bollard(),x,5.005,-17.174)
+  for(const x of [a+.547,b-1.182])place(q,bollard(),x,5.005,-17.174)
 }
 // The pavement outside the passages continues below the curbs on London
 // Road. Long bands give the road its changing width, fall and grassy bank.

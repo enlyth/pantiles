@@ -5,8 +5,10 @@ import * as T from 'three'
 import {PI,mesh,box,cyl,paint,bar,random,pbr} from './core.js'
 import {part,light,art,label,text,brass,ink,elm,mahogany,fumed,turned,
   timber,obstacle,resetFloor,floor,string,pendant,sconce} from './pubJoinery.js'
-import {chesterfield,chair,stool,dining,coffee,banquette,printFrame,
+import {chesterfield,stool,dining,coffee,printFrame,
   menu,locker,extinguisher} from './pubFurniture.js'
+import {wcStair,forumStair} from './pubStairs.js'
+import {wcFlight} from './pubFloor.js'
 import {servery} from './pubServery.js'
 import {fireside} from './pubFire.js'
 
@@ -121,7 +123,11 @@ function shell(g){
     [1.57,0,1.03,2.49],[3.528,.856,1.284,1.639]],main)
   screenDoor(lane,1.57,0,1.02,2.49)
   const side=part(g,3.681,0,-6,-PI/2)
-  wall(side,11.575,2.77,[],slate,elm,1.113)
+  // Finish the dado either side of the descending stair. A rail carried
+  // uninterrupted along the long wall would stick into the headspace.
+  for(const [a,b] of [[-5.787,-2.91],[1.777,5.787]]){
+    wall(part(side,(a+b)/2),b-a,2.77,[],slate,elm,1.113)
+  }
   const rear=part(g,0,0,-11.781)
   wall(rear,7.361,2.77,[[.42,0,1.32,2.22]],main)
   // The opening into the annexe slopes down 54 mm through the reveal.
@@ -171,17 +177,11 @@ function shell(g){
 }
 
 
-// A short blind flight visible through a latched gate marks the way to
-// the Forum Basement. The playable route remains at public bar level.
+// The separate Forum stair behind the latched guard in the parlour.
 function basement(g){
   const gate=part(g,3.461,0,-13.524)
   obstacle(gate,0,.089,1.985,2.953)
-  for(const [x,z,w,d] of [[-.894,.055,.13,2.683],[.916,.055,.134,2.683],[0,-1.263,1.914,.127]]){
-    box(gate,0x544438,x,-.421,z,w,.852,d)
-  }
-  // Top treads descend to a dark landing.
-  for(let i=0;i<4;i++)timber(gate,fumed,0,-.118-i*.14,-1.099+i*.295,1.775,.142,.302)
-  box(gate,ink,0,-.49,.666,1.77,.104,1.27)
+  forumStair(gate)
   const post=(x,z)=>{
     const k=part(gate,x,0,z)
     timber(k,fumed,0,.469,0,.117,.942,.117)
@@ -241,7 +241,7 @@ function annexe(p){
   const liner=part(g,3.961,0,-12.845,-2.156)
   const brick=pbr('brick_wall_006',0xffffff,.525)
   brick.color.setRGB(1.48,1.751,1.982)
-  box(liner,brick,0,1.172,.014,2.202,4.003,.161)
+  box(liner,brick,0,1.485,.014,2.202,3.377,.161)
   timber(liner,fumed,0,1.043,.118,2.076,.073,.063)
   printFrame(part(liner,0,0,.098),-.122,1.733,.746,.961,12)
   printFrame(part(liner,0,0,.098),.578,1.692,.441,.591,11)
@@ -278,13 +278,15 @@ function annexe(p){
   return g
 }
 function mainRoom(g,{entrance,lane,side,rear}){
-  // Low front corner table and hard bench on the other side of the
-  // threshold. Three little rounds sit opposite the long counter.
+  // Two short leather sofas wrap the bay on the right as you enter.
+  // Keep the table low and the walk in from the lobby clear.
   chesterfield(g,-3.176,-1.326,1.865,PI/2)
   coffee(g,-2.139,-1.297,.746,1.244)
-  banquette(g,3.291,-1.317,1.928,-PI/2)
-  dining(g,2.434,-1.171,.743,.688)
-  chair(g,1.918,-.851,-1.096)
+  chesterfield(g,3.142,-1.418,1.847,-PI/2)
+  chesterfield(g,1.951,-2.107,1.424)
+  coffee(g,2.131,-1.115,.761,.578)
+  // Keep the sliver behind the counter closed at the chimney breast.
+  obstacle(g,3.046,-2.751,1.188,.247)
   for(const [i,z] of [-3.163,-4.961,-6.54].entries()){
     dining(g,-2.762,z,.766)
     stool(g,-2.238-(i===1?.085:0),z+.324,.47,.209,true,-.14)
@@ -313,20 +315,17 @@ function mainRoom(g,{entrance,lane,side,rear}){
   // Left of the stocked hearth. A pair of reading seats leaves an aisle
   // around the coffee table from either end.
   chesterfield(g,-3.146,-9.424,1.966,PI/2)
-  chesterfield(g,-.518,-10.158,1.637,-PI/2)
+  chesterfield(g,-.883,-10.353,1.562,-PI/2)
   coffee(g,-1.873,-9.838,.697,1.042)
   fireside(g,rear,side)
   printFrame(lane,2.513,1.853,.582,.437,10)
   printFrame(lane,4.77,1.806,.657,.472,5)
   sconce(lane,5.365,1.922)
-  // The second hearth and photographs are visible through the servery.
-  banquette(g,3.36,-8.141,3.576,-PI/2)
-  dining(g,2.641,-8.98,.691,.998)
-  chair(g,2.529,-9.772,PI-.13)
-  chair(g,2.62,-8.236,.05)
-  for(let i=0;i<5;i++)printFrame(side,-3.526+i*.864,1.958,.716,.51,[14,9,1,3,10][i])
-  sconce(side,-1.816,1.526,.025,true)
-  string(side,[-4.257,1.259,.085],[-.096,1.259,.085])
+  // The new partition crosses the long axis of the counter at its
+  // rear. Leave a path from the hearth to the stair on its far side.
+  wcStair(g)
+  printFrame(side,-3.712,1.822,.772,.578,14)
+  sconce(side,-3.581,2.296,.025)
   extinguisher(rear,-.423,.586)
 }
 function boundaries(g){
@@ -369,7 +368,8 @@ export function pubPlan(footprints){
   rect(-33.7,-33.31,62.06,68.28)
   rect(-33.7,-31.692,67.91,68.28)
   rect(-30.733,-30.4,67.91,68.28)
-  rect(-26.57,-20.56,64.37,66.43)
+  rect(-27.25,-21.02,64.243,66.43)
+  rect(-27.43,-27.224,64.24,65.78)
 }
 export function pubRooms(p){
   resetFloor()
@@ -378,7 +378,10 @@ export function pubRooms(p){
   const frames=shell(g),back=annexe(p)
   mainRoom(g,frames)
   servery(g)
-  floor(g,-3.729,3.731,-11.789,.012)
+  const {left,top,bottom}=wcFlight
+  floor(g,-3.729,left,-11.789,.012)
+  floor(g,left,3.731,-11.789,top)
+  floor(g,left,3.731,bottom,.012)
   floor(back,-1.297,2.575,-15.123,-11.996)
   floor(back,2.575,4.562,-15.123,-14.755)
 }
