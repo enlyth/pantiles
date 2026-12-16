@@ -1,5 +1,7 @@
 // A destination is also the reference for the location label, acoustics
 // and floor sounds. The doorway functions return a continuous mix (0..1).
+import {framptonsInterior} from './framptonsFloor.js'
+import {charlotteInterior,charlotteLabel,charlotteTiles} from './charlotteFloor.js'
 import {raggedInterior} from './raggedFloor.js'
 import {wineInterior} from './wineFloor.js'
 import {dukeInterior,fishInterior} from './dukeFloor.js'
@@ -10,9 +12,13 @@ import {mottramInterior,shopPoint} from './mottramFloor.js'
 import {pubInterior} from './pubFloor.js'
 
 export const venues=[
-  {group:'shop',inside:cameraInterior,place:['Pantiles Cameras',...cameraPoint(0,-5.74),1.445,-.095]},
+  {group:'shop',inside:cameraInterior,mat:(x,z)=>z> -9.62,place:['Pantiles Cameras',...cameraPoint(0,-5.74),1.445,-.095]},
   {group:'shop',inside:mottramInterior,place:['Trevor Mottram',...shopPoint(.055,-1.17),-1.707,-.069]},
   {group:'shop',inside:hattonsInterior,place:['Hattons',23.20,-15.46,1.705,-.1]},
+  {group:'pub',inside:framptonsInterior,place:['Framptons',103.19666,12.7064,.25883,-.051],
+    music:[107.52,11.36,.36]},
+  {group:'pub',inside:charlotteInterior,place:['Charlotte’s',58.644,-10.321,2.161,-.13],
+    label:charlotteLabel,floor:(x,z)=>charlotteTiles(x,z)?0:3,music:[57.38,-12.861,.3]},
   {group:'pub',inside:dukeInterior,place:['Inside Duke of York',45.3992,13.55754,.9906,-.123],
     label:()=> 'Duke of York bar',music:[48.43,11.16,.47]},
   {group:'pub',inside:fishInterior,place:['Sankey’s',33.99642,10.46836,5.44818,-.177],
@@ -23,7 +29,7 @@ export const venues=[
     music:[11.19,-15.37,.39]},
   {group:'pub',inside:tapInterior,place:['Mad Dog Taproom',5.03,13.3,-.38,-.11],
     floor:0,music:[7.12,14.72,.33]},
-  {group:'pub',inside:pubInterior,place:['Inside Sussex Arms',-20.55,67.93,2.85,-.085],
+  {group:'pub',inside:pubInterior,mat:(x,z)=>x> -19,place:['Inside Sussex Arms',-20.55,67.93,2.85,-.085],
     label:(x,z)=>x< -30.3?'The parlour':x< -25.6&&z<66?'The snug':'Sussex Arms bar'}
 ]
 

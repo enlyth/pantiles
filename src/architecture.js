@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {framptons} from './framptons.js'
 import {dukeRoom,dukeDoor} from './dukeRooms.js'
 import {opening,clearPane} from './dukeEntry.js'
 import {fishRoom} from './dukeRoomsFish.js'
@@ -1662,7 +1663,8 @@ export function building({
     // Keep the street wall intact and pull its service core back from both.
     if(bath){
       block(0,first/2-.14,-.054,w,first+.28,.108,stucco)
-      block((3.07-w)/2,first/2-.14,-d*.5-.054,3.07,first+.28,d-.108,stucco)
+      const coreDepth=8.512
+      block((3.07-w)/2,first/2-.14,-coreDepth*.5-.054,3.07,first+.28,coreDepth-.108,stucco)
     }else block(0,first/2-.14,-d/2,w,first+.28,d,stucco)
     block(0,first,-.144,w-.082,.185,.151,stucco)
     if(bath) return // The spring enclosure has its own ground-floor openings.
@@ -1693,7 +1695,8 @@ export function building({
   }
   if(special)portico()
   else if(duke)tavernFront()
-  else if(camera||name==='Hattons'||name==='The Wine Rooms'||name==='The Ragged Trousers')arcadeBrand()
+  else if(name==='Framptons')framptons(group)
+  else if(camera||cocktail||name==='Hattons'||name==='The Wine Rooms'||name==='The Ragged Trousers')arcadeBrand()
   else if(!kitchen)shopfront()
 
   const spanD=d+(veranda?0:P)
@@ -1810,11 +1813,12 @@ export function building({
       const side=s===0?w:spanD
       const parent=pivot(s*half,0,s===0?-d:(line-d)/2,s===0?Math.PI:s*Math.PI/2)
       if(duke&&s===1){tavernSide(parent,side);continue}
-      const count=Math.max(1,Math.floor(side/3.4))
+      const count=name==='Framptons'&&s===1?3:Math.max(1,Math.floor(side/3.4))
       for(let level=1;level<floors;level++){
         for(let i=0;i<count;i++) {
           const x=(i+.5)*side/count-side/2
-          sash(parent,x,first+(level-.5)*rise,0,1.04,1.5,2,2,cream,false)
+          if(name==='Framptons'&&s===1)sash(parent,x,first+(level-.5)*rise,0,1.17,1.758,2,level===1?2:3,iron)
+          else sash(parent,x,first+(level-.5)*rise,0,1.04,1.5,2,2,cream,false)
         }
       }
     }
@@ -1853,7 +1857,7 @@ export function building({
   const downX=duke?-half+.089:half-.089
   rod(downX,(H+first)/2,eave+.086,.082,H-first+.032,iron)
   for(let i=1;i<floors;i++)rod(downX,first+(i-.66)*rise,eave+.086,.107,.107,iron)
-  if(!bath) {
+  if(!bath&&name!=='Framptons') {
     rod(downX,1.99,.261,.071,3.97,iron)
     for(const y of [.24,1.9,3.42])rod(downX,y,.26,.092,.081,iron)
   }

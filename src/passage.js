@@ -45,6 +45,9 @@ function lowerWalk(g){
     open.push([x,.868,1.136,1.917,'blind'],[x,4.135,1.175,1.735,'sash'],[x,6.92,1.152,1.354,'sash'])
     for(const y of [.81,4.101])flowerBox(bella,x,y)
   }
+  // Carry the backing wall across the join to the Corn Exchange. At a
+  // glancing angle a gap between the rendered panels revealed Frant Road.
+  box(bella,0xbeb9ae,4.751,4.34,-.612,9.592,8.96,.224)
   elevation(bella,render,-.12,8.87,open)
   cornice(bella,3.49);cornice(bella,8.83)
   for(let y=.23;y<3.26;y+=.32){

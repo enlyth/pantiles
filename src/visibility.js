@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {interiors} from './openings.js'
 
 // Solid cross-sections well inside the terraces. A row can hide an entire
 // batch only if its projected outline contains all eight corners. Keep the
@@ -28,7 +29,8 @@ const walls=[
   [-82.67,-10,-22.54,-11.87,2.82,8.65],
   [-17.76,-11.83,7.48,-11.48,2.66,8.29],
   [7.48,-11.48,19.61,-11.36,6.18,8.29],
-  [26.53,-11.27,62.8,-10.81,2.66,8.29],
+  [26.53,-11.27,52.5,-10.937,2.66,8.29],
+  [52.5,-10.937,62.8,-10.81,6.2,8.29],
   [76.71,-9.17,82.41,-7.13,1.45,7.04]
 ]
 
@@ -64,9 +66,24 @@ function concealed(box,planes,count){
   return false
 }
 
+// Reject only boxes wholly outside every sight line through the glazing.
+// Use the far support point here, and the near one for opaque walls above.
+function throughOpening(box,planes,count){
+  const l=box.min,h=box.max
+  openings:for(let i=0;i<count;i+=20){
+    for(let j=i;j<i+20;j+=4){
+      const x=planes[j],y=planes[j+1],z=planes[j+2]
+      if(x*(x>0?h.x:l.x)+y*(y>0?h.y:l.y)+z*(z>0?h.z:l.z)<planes[j+3])continue openings
+    }
+    return true
+  }
+  return false
+}
+
 export function visibility(world){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   const planes=new Float64Array(walls.length*20)
+  const openings=new Float64Array(20*Math.max(...interiors.map(r=>r.faces.length)))
   world.updateMatrixWorld(true)
   const items=world.children.map(o=>{
     const shape=o.isInstancedMesh?o:o.geometry
@@ -81,12 +98,24 @@ export function visibility(world){
     const p=camera.position
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
-    let count=0
-    if(enable)for(const w of walls)count=prepareWall(planes,count,p,w)
+    let count=0,portals=0,room
+    if(enable){
+      for(const w of walls)count=prepareWall(planes,count,p,w)
+      room=interiors.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
+      if(room)for(const face of room.faces){
+        if(!frustum.intersectsBox(face.size))continue
+        const end=prepareWall(openings,portals,p,face.points)
+        // The eye is in the opening. Let the normal view take over.
+        if(end===portals){room=null;break}
+        portals=end
+      }
+    }
     for(const {o,sphere,box} of items){
       const far=o.userData.detail?40:162
       o.visible=(!o.matrixAutoUpdate||sphere.center.distanceToSquared(p)<(far+sphere.radius)**2)&&
-        (!enable||frustum.intersectsBox(box)&&!concealed(box,planes,count))
+        (!enable||frustum.intersectsBox(box)&&
+          (!room||room.shell.intersectsBox(box)||throughOpening(box,openings,portals))&&
+          !concealed(box,planes,count))
     }
   }
 }

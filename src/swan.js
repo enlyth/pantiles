@@ -572,7 +572,9 @@ export function upperLinks(g,plant){
   road(g,-41.44,4.61,x=>-39.92+Math.abs(x+21.8)*.166,x=>5.007-.008*(x+21.8),()=>-25.306)
   const east=x=>x<=74.04?-28.7+(x-74.04)*.2131:-28.7+(x-74.04)*.517
   road(g,54.08,97.2,east,x=>2.102-(x-72)*.042,
-    x=>x<79?-19.887:x<82.79?lerp(-19.887,-13.45,(x-79)/3.79):
+    // Follow the rear wall of Cadena House behind the two dining rooms.
+    x=>x<65.4?-22.13+.12669*(x-54.08):x<67.1?lerp(-20.696,-19.887,(x-65.4)/1.7):
+      x<79?-19.887:x<82.79?lerp(-19.887,-13.45,(x-79)/3.79):
       -13.45+.52*Math.max(0,x-89.7),true)
   for(const [x,z,y] of [[-30,-53,6.89],[-19,-51,6.05],[79,-41,3.586],[89,-38,3.876]]){
     plant(x,z,1.36,true).position.y=y

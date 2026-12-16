@@ -16,10 +16,10 @@ const choose=(count,last)=>{
 
 // Four families of sole impacts. The fifth row in the sound bank is a
 // light water layer used only on exposed paving after rain.
-function surface(x,z,inside){
+function surface(x,z,venue){
   const dx=Math.abs(x+32.52),dz=Math.abs(z-6.91)
   if(x>=-32.83&&x<=-30.4&&z>68.28&&z<=69.66)return 0
-  if(inside>.44)return venueAt(x,z,.44)?.floor??3
+  if(venue)return typeof venue.floor==='function'?venue.floor(x,z):(venue.floor??3)
   if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return 3
   if(x< -12&&z>-.4&&z<10.5&&z<diagonal(x))return 2
   if(z<1.4||x>71&&z<19||x< -40.4&&z>70||x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return 0
@@ -175,14 +175,15 @@ function mix(ctx,master,bank,camera,prefs){
   }
   function footfall(contact){
     const {x,z}=camera.position,inside=enclosure(x,z)
-    const type=surface(x,z,inside),speed=Math.abs(contact)
+    const venue=inside>.44?venueAt(x,z,.44):null
+    const type=surface(x,z,venue),speed=Math.abs(contact)
     const step=(kind,level,rate)=>{
       const index=last[kind]=choose(8,last[kind])
       play(feet[+(contact>0)],.5+(kind*8+index)*.4,.37,level,rate)
     }
     const run=ramp(speed,2.13,4.65)
     const level=(.34+.13*run)*randomBetween(.87,1.03)*ramp(speed,.075,1.18)
-    const mat=inside>.44&&(x> -19&&z>60||x>63&&z> -9.62)
+    const mat=venue?.mat?.(x,z)
     step(type,level*(mat?.42:type===2?.8:1),randomBetween(.924,1.05)+run*.064)
     if(weather==='overcast'&&inside<.22&&z> -4.2&&type!==3){
       step(4,level*randomBetween(.066,.273),randomBetween(.82,1.03))

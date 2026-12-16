@@ -1,3 +1,4 @@
+import {charlotte} from './charlotte.js'
 import {ragged} from './ragged.js'
 import {wineRooms} from './wine.js'
 import {innBounds} from './dukeEntry.js'
@@ -58,7 +59,7 @@ export function world(){
   g.add(terrain(),context())
   polygonBounds()
   const arcadeRooms=new Map([
-    ['Pantiles Cameras',cameraShop],['Hattons',hattons],
+    ['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
     ['The Ragged Trousers',ragged],['The Wine Rooms',wineRooms]
   ])
   let seed=57
@@ -66,7 +67,8 @@ export function world(){
     const width=Math.hypot(X-x,Z-z),rot=-Math.atan2(Z-z,X-x)
     const a=(x+X)/2,b=(z+Z)/2
     const openShop=name==='Trevor Mottram'
-    const inn=name==='Sankey’s'||name==='The Duke of York'
+    const bank=name==='Framptons'
+    const inn=bank||name==='Sankey’s'||name==='The Duke of York'
     const y=opts.arcade?upper(a):openShop||inn?lower(a,b):ground(a,b)
     const obj=building({width,depth:d,name,shopColor,floors,style,seed:opts.seed??seed++,...opts})
     place(g,obj,a,y,b,rot)
@@ -75,11 +77,14 @@ export function world(){
     // angle. A full rectangular foundation runs through the Futon window.
     const room=arcadeRooms.get(name)
     if(name==='The Bath House')box(obj,0x4c4842,0,.01-plinth/2,-.08,width,plinth,.28)
-    else if(!room&&!openShop)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
-    const half=d/2-.12
+    else if(!room&&!openShop&&!bank)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
+    // The surveyed Bath House envelope includes part of the bank at
+    // ground level. Stop both the masonry and its collider at the party wall.
+    const solidDepth=name==='The Bath House'?8.512:d
+    const half=solidDepth/2-.12
     if(room)room(g)
     else if(inn)innBounds(obj)
-    else if(!openShop)hit(a-sin(rot)*half,b-cos(rot)*half,width,d+.32,rot)
+    else if(!openShop)hit(a-sin(rot)*half,b-cos(rot)*half,width,solidDepth+.32,rot)
     if(name==='Corn Exchange'||name==='Royal Victoria House'){
       const manor=name==='Royal Victoria House'
       for(const s of [-1,1]){

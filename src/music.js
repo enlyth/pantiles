@@ -59,6 +59,8 @@ export function trio(ctx,destination,{bass,keys,lead}){
     bandstand:[0,86,0,1],pub:[8,78,-2,1],
     'Inside Duke of York':[12,81,-3,.68],
     'Sankey’s':[6,73,2,0],
+    'Framptons':[10,85,-4,.37],
+    'Charlotte’s':[16,75,3,.38],
     'The Wine Rooms':[8,68,-2,.23],
     'The Ragged Trousers':[4,84,-1,.35],
     'Mad Dog Taproom':[20,89,-5,.39]

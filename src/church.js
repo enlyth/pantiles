@@ -531,7 +531,7 @@ function road(g){
   pavement(g,brick,churchKerb.concat([[203,30],[148,69],[95,72]]),footY,2.114)
   // Carry the new surface just behind the projecting corners of the
   // two shops. The existing pedestrian paving remains intact.
-  pavement(g,brick,nearKerb.concat([[109,8.612],...rearPaving,
+  pavement(g,brick,nearKerb.concat([[114.3759,11.3493],[112.21,14.8765],...rearPaving,
     [93.419,42.953],[88.102,46.051]]),footY,2.114)
   pavement(g,setts,[[118.97,29.909],[141.106,26.618],[145.017,55.828],[119.181,59.6],[117.833,33.457]],footY+.021,3.645)
   commonBank(g,verge)

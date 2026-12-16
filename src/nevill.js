@@ -126,14 +126,15 @@ function trough(g,a,b,k){
     box.scale.set(1.04,1.25,1.32)
   }
 }
-const flank=[109.226,18.578],left=[107.832,20.444],right=[105.264,23.881]
+// Right jamb of the bank’s clipped doorway.
+const flank=[110.417,17.7],returnPost=[109.8824,20.0742],left=[107.832,20.444],right=[105.264,23.881]
 const wing=[107.095,25.248],knuckle=[107.464,26.302],elbow=[107.106,28.793],end=[105.533,28.78]
 function gate(parent){
   const g=group()
   g.name='Nevill Street entrance'
   parent.add(g)
   for(const p of [left,right])post(g,p,true)
-  for(const p of [wing,knuckle,elbow])post(g,p)
+  for(const p of [returnPost,wing,knuckle,elbow])post(g,p)
   const mid=between(left,right,.5)
   panelRun(g,left,mid,1)
   panelRun(g,mid,right,-1)
@@ -142,8 +143,8 @@ function gate(parent){
   box(q,iron,-.069,.741,.061,.423,.04,.039)
   cyl(q,gilt,.164,.76,.061,.027,.027,.12,10)
   box(q,bronze,.006,.977,.038,.117,.044,.052)
-  for(const [a,b] of [[flank,left],[right,wing],[wing,knuckle],[knuckle,elbow],[elbow,end]])panelRun(g,a,b)
-  trough(g,flank,left,675)
+  for(const [a,b] of [[flank,returnPost],[returnPost,left],[right,wing],[wing,knuckle],[knuckle,elbow],[elbow,end]])panelRun(g,a,b)
+  trough(g,returnPost,left,675)
   trough(g,right,wing,318)
   signpost(g,107.509,20.294)
 }
@@ -153,12 +154,13 @@ function apron(g){
   // directly below the ironwork. UVs continue the kerbside brick courses.
   const edges=[flank,left,right,wing,knuckle,elbow,end,[101.12,33.573]]
   const v=[],uv=[],idx=[]
-  for(const [x,z] of edges.concat(rearPaving,[[111.2795,14.3035]])){
-    const y=v.length<3*edges.length?ground(x,z)+.008:.62+nevillOffset
+  for(const point of edges.concat(rearPaving,[[112.21,14.8765],returnPost])){
+    const [x,z]=point
+    const y=edges.includes(point)||point===returnPost?ground(x,z)+.008:.62+nevillOffset
     v.push(x,y,z)
     uv.push(x/2.114,-z/2.114)
   }
-  for(const [a,b,c] of [[13,0,8],[0,1,8],[1,2,8],[2,3,8],[3,8,9],[3,4,9],
+  for(const [a,b,c] of [[13,0,8],[0,14,8],[14,1,8],[1,2,8],[2,3,8],[3,8,9],[3,4,9],
     [4,5,9],[5,9,10],[5,6,10],[6,7,10],[7,10,11],[7,11,12]]){
     const dx=t=>v[t*3]-v[a*3],dz=t=>v[t*3+2]-v[a*3+2]
     if(dx(b)*dz(c)>dx(c)*dz(b))idx.push(a,c,b)
@@ -879,7 +881,7 @@ function terrace(g,footprints){
   returnShops(g)
 }
 export function nevill(g,footprints,unit){
-  unit(99.5,12.7,109.6,19,9,'Framptons',0x19272a,3,'stucco',{balcony:true})
+  unit(99.5,12.7,109.6,19,9,'Framptons',0x19272a,3,'stucco',{balcony:true,bays:3})
   gate(g)
   apron(g)
   terrace(place(g,group(),0,nevillOffset,0),footprints)

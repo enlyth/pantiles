@@ -66,7 +66,7 @@ try{
   await pg.keyboard.press('m')
   await snap(pg,'map')
   assert(await pg.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-  assert.equal(await pg.locator('#places button').count(),24)
+  assert.equal(await pg.locator('#places button').count(),26)
   for(const kind of ['shop','pub','street','all']){
     await pg.click('#categories [data-kind='+kind+']')
     const count=await pg.locator('#places button:visible').count()
@@ -117,6 +117,8 @@ try{
   // Cross each threshold using the same held W key as a player. Measure
   // forward progress along the door normal as well as the location label.
   for(const [pose,arrived,distance] of [
+    [[109.593,18.971,1.79854,0],'Framptons',2.32],
+    [[58.023,-5.42,1.444,0],'Charlotte’s',4.51],
     [[23.16,-8.62,1.5797,0],'Hattons',3.48],
     [[66.924,-5.902,1.44478,0],'Pantiles Cameras',4.16],
     [[8.646,1.918,-1.62121,0],'Trevor Mottram',3.31],

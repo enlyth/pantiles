@@ -121,11 +121,21 @@ const indirect=`
   vec3 uvw=vec3(0.);
   vec3 tint=vec3(1.,.607,.328);
   if(testPoint.y<5.65){
-    if(testPoint.z>61.&&testPoint.x< -17.){
+    if(testPoint.x>99.2&&testPoint.z>4.5){
+      inset=shopInset(testPoint-vec3(106.932,0.,12.032),vec2(.84847,.52926),vec2(5.951,4.5),3.06);
+      inset=min(inset,dot(testPoint.xz-vec2(109.35,17.923),vec2(-.2257,-.9742)));
+      uvw=${roomUV('bank')};
+      tint=vec3(1.,.691,.408);
+    }else if(testPoint.z>61.&&testPoint.x< -17.){
       inset=pubInset(testPoint);
       uvw=${roomUV('taproom')};
     }else if(testPoint.z<-6.){
-      if(testPoint.x>61.){
+      // The camera shop and the cocktail bar share a diagonal party wall.
+      if(testPoint.x>53.12&&testPoint.x<65.1&&dot(testPoint.xz-vec2(63.2,-7.79),vec2(.99207,.12568))<0.){
+        inset=shopInset(testPoint-vec3(59.207,0.,-14.766),vec2(.99207,.12568),vec2(4.838,6.42),5.34);
+        uvw=${roomUV('clock')};
+        tint=vec3(1.,.691,.408);
+      }else if(testPoint.x>61.){
         inset=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
         uvw=${roomUV('cameras')};
         tint=vec3(1.,.91,.81);

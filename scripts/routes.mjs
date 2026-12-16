@@ -150,6 +150,25 @@ try{
     for(const v of [-5.94,-7.01,-8.89]){
       if(route.inside(...rp(1.16,v))||route.inside(...wp(-.781,v)))throw Error('Bar counter reachable')
     }
+    const {charlotteFloor,charlotteInterior,charlottePoint}=await import('/src/charlotteFloor.js')
+    const cc=[[0,3],[0,-1.94],[1.18,-3.82],[-.442,-4.268],[.334,-4.57],[.15,-9.12],[.344,-8.11],[1.752,-4.463],[2.408,-9.374],[2.917,-9.369],[.27,-10.675],[.344,-6.694]]
+    for(const [i,[u,v]] of cc.entries()){
+      const a=charlottePoint(u,v),b=charlottePoint(...cc[(i+3)%cc.length])
+      check('Cadena in '+i,[57.82,-2.26],a)
+      check('Cadena out '+i,a,[57.82,-2.26])
+      check('Cadena span '+i,b,a)
+    }
+    const cadenaFade=Array.from({length:38},(_,i)=>charlotteInterior(...charlottePoint(0,.8-i*.083)))
+    if(cadenaFade[0]!==0||cadenaFade.at(-1)!==1||cadenaFade.some((a,i)=>i&&a<cadenaFade[i-1])||charlotteInterior(63,-7.1)||charlotteFloor(63,-7.1)!==null)throw Error('Cadena boundaries')
+    const {framptonsInterior,bankDoor}=await import('/src/framptonsFloor.js')
+    const bank=[[99,17],[105.5,19.667],[108.829,19.348],bankDoor(0,-1.2),[108.74,15.73],
+      [110.785,13.615],[106.23459,13.87298],[103.197,12.706],[104.093,10.153]]
+    for(let i=1;i<bank.length;i++){
+      check('Framptons in '+i,bank[i-1],bank[i])
+      check('Framptons out '+i,bank[i],bank[i-1])
+    }
+    const bankFade=Array.from({length:23},(_,i)=>framptonsInterior(...bankDoor(0,.82-i*.1)))
+    if(bankFade[0]!==0||bankFade.at(-1)!==1||bankFade.some((a,i)=>i&&a<bankFade[i-1]))throw Error('Bank entrance')
     const pink=[[40.12,21.14],[49,21.366],[53.81,22.03],[64,23.725],[71.47,24.65],
       [78.375,26.853],[82.1,28.33],[84.112,23.91],[84.643,19.38],[85.49,15.344],[86,7.83]]
     for(let i=1;i<pink.length;i++){

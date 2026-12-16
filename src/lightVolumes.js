@@ -9,6 +9,8 @@ export const rooms={
   mottram:{origin:[3,.5,2],size:[184,48,96],slot:[0,44,0]},
   hattons:{origin:[19,1.5,-23.25],size:[64,40,112],slot:[184,44,0]},
   market:{origin:[30,.125,3.5],size:[176,40,128],slot:[0,92,0]},
+  bank:{origin:[98,-.875,4],size:[144,40,136],slot:[112,132,0]},
+  clock:{origin:[52.5,.625,-22.875],size:[108,44,132],slot:[0,172,0]},
   north:{origin:[7,1.5,-27],size:[112,40,144],slot:[0,132,0]},
   cellar:{origin:[1.75,-1.25,10.5],size:[104,32,56],slot:[0,44,96]}
 }
