@@ -18,7 +18,7 @@ import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clam
 import {pavement,pavingUniforms} from './paving.js'
 import {railing} from './furniture.js'
 import {pubFloor} from './pubFloor.js'
-import {grade,linden,diagonal,patioHeight} from './grades.js'
+import {grade,linden,diagonal,patioHeight,garageRamp} from './grades.js'
 
 // Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
 const promenade=[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36],[88,.936]]
@@ -252,6 +252,12 @@ export function terrain(){
   // The deck and uphill car park meet at a retaining wall.
   const xs=samples([-71.85,-71.84,...patches.flatMap(([a,b])=>[a,b])],x=>x<=-42?.84:.4)
   const zs=samples(patches.flatMap(([,,c,d])=>[c,d]),z=>z<=edge?.84:.4)
+  // Pin both sides of each ramp wall so the upper deck cannot interpolate
+  // across the lane or rise through the shutter at the lower level.
+  const {west,east,back}=garageRamp
+  xs.push(west-.04,west+.04,east-.04,east+.04)
+  zs.push(68.52,68.59,back-.04,back+.04)
+  xs.sort((a,b)=>a-b);zs.sort((a,b)=>a-b)
   for(const [a,b,c,d,...opts] of patches){
     surface(xs.filter(x=>x>=a&&x<=b),zs.filter(z=>z>=c&&z<=d),...opts)
   }

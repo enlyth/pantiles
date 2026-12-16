@@ -45,6 +45,23 @@ async function measure(detail){
     objects.push({o,box:new T.Box3().setFromObject(o)})
   })
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
+  // Measure the actual vehicle opening below the closed boom. Include
+  // the post, retaining walls, terrain and both shutter guides.
+  const {garageRamp:{west,east,back}}=await import('/src/grades.js')
+  const centre=(west+east)/2
+  const lane=new T.Box3(new T.Vector3(west,-2.1,68.95),new T.Vector3(east,0,back))
+  const ramp=objects.filter(({box})=>box.intersectsBox(lane)).map(({o})=>o)
+  function width(z){
+    const p=new T.Vector3(centre,ground(centre,z)+.26,z)
+    ray.far=2
+    return [-1,1].reduce((total,sign)=>{
+      ray.set(p,new T.Vector3(sign,0,0))
+      return total+(ray.intersectObjects(ramp,false)[0]?.distance??ray.far)
+    },0)
+  }
+  const opening=Math.min(...[69.15,69.7,70.4,71.6,72.8,73.9,back-.33].map(width))
+  console.log('check Linden Park ramp, narrowest opening '+opening.toFixed(3)+' m')
+  if(opening<3)throw Error('Narrow lower car park entrance')
   const flights=[
     ['Framptons lower',b(-5.101,-6.698),b(-2.048,-7.163)],
     ['Framptons turn',b(-2.048,-7.163),b(-2.048,-8.072)],

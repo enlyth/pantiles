@@ -23,6 +23,8 @@ export const patioHeight=x=>lerp(patio.low,patio.high,ramp(x,patio.foot,patio.he
 const uphill=[[46,-1.12],[54,-.98],[60,-.80],[65,-.59],[70,-.32],[75,-.06],[80,.27],[90,1.85],[96,2.88],[104,4.11]]
 const apron=[[46,-1.02],[54,-.85],[60,-.62],[65,-.28],[68,-.06],[71,.40],[73.4,.7],[76,.72],[80,.81],[90,1.94]]
 export const auctionSteps={x:-41.44,start:70.22,count:10,run:.373,foot:-.94,top:.70}
+// Retaining wall centre lines. The eastern cheek is shared with the steps.
+export const garageRamp={west:-46.21,east:-42.43,foot:-2.03,back:74.75}
 function auctionLevel(x,z,low){
   if(z<=46||x> -40.43)return low
   if(x< -71.84){
@@ -30,14 +32,14 @@ function auctionLevel(x,z,low){
     return lerp(low,road,ramp(z,46,50))
   }
   const deck=.70+.055*ramp(z,74.1,76)
-  if(x> -42.43){
+  if(x>garageRamp.east){
     const {start,count,run,foot,top}=auctionSteps
     const first=start-.5*run-.046
     const stair=lerp(foot,top,ramp(z,first,first+count*run))
     return lerp(low,z>=74.1?deck:stair,ramp(z,69,start))
   }
-  if(z>=74.75)return deck
-  if(x> -44.93&&z>=68.4)return lerp(low,-2.03,ramp(z,68.4,74.4))
+  if(z>=garageRamp.back)return deck
+  if(x>garageRamp.west&&z>=61.76)return lerp(low,garageRamp.foot,ramp(z,68.4,74.4))
   if(z>=68.55||(x> -63.42&&x<= -55.2&&z>=67.58)||(x> -56.2&&x< -50.84&&z>=63.85))return deck
   // The covered parking exit is centred on (-50.2,59.2). Its ramp rises
   // by just over a metre across the gap between the hall and the lane.

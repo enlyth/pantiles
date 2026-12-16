@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {bar,box,cyl,group,mesh,paint,pbr,place,PI,hypot,cos,sin,lerp} from './core.js'
 import {ground,hit,disc} from './ground.js'
-import {auctionSteps} from './grades.js'
+import {auctionSteps,garageRamp} from './grades.js'
 import {roomMesh} from './shopRoomsMesh.js'
 import {board} from './shopRoomsAtlas.js'
 import {cabinet,chair,plant,vase} from './shopRooms.js'
@@ -625,18 +625,21 @@ function stair(g,wall,{brick,stone,slab,barrier,metal,hedge,brand}){
   hedge(-40.08,70.52,-38.26,72.22,.96,1.15,()=>-.35)
   // The neighbouring ramp disappears below the upper deck. Its entrance
   // barrier also guards the sharp drop alongside the public staircase.
-  shutter(g,-43.67,-2.03,74.57,2.46,2.19,PI)
-  wall(-44.93,74.80,-42.43,74.80,1.78,.41,.29)
-  wall(-44.93,68.67,-44.93,74.77,1.78,.39)
-  const gate=place(g,group(),-43.66,-.99,69.15,PI)
-  box(gate,0x354952,.994,.563,0,.214,1.185,.278)
-  box(gate,0xe4ba49,.994,1.137,0,.231,.067,.281)
-  box(gate,cream,0,.87,.141,2.23,.123,.084)
-  for(let j=-2;j<=2;j++)box(gate,0xad372f,j*.433,.87,.187,.213,.12,.012)
-  box(gate,metal,.1,.602,.188,.955,.39,.054)
-  brand(gate,'entry',.1,.602,.217,.935)
-  barrier(-44.96,69.01,-42.4,69.01,.24)
-  globe(g,-45.81,72.82)
+  const {west,east,back,foot:floor}=garageRamp
+  const mid=(west+east)/2,span=east-west
+  shutter(g,mid,floor,back-.18,span-.38,2.31,PI)
+  wall(west,back+.05,east,back+.05,1.78,.41,floor+2.42)
+  wall(west,68.67,west,back+.02,1.78,.39)
+  const gate=place(g,group(),mid,ground(mid,69.15),69.15,PI)
+  const post=span/2-.37,arm=span-.68
+  box(gate,0x354952,post,.553,0,.214,1.225,.278)
+  box(gate,0xe4ba49,post,1.163,0,.231,.067,.281)
+  box(gate,cream,0,.98,.141,arm,.123,.084)
+  for(let j=-3;j<=3;j++)box(gate,0xad372f,j*arm/7,.98,.187,arm/14,.12,.012)
+  box(gate,metal,0,.741,.188,1.19,.354,.054)
+  brand(gate,'entry',0,.741,.217,1.158)
+  barrier(west,69.01,east,69.01,.31)
+  globe(g,west-.72,72.82)
 }
 
 // Access beside the service doors. The first landing extends round the
@@ -673,18 +676,19 @@ export function auctionYard(g,kit){
   // break either side of it, as do the kerbs and parking restriction lines.
   wall(-71.84,49.88,-43.79,49.88,-.025,.437)
   wall(-43.79,49.56,-43.79,56.68,-.27,.376)
-  wall(-43.79,61.76,-43.79,67.46,-.27,.376)
-  wall(-43.79,67.46,-44.93,68.67,-.27,.377)
+  // Flare the approach over the full length of the planted verge.
+  wall(-43.79,61.76,garageRamp.west,68.67,-.27,.376)
   hedge(-71.64,49.76,-63.82,49.76,1.34,1.46,()=>-.23)
   hedge(-62.89,49.92,-45.72,49.92,1.28,1.21,()=>-.22)
-  for(const [z,end] of [[49.94,56.41],[62.08,67.34]]){
-    const depth=end-z
-    slab(g,brick,-44.53,-1.27,(end+z)/2,1.131,1.657,depth)
-    slab(g,kit.stone,-44.53,-.429,(end+z)/2,1.17,.068,depth+.036,0,1.81)
-    box(g,0x443c34,-44.53,-.388,(end+z)/2,1.016,.025,depth-.18)
+  for(const [x,z,X,Z] of [[-44.53,49.94,-44.53,56.41],[-44.78,62.33,-46.62,67.59]]){
+    const depth=hypot(X-x,Z-z)
+    const bed=place(g,group(),(x+X)/2,0,(z+Z)/2,Math.atan2(X-x,Z-z))
+    slab(bed,brick,0,-1.27,0,1.131,1.657,depth)
+    slab(bed,kit.stone,0,-.429,0,1.17,.068,depth+.036,0,1.81)
+    box(bed,0x443c34,0,-.388,0,1.016,.025,depth-.18)
   }
   hedge(-44.58,50.3,-44.58,56.01,1.39,1.14,()=>-.54)
-  hedge(-44.58,62.47,-44.49,66.97,1.18,1.03,()=>-.52)
+  hedge(-44.92,62.73,-46.41,66.99,1.18,1.03,()=>-.52)
   // Paired rails fence off the drop beside the exit ramp.
   for(const z of [56.69,61.76]){
     const heights=[]
@@ -705,7 +709,7 @@ export function auctionYard(g,kit){
   wall(-71.84,68.5,-71.84,73.53,1.69,.414)
   wall(-63.33,68.67,-63.33,67.57,1.69,.335)
   wall(-50.86,63.85,-50.86,68.67,1.74,.402)
-  wall(-50.86,68.67,-44.93,68.67,1.78,.36)
+  wall(-50.86,68.67,garageRamp.west,68.67,1.78,.36)
   wall(-71.84,78.92,-42.23,78.92,1.65,.393)
   wall(-42.23,78.92,-42.23,76.3,1.72,.371)
   wall(-71.84,78.91,-71.84,77.56,1.62,.384)
@@ -716,7 +720,7 @@ export function auctionYard(g,kit){
   hedge(-41.92,76.96,-39.23,76.89,1.14,1.36,()=>1.38)
   hedge(-71.35,50.13,-71.35,54.78,1.18,1.25,()=>-.36)
   hedge(-71.35,63.04,-71.35,67.96,1.08,1.22,()=>.09)
-  for(const x of [-70.1,-67.68,-65.24,-50.38,-47.99,-45.55]){
+  for(const x of [-70.1,-67.68,-65.24,-50.38,-47.99]){
     course(g,0xe2d8c2,[[x,69.14],[x,73.82]],0,.082,.015)
   }
   stair(g,wall,kit)
@@ -725,7 +729,7 @@ export function auctionYard(g,kit){
   // A pointer below the hall and wayfinding on the apron.
   sign(g,1,-72.074,-.113,58.51,1.64,-PI/2)
   brand(g,'cafe',-72.095,.963,70.13,1.854,-PI/2)
-  brand(g,'cafe',-44.71,.603,71.55,1.92,PI/2)
+  brand(g,'cafe',garageRamp.west+.22,.603,71.55,1.92,PI/2)
   for(const x of [-70.42,-67.94,-65.48]){
     slab(g,brick,x,1.003,69.31,2.35,.701,.493)
     hedge(x-1.05,69.31,x+1.05,69.31,.85,.64,.45)

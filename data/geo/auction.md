@@ -19,7 +19,7 @@ The [Old Auction House](https://www.oldauctionhouse.uk/) stands on the upper car
 | Driving aisle | −57 | 76 | +0.76 |
 | Entrance from the road | −72 | 75 | +0.66 |
 
-The [walking surface](../../src/grades.js) interpolates the 1.64 m climb across [ten modelled treads](../../src/auction.js). The exact number of steps, coping heights and position of each handrail are estimates. The neighbouring ramp descends nearly a metre over the same distance. The covered garage interior is outside the walk.
+The [walking surface](../../src/grades.js) interpolates the 1.64 m climb across [ten modelled treads](../../src/auction.js). The exact number of steps, coping heights and position of each handrail are estimates. The neighbouring ramp descends nearly a metre over the same distance. The model allows about 3.1 m of clear width for a single vehicle past the barrier post and between the shutter guides. This width is an estimate. The covered garage interior is outside the walk.
 
 ## Visual evidence
 

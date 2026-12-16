@@ -218,9 +218,10 @@ export function hedgeBuilder(g,rng,leaf,core){
   }
 }
 
-// Two parked cycles against a Sheffield stand by the service-lane wall.
+// Two parked cycles on the raised pavement, clear of both garage ramps.
 function cycleStand(g,x,z){
-  const base=ground(x,z),stand=place(g,group(),x,base,z,PI/2)
+  const base=ground(x,z)+.067,stand=place(g,group(),x,base,z,PI/2)
+  stand.rotation.z=-Math.atan((ground(x,z+1)-ground(x,z-1))/2)
   const black=0x28282a
   for(const s of [-1,1]){
     cyl(stand,metal,s*.409,.37,0,.033,.033,.76,8)
@@ -273,7 +274,7 @@ function cycleStand(g,x,z){
 }
 
 function streetFixtures(g,sign){
-  cycleStand(g,-42.97,64.27)
+  cycleStand(g,-43.12,51.55)
   function post(x,z,h,r=.047){
     const y=ground(x,z)
     cyl(g,metal,x,y+h*.5,z,r,r*.78,h,9)
@@ -293,7 +294,7 @@ function streetFixtures(g,sign){
     const y=post(x,z,2.68)
     sign(g,3,x+sin(rot)*.057,y+2.32,z+cos(rot)*.057,.63,rot)
   }
-  for(const [x,z,rot] of [[-69.5,48.05,PI],[-46.34,71.05,-1.081]]){
+  for(const [x,z,rot] of [[-69.5,48.05,PI],[-46.93,70.55,-PI/2]]){
     const y=ground(x,z)
     const machine=place(g,group(),x,y,z,rot)
     box(machine,lead,0,.09,0,.64,.18,.58)
