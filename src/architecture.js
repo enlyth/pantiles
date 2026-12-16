@@ -711,8 +711,14 @@ export function building({
   function sash(parent,x,y,z,W,height,cols=3,rows=4,outer=frame,details=true,shade=Math.floor(rng()*6)) {
     const surround=outer===iron?.095:.065
     const g=pivot(x,y,z,0,parent)
-    box(0,0,.028,W+.065,height+.075,.07,outer===iron?iron:0x756f65,g)
-    box(0,0,.055,W,height,.075,outer,g)
+    // A hollow surround. The previous solid frame ended 2.5 mm behind
+    // the glass, less than a depth step across the street on some GPUs.
+    // Keep every backing well away from the pane, even on the small sashes.
+    box(0,0,.006,W+.065,height+.075,.032,outer===iron?iron:0x756f65,g)
+    for(const s of [-1,1]){
+      box(s*(W-surround)/2,0,.062,surround+.003,height,.093,outer,g)
+      box(0,s*(height-.075)/2,.062,W-2*surround,.078,.093,outer,g)
+    }
     if(shade==='taproom')taproom(parent,x,y,z+.095,W-2*surround,height-.15)
     else face(0,0,.095,W-2*surround,height-.15,glazing(shade),g)
     box(0,-height/2-.01,.11,W+.17,.085,.21,darkSill?iron:cream,g)

@@ -2,13 +2,14 @@ import {getZoom,setZoom,resize} from './render.js'
 import {clamp,hypot} from './core.js'
 
 const $=id=>document.getElementById(id)
-const defaults={speed:100,sensitivity:100,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false}
+const defaults={speed:100,sensitivity:100,bob:100,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false}
 export function preferences(refresh){
   const prefs={...defaults}
   try{
     const saved=JSON.parse(localStorage.getItem('pantiles-prefs-v2'))
     if(saved){
       for(const key of Object.keys(defaults))if(typeof saved[key]===typeof defaults[key])prefs[key]=saved[key]
+      prefs.bob=clamp(prefs.bob,0,145)
       prefs.speed=clamp(prefs.speed,55,175)
       prefs.sensitivity=clamp(prefs.sensitivity,35,190)
       if(!['auto','high','low'].includes(prefs.quality))prefs.quality='auto'
@@ -20,6 +21,7 @@ export function preferences(refresh){
       else $(id).value=value
       if(typeof value==='number')$(id+'-val').value=value+'%'
     }
+    $('bob').disabled=prefs.reduce
     resize(prefs.quality);refresh()
   }
   function save(){
@@ -36,6 +38,7 @@ export function preferences(refresh){
         prefs[id]=el.value
         resize(el.value)
       }
+      $('bob').disabled=prefs.reduce
       save();refresh()
     }
   }
@@ -46,7 +49,37 @@ export function preferences(refresh){
 
 export function gestures(walk,prefs,ui){
   const scene=$('scene'),stick=$('stick'),points=new Map()
-  let stickID=null
+  let stickID=null,free=false,pending=false
+  const captured=()=>free||document.pointerLockElement===scene
+  function indicator(){
+    document.body.classList.toggle('captured',captured())
+    $('aim').hidden=!captured()
+  }
+  function leave(){
+    pending=false;free=false
+    if(document.pointerLockElement===scene)document.exitPointerLock()
+    indicator();reset()
+  }
+  function fallback(){
+    if(!pending)return
+    pending=false
+    if($('panel').open)return
+    free=true;indicator()
+    ui.notice('Mouse look · Esc for cursor')
+  }
+  function capture(){
+    if(pending||captured())return
+    scene.focus();ui.interact()
+    pending=true
+    if(!scene.requestPointerLock){fallback();return}
+    try{scene.requestPointerLock()?.catch(fallback)}catch{fallback()}
+  }
+  function aim(){
+    if(!walk.walkTo(innerWidth/2,innerHeight/2)){
+      if(walk.walking)walk.cancel()
+      else ui.notice('Aim at the ground to walk')
+    }
+  }
   function resetStick(){
     walk.stick.set(0,0);stickID=null
     stick.firstElementChild.style.transform=''
@@ -64,7 +97,7 @@ export function gestures(walk,prefs,ui){
   }
   function look(dx,dy,locked){
     const base=locked?.0021:Math.min(.005,2.18/innerHeight)
-    const reverse=prefs.invert&&!locked?-1:1
+    const reverse=prefs.invert?-1:1
     walk.look(dx,dy,base*prefs.sensitivity/100*reverse/getZoom())
   }
   function pinch(){
@@ -72,7 +105,14 @@ export function gestures(walk,prefs,ui){
     return Math.max(8,hypot(a.x-b.x,a.y-b.y))
   }
   scene.onpointerdown=e=>{
-    if(e.button!==0||document.pointerLockElement)return
+    if(e.button!==0)return
+    if(e.pointerType==='mouse'){
+      e.preventDefault()
+      if(captured())aim()
+      else if(e.shiftKey){ui.interact();walk.walkTo(e.clientX,e.clientY)}
+      else capture()
+      return
+    }
     scene.setPointerCapture(e.pointerId)
     points.set(e.pointerId,{x:e.clientX,y:e.clientY,total:0,t:performance.now()})
     if(points.size>1)for(const p of points.values())p.total=999
@@ -105,12 +145,16 @@ export function gestures(walk,prefs,ui){
   },{passive:false})
   scene.oncontextmenu=e=>e.preventDefault()
   document.addEventListener('mousemove',e=>{
-    if(document.pointerLockElement===scene)look(e.movementX,e.movementY,true)
+    if(captured()&&!$('panel').open&&(e.movementX||e.movementY))look(e.movementX,e.movementY,true)
   })
+  document.addEventListener('pointerlockerror',fallback)
   document.addEventListener('pointerlockchange',()=>{
-    reset()
-    if(document.pointerLockElement===scene)ui.notice('Mouse look on · Esc to release')
-    else walk.stop()
+    pending=false;free=false;reset()
+    if(document.pointerLockElement===scene){
+      if($('panel').open||document.hidden){leave();return}
+      ui.notice('Mouse look · Esc for cursor')
+    }else walk.stop()
+    indicator()
   })
   stick.onpointerdown=e=>{
     if(stickID!==null)return
@@ -119,5 +163,5 @@ export function gestures(walk,prefs,ui){
   }
   stick.onpointermove=moveStick
   stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{if(stickID===e.pointerId)resetStick()}
-  return reset
+  return {capture,leave,captured,reset,aim}
 }

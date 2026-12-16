@@ -11,7 +11,7 @@ import {PI} from './core.js'
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
-let walk,resetGestures,refreshMap,prefs
+let walk,pointer,refreshMap,prefs
 let dirty=true,noticeTimer,requested='day',lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
@@ -42,7 +42,7 @@ const ui={
   }
 }
 
-function stop(){walk.stop();resetGestures()}
+function stop(){walk.stop();pointer.leave()}
 function toggleSkies(on){
   if(skies.hidden===!on)return
   skies.hidden=!on
@@ -71,7 +71,7 @@ function chooseTime(mode){
 }
 function show(which){
   if(panel.open&&!$(which).hidden){panel.close();return}
-  stop();document.exitPointerLock?.();toggleSkies(false);hideHint()
+  stop();toggleSkies(false);hideHint()
   const guide=which==='guide'
   $('guide').hidden=!guide;$('controls').hidden=guide
   panel.setAttribute('aria-labelledby',guide?'map-title':'controls-title')
@@ -88,11 +88,6 @@ function travel(dest,name,walking,way){
 function fullscreen(){
   if(document.fullscreenElement)document.exitFullscreen()
   else document.documentElement.requestFullscreen?.().catch(()=>notice('Fullscreen unavailable'))
-}
-function focusMouse(){
-  if(document.pointerLockElement)document.exitPointerLock()
-  else if(scene.requestPointerLock)scene.requestPointerLock()?.catch(()=>notice('Drag to look around'))
-  else notice('Drag to look around')
 }
 function controls(){
   $('help').onclick=()=>show('controls');$('map').onclick=()=>show('guide')
@@ -121,7 +116,7 @@ function controls(){
     }
     if(panel.open)return
     if(code==='Escape'){
-      if(skies.hidden)walk.cancel()
+      if(skies.hidden){pointer.leave();walk.cancel()}
       else toggleSkies(false)
       return
     }
@@ -131,11 +126,12 @@ function controls(){
         const choices=Object.keys(times)
         chooseTime(choices[(choices.indexOf(requested)+1)%choices.length])
       }
+      if(code==='KeyE'){ui.interact();pointer.aim()}
       if(code==='KeyR'){camera.rotation.x=.055;setZoom(1);ui.interact();refresh()}
     }
     if(code==='Space'&&e.target.tagName!=='BUTTON'){
       e.preventDefault()
-      if(!e.repeat){ui.interact();focusMouse()}
+      if(!e.repeat){if(pointer.captured())pointer.leave();else pointer.capture()}
     }
     if(['Equal','NumpadAdd','Minus','NumpadSubtract'].includes(code)){
       e.preventDefault();ui.interact()
@@ -171,7 +167,7 @@ function tick(t){
     if($('where').textContent!==label)$('where').textContent=label
     $('needle').setAttribute('transform','rotate('+((camera.rotation.y+PI/2-Math.atan2(4,5))*180/PI)+')')
   }
-  draw();dirty=false
+  walk.head.draw(draw);dirty=false
 }
 async function start(){
   prefs=preferences(refresh)
@@ -180,13 +176,13 @@ async function start(){
   await prepare(t=>$('phase').textContent=t)
   const route=navigation()
   walk=walker(camera,route,prefs,ui)
-  resetGestures=gestures(walk,prefs,ui)
+  pointer=gestures(walk,prefs,ui)
   refreshMap=makePlan(camera,route,travel)
   controls()
   walk.view(...home)
   tick(performance.now())
   window.pantiles={view:walk.view,renderer,camera,draw,slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
-    get walking(){return walk.walking},get remaining(){return walk.remaining}}
+    get motion(){return {...walk.head.motion}},get captured(){return pointer.captured()},get walking(){return walk.walking},get remaining(){return walk.remaining}}
   $('loading').style.opacity=0
   setTimeout(()=>$('loading').remove(),520)
   setTimeout(hideHint,11000)

@@ -23,10 +23,11 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 
 ## Explore
 
-- Walk with **W A S D** or click the ground. Hold **Shift** for a faster pace. The up and down arrow keys also move forward and back.
-- Drag to look around or use the left and right arrow keys. Press **Space** to capture the mouse and **Esc** to release it. Press **Esc** to cancel a walking route.
+- **Click once** in the scene for first-person mouse look. Move the mouse freely to turn. **Esc** releases the cursor and stops any guided walk. **Space** toggles mouse capture.
+- Walk with **W A S D** and hold **Shift** to sprint. The arrow keys also move and turn.
+- Aim the central dot at the paving and press **E** or click to walk there. With the cursor free, use **Shift + click** on the ground.
 - Press **M** for the map. Choose **Walk to** and select **Sussex Arms** for a guided walk via Coach and Horses Passage. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.
-- **H** opens pace, sensitivity, graphics, motion and reset controls. **L** cycles daylight, golden hour and dusk. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
+- **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour and dusk. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
 - On touchscreens use the left stick, swipe to look, pinch to zoom and tap the ground to walk.
 
 The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. The Chalybeate Spring is by the Bath House at the opposite end.
@@ -59,6 +60,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `npm run portable` | Rebuild the site and embed its assets in `release/The Pantiles.html` |
 | `npx playwright install chromium firefox webkit` | Install the browser engines for the test scripts |
 | `npm test` | Build and check 18 routes, the map, keyboard and pointer input, reset, and emulated touch controls |
+| `node scripts/windows.mjs` | Check individual upper panes for depth flicker out to 175 metres |
 | `node scripts/routes.mjs` | Check the full walking circuit and 45 routes, including the pub threshold |
 | `node scripts/walkthrough.mjs` | With the dev server running, follow the route to the Sussex Arms in the browser |
 | `node scripts/engines.mjs` | Smoke-test the built site in Firefox and WebKit |

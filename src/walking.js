@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {gait} from './gait.js'
 import {ground,slide} from './ground.js'
 import {PI,sin,cos,hypot,clamp,lerp} from './core.js'
 
@@ -10,7 +11,7 @@ const screen=new T.Vector3(),ray=new T.Raycaster()
 
 export function walker(camera,route,prefs,ui){
   const p=camera.position,r=camera.rotation
-  const velocity=new T.Vector2()
+  const velocity=new T.Vector2(),head=gait(camera,prefs)
   const keys=new Set(),stick=new T.Vector2()
   let trail=null,landing=null,manualLook=0,footing=0
   function cancel(){
@@ -19,7 +20,7 @@ export function walker(camera,route,prefs,ui){
   }
   function stop(){
     cancel()
-    velocity.set(0,0);keys.clear();stick.set(0,0)
+    velocity.set(0,0);keys.clear();stick.set(0,0);head.reset();ui.refresh()
   }
   function view(x,z,heading=0,pitch=.08,height=eye){
     stop()
@@ -144,11 +145,12 @@ export function walker(camera,route,prefs,ui){
   }
   function step(dt){
     let active=false
+    const x=p.x,z=p.z
     const forward=down(keys,'KeyW')+down(keys,'ArrowUp')-down(keys,'KeyS')-down(keys,'ArrowDown')-stick.y
     const side=down(keys,'KeyD')-down(keys,'KeyA')+stick.x
     const turn=down(keys,'ArrowLeft')-down(keys,'ArrowRight')
     if(turn)look(-turn*dt,0,1.71*prefs.sensitivity/100)
-    const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.85:2.3)*prefs.speed/100
+    const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.65:2.04)*prefs.speed/100
     if(trail&&(side||forward))cancel()
     if(trail){
       advance(dt,speed)
@@ -181,7 +183,7 @@ export function walker(camera,route,prefs,ui){
       }
       footing-=dt
     }
-    return active||!!turn
+    return head.update(p.x-x,p.z-z,dt)||active||!!turn
   }
-  return {step,view,travel,walkTo,look,keys,stick,stop,cancel,get walking(){return !!trail},get remaining(){return trail?.remaining||0}}
+  return {step,head,view,travel,walkTo,look,keys,stick,stop,cancel,get walking(){return !!trail},get remaining(){return trail?.remaining||0}}
 }

@@ -5,7 +5,7 @@ import {finish} from './finish.js'
 import {world} from './world.js'
 
 export const renderer=new T.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true,powerPreference:'high-performance'})
-export const camera=new T.PerspectiveCamera(64,1,.045,325),scene=new T.Scene()
+export const camera=new T.PerspectiveCamera(64,1,.113,310),scene=new T.Scene()
 camera.rotation.order='YXZ'
 const compact=matchMedia('(max-width:800px), (pointer:coarse)').matches
 const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera,compact) : scene=>renderer.render(scene,camera)

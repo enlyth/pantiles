@@ -174,3 +174,11 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){
  *{transition:none!important;animation:none!important}
 }
+#scene{cursor:crosshair}
+body.captured #scene{cursor:none}
+#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;pointer-events:none;background:#fffce6ed;box-shadow:0 0 0 1px #1418106b,0 1px 6px #0005}
+body.quiet #aim{display:none}
+#hint kbd:last-of-type{width:auto;padding:0 5px}
+#preferences input:disabled{opacity:.5;cursor:default}
+#preferences label:has(+input:disabled){opacity:.5}
+@media(pointer:coarse){#scene{cursor:default}}
