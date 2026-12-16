@@ -18,7 +18,7 @@ BOUNDS = (-85, 10, 35, 90)
 
 # The same metric frame as scripts/geo.py. Retain the direct elevations, including
 # those classified as vegetation where the flight traverses narrow walled lanes.
-def export_points(raw):
+def export_points(raw, bounds=BOUNDS, destination=POINTS):
     import laspy
     import pyproj
 
@@ -26,7 +26,7 @@ def export_points(raw):
     pyproj.datadir.append_data_dir(str(cache))
     transform = pyproj.Transformer.from_crs(4326, 27700, always_xy=True)
     e, n = transform.transform(0.258, 51.126)
-    west, top, east, bottom = BOUNDS
+    west, top, east, bottom = bounds
     frames = []
     with laspy.open(raw) as cloud:
         for p in cloud.chunk_iterator(1000000):
@@ -39,7 +39,7 @@ def export_points(raw):
             keep = (x >= west - 2) & (x <= east + 2) & (z >= top - 2) & (z <= bottom + 2)
             frames.append(np.column_stack((x, z, np.asarray(q.z) - 80.6, q.classification))[keep])
     returns = np.vstack(frames)
-    with gzip.open(POINTS, "wt", newline="") as f:
+    with gzip.open(destination, "wt", newline="") as f:
         f.write("x,z,y,class\n")
         np.savetxt(f, returns, fmt="%.2f,%.2f,%.2f,%d")
 
@@ -391,7 +391,13 @@ def plan(points, detail=False):
 if __name__ == "__main__":
     arg = argparse.ArgumentParser(description=__doc__)
     arg.add_argument("--raw", type=Path, help="Path to the TQ5535 2018 .laz flight for re-extraction")
+    arg.add_argument("--east", action="store_true", help="Extract Pink Alley and Market Street instead of the mews")
     opt = arg.parse_args()
+    if opt.east:
+        if not opt.raw:
+            arg.error("--east requires the --raw TQ5535 file")
+        export_points(opt.raw, (37, 4, 111, 51), ROOT / "data" / "geo" / "east.csv.gz")
+        raise SystemExit
     DATA.mkdir(exist_ok=True, parents=True)
     if opt.raw:
         export_points(opt.raw)

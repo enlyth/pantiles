@@ -200,11 +200,12 @@ export function dukeTerrace(g){
   notice(position(1.061,2.697,.653,.526,-.982))
   const floor=ground(47,4.785)
   {
-    const u=.682*13.1,count=3,d=.19+count*.272
+    const u=.682*13.1
+    const count=Math.max(1,Math.round((floor-ground(...xy(u,.636)))/.15)),d=.19+count*.272
     const f=position(u,d/2,1.55,d,0,true)
     const h=floor-f.position.y
     for(let j=0;j<count;j++){
-      const top=h-j*.147,run=d-(count-1-j)*.272
+      const top=h-j*h/count,run=d-(count-1-j)*.272
       masonry(f,blockStone,0,top-.113,(run-d)/2,1.527+j*.004,.22,run)
       masonry(f,blockStone,0,top-.024,run-d/2,1.538+j*.004,.047,.079)
     }

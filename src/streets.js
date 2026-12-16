@@ -100,16 +100,14 @@ export function streets(g,plant){
     place(g,railing(b-a),x,lower(x,z)+.065,z,-.1)
     hit(x,z,b-a,.07,-.1)
   }
-  // The western tip and eastern approach
-  for(const [x,z] of [[-83,7.7],[-83,-.5],[67.9,25],[53.4,24.6],[105.2,19.5]]){
+  // The western tip of the promenade
+  for(const [x,z] of [[-83,7.7],[-83,-.5]]){
     place(g,lamp(),x,ground(x,z),z);disc(x,z,.13)
   }
-  for(const [x,z] of [[-82,7],[-82,5.7],[-82,4.4],[-82,3.1],[-82,1.8],[-82,.5],[56,25.5],[59,25.8],[62,26.1],[65.5,26.4],[84,16],[84.5,14.9],[85,13.8]]){
+  for(const [x,z] of [[-82,7],[-82,5.7],[-82,4.4],[-82,3.1],[-82,1.8],[-82,.5]]){
     place(g,bollard(),x,ground(x,z),z);disc(x,z,.11)
   }
-  for(const [x,z] of [[-76.9,7.7],[52.5,24.7],[66,25],[69,24.8],[74,24.1],[88,13.7],[91,15],[94,17]]){
-    place(g,planter({seed:Math.floor(x*8)}),x,ground(x,z),z);disc(x,z,.38)
-  }
+  place(g,planter({seed:-616}),-76.9,ground(-76.9,7.7),7.7);disc(-76.9,7.7,.38)
   for(const [x,z,w,a,text] of [[-62,10.518,1.24,0,'UPPER WALK'],[-14,10.53,1.25,0,'LOWER WALK'],[54,-.232,1.45,0,'BATH SQUARE'],[33.64,-.232,1.27,0,'FISH MARKET']]){
     sign(g,text,x,upper(x)-.25,z,a,w)
     if(z<0)hit(x,z,w,.045,a,false)

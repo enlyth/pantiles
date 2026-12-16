@@ -40,7 +40,7 @@ function auctionLevel(x,z,low){
   const rampOut=lerp(-2.04,low,ramp(x,-50.15,-43.91))
   return z<49.87?low:rampOut
 }
-export function grade(x,z,original){
+function generalGrade(x,z,original){
   if(x<-70){
     const pavement=lerp(original,linden(z),ramp(x,-70,-78))
     return auctionLevel(x,z,lerp(pavement,profile(x,returnRoad),ramp(z,30,43)))
@@ -76,4 +76,26 @@ export function grade(x,z,original){
   const step=lerp(court,terrace,ramp(z,72.14,73.4))
   const streetEnd=lerp(.22,high,ramp(z,61.5,73.4))
   return lerp(lerp(level,step,ramp(x,-3,.45)),streetEnd,ramp(x,11.2,14.3))
+}
+// Ground returns along Pink Alley and the Market Street junction. The two
+// bends run down towards each other, with the low point behind No. 7.
+// See data/geo/pink.md for profiles and approximate tie-ins.
+const northSide=[[27,1.22],[39.5,1.17],[46,1.13],[53,1.01],[59,.845],[67,.55],[74,.272],[80,.1],[86,-.062]]
+const alley=[[28,.21],[38,.53],[42,.51],[46,.415],[49.9,.28],[53.81,.044],[58,-.207],[62,-.447],[66,-.536],[70,-.81],[74,-.905],[78,-1.02],[82.1,-1.11]]
+const service=[[22.03,.044],[25,-.24],[29,-.51],[33,-.72],[37,-.83],[43,-.74],[47,-.52]]
+const vintry=[[4,-.046],[6.7,-.17],[10,-.30],[13,-.39],[16,-.52],[19,-.67],[22,-.86],[25,-1.02],[28.3,-1.11]]
+const approach=[[4,-.055],[6.7,-.17],[10,-.35],[13,-.44],[14.5,-.46],[18,-.57],[21,-.60],[26,-.647],[35,-.57]]
+export const nevillOffset=-.719
+export function grade(x,z,base){
+  const y=generalGrade(x,z,base)
+  if(x<=28||z<=0||z>=51)return y
+  const mid=x<=53.81?21.49+.54*ramp(x,38.14,53.81):22.03+6.3*ramp(x,53.81,82.1)
+  const lane=profile(x,alley)
+  const dx=profile(x,northSide)
+  const front=lerp(dx,lane,ramp(z,4,mid))
+  const fall=profile(z,service)-profile(mid,service)
+  const back=lerp(lane+.025*ramp(z,mid,mid+4),lane+fall,ramp(x,46,53)*ramp(x,70,53))
+  const side=lerp(profile(z,vintry),profile(z,approach),ramp(x,85,92))
+  const street=lerp(z<=mid?front:back,side,ramp(x,80,85))
+  return lerp(y,street,ramp(x,28,38)*ramp(z,2-2*ramp(x,77,85),4.4)*ramp(z,51,43))
 }

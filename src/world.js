@@ -1,3 +1,5 @@
+import {pinkAlley} from './pink.js'
+import {nevill} from './nevill.js'
 import {dukeTerrace} from './duke.js'
 import {treeGround} from './treeGround.js'
 import {tapTerrace} from './tap.js'
@@ -35,7 +37,8 @@ export function world(){
     const y=opts.arcade?upper(a):ground(a,b)
     const obj=building({width,depth:d,name,shopColor,floors,style,seed:seed++,...opts})
     place(g,obj,a,y,b,rot)
-    box(obj,0x4c4842,0,-.34,-d/2+.02,width,.7,d+.08)
+    const plinth=a>36&&b>3?1.64:.7
+    box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
     // Include projecting oriel windows and pilasters at both pubs.
     const bay=name==='Sankey’s',portico=name==='The Duke of York'
     const half=d/2-(bay?.17:.12)
@@ -116,13 +119,12 @@ export function world(){
   const springAngle=spa.rotation.y
   hit(spa.position.x+1.192*sin(springAngle),spa.position.z+1.192*cos(springAngle),9.02,2.39,springAngle)
   unit(92.1,8.094,99.5,12.7,8,'Imperial Pharmacy',green,2,plaster,{awning:true})
-  unit(99.5,12.7,109.6,19,9,'Framptons',ink,3,plaster,{balcony:true})
-  unit(106,27,90.3,15.1,9,'And So To Bed',ink,3,plaster)
-  unit(87.1,22.65,90.3,15.1,8,'Choice Carpets',blue,3,plaster)
-  unit(88.5,32.7,69.2,27,10,'The Rug Shop',green,2,brick)
+  nevill(g,footprints,unit)
+  // Preserve the seeds of the older terraces after replacing three units.
+  seed+=3
   // North-facing row along the edge of Bath Square and the Duke of York.
   row(84.55,12.6,68.7,6.93,12,[
-    [76,'Söderberg',green,3,timber,{number:7,bay:true,balcony:true}],
+    [76,'Söderberg',green,3,timber,{number:7,bay:true,balcony:true,sideWindows:false}],
     [68.7,'Collared',0x44332d,3,plaster,{number:9,bay:true}]
   ])
   row(68.7,6.93,50.3,4.96,8.6,[
@@ -206,13 +208,13 @@ export function world(){
   for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39,-2.7],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[19.95,-4.35],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31,5.3],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
   for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
   for(let x=-61;x<=-19;x+=5.5)prop(F.bollard(),x,19.2+(x+61)*.076,.12)
-  for(let i=0;i<6;i++)prop(F.bollard(),99+i*1.37,17+i*.84,.12)
   dukeTerrace(g)
   treeGround(g,streetTrees)
   streets(g,plant)
   passage(g,footprints)
   mews(g,footprints,plant)
   west(g,footprints,plant)
+  pinkAlley(g,footprints,plant)
   contacts()
   return g
 }

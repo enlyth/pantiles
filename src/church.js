@@ -1,6 +1,7 @@
 // View over Nevill Street from the end of the promenade. Survey fit,
 // reference photographs and local heights are in data/geo/church.md.
 import * as T from 'three'
+import {nevillOffset} from './grades.js'
 import {pavement as paving} from './paving.js'
 import {tree} from './trees.js'
 import {box,cyl,bar,group,place,mesh,buffers,paint,pbr,random,lerp,PI,cos,sin} from './core.js'
@@ -420,6 +421,9 @@ const churchKerb=[[92,58],[98.39,52.91],[103.81,48.38],[109.44,42.16],
 const nearKerb=[[86,51.5],[91.9,47.365],[98.032,42.1],[102.822,36.751],[111.571,25.148],
   [115.889,19.123],[121.702,13.861],[124.177,11.799],[125.292,10.061],
   [125.636,7.749],[124.991,5.854],[123.708,3.998],[110.33,-6.102]]
+// Shared with the inclined strip behind the gates, where the public
+// pavement meets the local slope of the pedestrian precinct.
+export const rearPaving=[[113.559,19.995],[108.317,26.104],[107.783,29.973],[104.12,34.71],[97.36,35.52]]
 function pavement(g,mat,pts,y,scale){
   const shape=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,-z)))
   const b=new T.ShapeGeometry(shape)
@@ -473,14 +477,26 @@ function road(g){
   pavement(g,brick,churchKerb.concat([[203,30],[148,69],[95,72]]),footY,2.114)
   // Carry the new surface just behind the projecting corners of the
   // two shops. The existing pedestrian paving remains intact.
-  pavement(g,brick,nearKerb.concat([[109,8.612],[113.559,19.995],[108.317,26.104],
-    [97.36,35.52],[93.419,42.953],[88.102,46.051]]),footY,2.114)
+  pavement(g,brick,nearKerb.concat([[109,8.612],...rearPaving,
+    [93.419,42.953],[88.102,46.051]]),footY,2.114)
   pavement(g,setts,[[118.97,29.909],[141.106,26.618],[145.017,55.828],[119.181,59.6],[117.833,33.457]],footY+.021,3.645)
-  pavement(g,verge,[[119,-12],[132,-.927],[133.467,1.396],[135.479,4.03],[141.789,4.981],
-    [162,7.02],[207,11.7],[214,-43],[121,-55]],footY,4.664)
+  // The Common rises behind London Road. Give the verge a sloping
+  // backdrop following the first ground returns below the tree canopy.
+  const bank=[],uv=[],ix=[]
+  for(const [x,z] of [[119,-12],[132,-.927],[133.467,1.396],[135.479,4.03],[141.789,4.981],
+    [151,5.921],[162,7.02],[181,8.996],[207,11.7],[245,15.55]]){
+    const y=footY+(x>151?.042+(x-151)*3.877/95:0)
+    for(let j=0;j<=6;j++){
+      const t=j/6,Z=lerp(z,-54,t),k=bank.length/3
+      bank.push(x,y+t*(5.90+.024*(x-119)+.41*sin(.23*x))+t*t*1.76,Z)
+      uv.push(x/4.664,-Z/4.664)
+      if(k>=7&&j)ix.push(k-8,k-1,k,k-8,k,k-7)
+    }
+  }
+  mesh(g,buffers(bank,ix,uv),verge)
   // London Road rises behind the mini-roundabout. Carry the Common and
   // the pavement up with it to hide the far, flat edge of the base map.
-  for(const [z,Z,h,m] of [[-22,7,.139,verge],[7,21,0,asphalt],[21,29,.139,brick]]){
+  for(const [z,Z,h,m] of [[6,21,0,asphalt],[21,29,.139,brick]]){
     const a=151,b=246,y=roadY+h+.018,H=y+3.877
     const v=[a,y,z,a,y,Z,b,H,Z,b,H,z]
     mesh(g,buffers(v,[0,1,2,0,2,3],v.flatMap((n,i)=>i%3===1?[]:[n/3.594])),m)
@@ -588,16 +604,19 @@ function furniture(g,church){
     flowerBox(g,x,footY+1.062,z,a+PI/2,seed)
   }
 }
-export function church(parent){
+export function church(root){
+  const parent=place(root,group(),0,nevillOffset,0)
   const g=place(parent,group(),119.405,0,30.497,.1394)
   g.name='King Charles the Martyr'
   churchWalls(g)
   tower(g)
   road(parent)
   // Trees on the Common and along the return of the distant streets.
-  for(const [x,z,r] of [[152.74,3.108,1.46],[176.93,7.385,1.68],[194.671,7.908,1.55],
+  for(const [x,z,r] of [[152.74,1.108,1.32],[168.26,4.41,1.65],[176.93,7.385,1.43],[194.671,7.908,1.55],
+    [148.7,-31.3,1.44],[176.74,-17.3,2.09],[184.17,-10.93,2.12],[189.71,-24.4,1.95],
+    [159.45,-4.35,1.09],[165.25,-7.39,1.54],[161.06,-31.82,1.51],[129.4,-31.43,1.72],
     [233.29,14.865,1.134],[215.661,5.746,1.429],[93.817,70.132,1.234],[85.15,69.51,1.28]]){
-    const y=x>151?.5+(x-151)*3.877/95:.53
+    const y=(x>151?.5+(x-151)*3.877/95:.53)+(z<0?-z*.111:0)
     place(parent,tree(Math.floor(x*19),true),x,y,z,x*.913).scale.setScalar(r)
   }
   furniture(parent,g)

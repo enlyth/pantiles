@@ -16,6 +16,12 @@ The site follows the [scene grid](README.md). Starting from the OpenStreetMap ou
 
 I used the mapped Nevill Street and London Road alignments to place the carriageway, roundabout and return of the pavement. Ways 1553638822 and 1553646750 define the two nearest shop corners. Simpler façades and the near edges of ways 1553646747, 1553664201 and 1553664202 continue towards the High Street junction. The road level is blended into the existing walk, and the far end of London Road rises to suggest the surveyed gradient. Kerbs, openings, lamps, shop fittings, planting, the clock hands and the weather vane are estimates. The street is shown without traffic. The model combines different dates and does not document a single season or tenancy.
 
+## The eastern entrance
+
+The entrance uses the corners of OpenStreetMap way 1168303610 and the three shop positions on the 1–5 side. The [photograph looking across Nevill Street](https://commons.wikimedia.org/wiki/File:View_across_Nevill_Street_to_the_Pantiles_-_geograph.org.uk_-_3631862.jpg) shows the turquoise jewellery windows, angled doorway, fingerpost, shop boards and the narrow white weatherboard house adjoining No. 1. The [August 2025 view of No. 5](https://commons.wikimedia.org/wiki/File:1084433_II_5%2C_THE_PANTILES_Tunbridge_Wells_20250825_0003.jpg) informed the chamfer at Pink Alley, the white frieze, tall first-floor windows and arched shopfront. The window displays are invented.
+
+The paired low iron gates, their position across the entrance and the flanking flower troughs are artistic additions for this walk. Their placement keeps the view of the church open and allows visitors to reach the corner of Glitterati. The paving slopes up behind them to the street kerb. A simplified bank and trees on the Common follow the broad rise and canopy visible in the laser returns.
+
 ## Photographic studies
 
 The modelling pass reviewed 48 church views and 18 street views from the Wikimedia Commons collections for [King Charles the Martyr](https://commons.wikimedia.org/wiki/Category:King_Charles_the_Martyr_Church,_Tunbridge_Wells) and [Nevill Street](https://commons.wikimedia.org/wiki/Category:Nevill_Street,_Royal_Tunbridge_Wells). These sources guided geometry and colour. The scene uses procedural artwork and the project’s [existing materials](../../public/CREDITS.txt).
