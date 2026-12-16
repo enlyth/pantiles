@@ -12,6 +12,43 @@ const bars=[
   [43,53,58,62,69,[65,62]],       [36,52,58,62,69,[]]
 ]
 
+// A separate 3/4 set for the small stage upstairs at No. 72. Short
+// answers from the piano leave a little silence at every fourth bar.
+const waltz=[
+  [36,51,55,58,62,[67,72,74,75]], [41,51,57,62,67,[74,72]],
+  [34,53,57,60,62,[69,65,62]],    [43,53,59,62,68,[65]],
+  [36,51,55,58,62,[67,72,74,79]], [41,51,57,60,62,[77,75,72]],
+  [34,53,55,60,62,[74,70]],       [41,51,55,58,60,[]],
+  [39,55,58,62,65,[67,70,74]],    [40,55,58,61,64,[76,73]],
+  [38,53,57,60,64,[72,69,65]],    [43,53,59,62,70,[68,67]],
+  [36,51,55,58,62,[67,72,74,75]], [41,51,57,62,67,[74,72,69]],
+  [34,53,55,60,62,[70]],          [43,53,59,62,68,[]]
+]
+
+// Generate a quiet sweep of brushes on the snare only on the first
+// visit. The same short buffer can then be played at different speeds.
+function snare(ctx){
+  const rate=24000
+  const buffer=ctx.createBuffer(1,Math.round(.56*rate),rate)
+  const samples=buffer.getChannelData(0)
+  let slow=0,fast=0
+  for(let i=0;i<samples.length;i++){
+    const t=i/rate,a=Math.random()-.5
+    slow+=(a-slow)*.19
+    fast+=(a-fast)*.83
+    const attack=.76*Math.exp(-48*t)
+    samples[i]=(fast-slow)*(.32*Math.sin(Math.PI*i/samples.length)**2+attack)*Math.min(1,350*t)
+  }
+  return (out,when,rate,volume)=>{
+    const noise=ctx.createBufferSource(),gain=ctx.createGain()
+    noise.buffer=buffer
+    noise.playbackRate.value=rate
+    gain.gain.value=volume
+    noise.connect(gain).connect(out)
+    noise.start(when)
+  }
+}
+
 // A single low note for each instrument, transposed by the audio hardware.
 // Higher partials die away first. A little stretch in the overtones and a
 // sharp drop in string tension give the attacks their different colours.
@@ -57,6 +94,8 @@ export function trio(ctx,destination,{bass,keys,lead}){
   const players=new Map()
   const styles={
     bandstand:[0,86,0,1],pub:[8,78,-2,1],
+    'The Grey Lady':[0,118,0,.72],
+    'Odey’s':[2,76,2,.12],
     'Inside Duke of York':[12,81,-3,.68],
     'Sankey’s':[6,73,2,0],
     'Framptons':[10,85,-4,.37],
@@ -65,7 +104,7 @@ export function trio(ctx,destination,{bass,keys,lead}){
     'The Ragged Trousers':[4,84,-1,.35],
     'Mad Dog Taproom':[20,89,-5,.39]
   }
-  let playing
+  let playing,brush
   return venue=>{
     const now=ctx.currentTime
     if(!venue)return
@@ -82,8 +121,31 @@ export function trio(ctx,destination,{bass,keys,lead}){
     const {out,bar,next}=current
     if(next>now+.48)return
     const beat=60/bpm
-    const [low,a,b,c,d,tune]=bars[bar%bars.length]
+    const upstairs=venue==='The Grey Lady'
+    const score=upstairs?waltz:bars
+    const [low,a,b,c,d,tune]=score[bar%score.length]
     const t=Math.max(next,now+.015)
+    current.next=t+(upstairs?3:4)*beat
+    current.bar=(bar+1)%(score.length*2)
+    if(upstairs){
+      brush??=snare(ctx)
+      brush(out,t+.016,.91,.092)
+      brush(out,t+beat*1.018,1.14,.161)
+      if(bar%4!==3)brush(out,t+beat*2.04,.87,.094)
+      bass(out,t,low,.266)
+      const offset=bar%4===2?.095:.89
+      const chord=[a,b,c,d]
+      chord.forEach((note,i)=>keys(out,t+beat*offset+i*.019,note,.085))
+      if(bar%4!==3)keys(out,t+beat*2.025,c,.067)
+      if(bar<16||bar%8>3){
+        const rhythm=bar%2?[.06,1.62,2.03]:[.016,.66,1.1,2.04]
+        tune.forEach((note,i)=>lead(out,t+beat*rhythm[i],note,melody*(.155-.014*i)))
+      }else if(bar%4!==3){
+        keys(out,t+beat*1.67,b+12,.083)
+        keys(out,t+beat*2.61,a+12,.074)
+      }
+      return
+    }
     bass(out,t,low+shift,.295)
     if(bar%4!==3)bass(out,t+beat*2,low+shift+(low>39?-5:7),.222)
     const comp=(notes,start,s)=>notes.forEach((n,i)=>keys(out,start+i*.015,n+shift,s))
@@ -94,7 +156,5 @@ export function trio(ctx,destination,{bass,keys,lead}){
       const rhythm=bar%2?[.07,1.56,2.06]:[.54,1,2,2.58]
       tune.forEach((n,i)=>lead(out,t+beat*rhythm[i],n+shift,melody*(.166-.019*i)))
     }
-    current.next=t+4*beat
-    current.bar=(bar+1)%32
   }
 }

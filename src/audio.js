@@ -2,7 +2,7 @@ import {DefaultLoadingManager} from 'three'
 import {clamp,lerp,ramp,random} from './core.js'
 import {diagonal} from './grades.js'
 import {enclosure,venueAt,venues} from './venues.js'
-import {pubInterior} from './pubFloor.js'
+import {pubInterior,onWcStair,wcFlight} from './pubFloor.js'
 import {streetTrees} from './trees.js'
 import {instruments,trio} from './music.js'
 
@@ -124,10 +124,13 @@ function mix(ctx,master,bank,camera,prefs){
     const {x,z}=camera.position,yaw=camera.rotation.y
     const pan=(u,v)=>clamp(((u-x)*Math.cos(yaw)-(v-z)*Math.sin(yaw))/Math.max(3,Math.hypot(u-x,v-z)),-1,1)
     const inside=enclosure(x,z)
-    exterior.gain.setTargetAtTime(1-inside*.852,t,.07)
+    // The WC flight turns back beneath the bar. The two corners cut
+    // off the direct sound even though the hearth is close in plan.
+    const downstairs=onWcStair(x,z)?ramp(x+18.4,wcFlight.top-.19,wcFlight.top+2.95):0
+    exterior.gain.setTargetAtTime((1-inside*.852)*(1-.73*downstairs),t,.07)
     outside.frequency.setTargetAtTime(11800*.049**inside,t,.09)
     const covered=x>4.5&&x<13&&z>23&&z<62||z< -4||x>81&&z>13&&x<88
-    send.gain.setTargetAtTime(inside>.3?.24:covered?.37:.12,t,.09)
+    send.gain.setTargetAtTime(inside>.3?.24+.14*downstairs:covered?.37:.12,t,.09)
     const breeze=.91+.21*Math.sin(.39*t)+.15*Math.cos(.63*t)
     const canopy=ramp(Math.abs(z-2),26,3)
     leaves.set((.028+.056*canopy)*breeze*(weather==='night'?.49:weather==='dusk'?.63:1),.23*pan(x,1)+.15*Math.cos(.173*t),t)
@@ -137,7 +140,7 @@ function mix(ctx,master,bank,camera,prefs){
     road.set((.067+.119*near)*(weather==='night'?.35:weather==='dusk'?.68:1),.42*direction,t)
     const d=Math.hypot(x-93.43,z-3.67)
     spring.set(.294*ramp(d,15,2)**2,.78*pan(93.43,3.67),t)
-    fire.set(.22*pubInterior(x,z)*ramp(Math.hypot(x+29.7,z-68.7),9,1),.66*pan(-29.7,68.7),t)
+    fire.set(.22*pubInterior(x,z)*(1-.89*downstairs)*ramp(Math.hypot(x+29.7,z-68.7),9,1),.66*pan(-29.7,68.7),t)
     if(weather!=='night'&&t>birdAt&&inside<.15){
       const trees=streetTrees.filter(([,u,v])=>Math.hypot(u-x,v-z)<36)
       perch=trees[Math.floor(Math.random()*trees.length)]
@@ -155,14 +158,17 @@ function mix(ctx,master,bank,camera,prefs){
     const stage=ramp(Math.hypot(x+32.52,z-6.91),27,3)
     const porch=.14*ramp(Math.hypot(x+17.2,z-66.8),8,1)
     const garden=.1*ramp(Math.hypot(x+31.5,z-69.3),6,1)
-    const pub=pubInterior(x,z)*.67+Math.max(porch,garden)
+    const pub=(pubInterior(x,z)*.67+Math.max(porch,garden))*(1-.81*downstairs)
     let strength=Math.max((1-inside)*stage**1.55,pub)
     let source=stage>0?'bandstand':'pub'
     let bearing=stage?pan(-32.52,6.91):pan(-20.6,65)
     for(const room of venues){
       if(!room.music)continue
       const [u,v,volume]=room.music
-      const level=room.inside(x,z)*volume*(.48+.52*ramp(Math.hypot(x-u,z-v),12,2))
+      const presence=room.inside(x,z)
+      if(!presence)continue
+      const through=room.transmission?.(x,z)??1
+      const level=presence*volume*through*(.48+.52*ramp(Math.hypot(x-u,z-v),12,2))
       if(level<=strength)continue
       strength=level
       source=room.place[0]
@@ -170,7 +176,7 @@ function mix(ctx,master,bank,camera,prefs){
     }
     const amount=strength*prefs.music*.01
     music.set(amount*.68,.53*bearing,t,.14)
-    tone.frequency.setTargetAtTime(560+5450*strength,t,.12)
+    tone.frequency.setTargetAtTime((560+5450*strength)*(1-.44*downstairs),t,.12)
     score(amount>.003?source:'')
   }
   function footfall(contact){

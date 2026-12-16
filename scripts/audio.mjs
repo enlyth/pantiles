@@ -18,7 +18,7 @@ function listen(){
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(time,begin,length){
     const kind=this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
-    probe.events.push({kind,begin,rate:this.playbackRate.value,time:this.context.currentTime})
+    probe.events.push({kind,begin,duration:this.buffer?.duration,rate:this.playbackRate.value,time:this.context.currentTime})
     return start.apply(this,arguments)
   }
   const connect=AudioNode.prototype.connect
@@ -148,6 +148,20 @@ try{
   await wait(record?6500:1100)
   const pub=await capture('pub')
   assert(pub.groups('note').length>0)
+  // Allow the hearth and music filters to settle after the turn under
+  // the bar. Compare a whole measure so rests do not dominate the test.
+  await pose(-23.535,63.727,Math.PI)
+  await wait(850)
+  await capture('turn')
+  await wait(3300)
+  const lower=await capture('wc')
+  assert(lower.groups('note').length>0)
+  assert(lower.rms<pub.rms*.55,'The walls should damp sound on the WC landing')
+  await pose(-80.4244,-12.4929,1.76)
+  await wait(record?11100:2200)
+  const lounge=await capture('lounge')
+  assert(lounge.groups('note').some(e=>Math.abs(e.duration-.56)<.001),'Brushes should play on the upper stage')
+  assert(lounge.rms>lower.rms*1.45,'Music should be audible at the stage')
   await press('h')
   await pg.locator('#music').focus()
   await press('Home');await wait(180)

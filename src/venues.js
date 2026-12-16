@@ -1,7 +1,7 @@
 // A destination is also the reference for the location label, acoustics
 // and floor sounds. The doorway functions return a continuous mix (0..1).
 import {odeyInterior} from './odeyFloor.js'
-import {framptonsInterior} from './framptonsFloor.js'
+import {framptonsInterior,framptonsFloor,bankStairs,bankLevel} from './framptonsFloor.js'
 import {charlotteInterior,charlotteLabel,charlotteTiles} from './charlotteFloor.js'
 import {raggedInterior} from './raggedFloor.js'
 import {wineInterior} from './wineFloor.js'
@@ -10,7 +10,8 @@ import {tapInterior} from './tapFloor.js'
 import {hattonsInterior} from './hattonsFloor.js'
 import {cameraInterior,cameraPoint} from './camerasFloor.js'
 import {mottramInterior,shopPoint} from './mottramFloor.js'
-import {loungeInterior} from './loungeFloor.js'
+import {loungeInterior,loungeFloor,loungeLevel,threshold} from './loungeFloor.js'
+import {ramp} from './core.js'
 import {pubInterior,onWcStair} from './pubFloor.js'
 
 export const venues=[
@@ -18,7 +19,8 @@ export const venues=[
   {group:'shop',inside:mottramInterior,place:['Trevor Mottram',...shopPoint(.055,-1.17),-1.707,-.069]},
   {group:'shop',inside:hattonsInterior,place:['Hattons',23.20,-15.46,1.705,-.1]},
   {group:'pub',inside:framptonsInterior,place:['Framptons',103.19666,12.7064,.25883,-.051],
-    music:[107.52,11.36,.36]},
+    music:[107.52,11.36,.36],
+    transmission:(x,z)=>1-.79*ramp((framptonsFloor(x,z)??bankLevel)-bankLevel,0,2*bankStairs.rise*bankStairs.count)},
   {group:'pub',inside:charlotteInterior,place:['Charlotte’s',58.644,-10.321,2.161,-.13],
     label:charlotteLabel,floor:(x,z)=>charlotteTiles(x,z)?0:3,music:[57.38,-12.861,.3]},
   {group:'pub',inside:dukeInterior,place:['Inside Duke of York',45.3992,13.55754,.9906,-.123],
@@ -34,7 +36,8 @@ export const venues=[
   {group:'pub',inside:tapInterior,place:['Mad Dog Taproom',5.03,13.3,-.38,-.11],
     floor:0,music:[7.12,14.72,.33]},
   {group:'pub',inside:loungeInterior,place:['The Grey Lady',-80.4244,-12.4929,1.76,-.086],
-    music:[-81.56,-17.15,.61]},
+    music:[-81.56,-17.15,.61],
+    transmission:(x,z)=>.28+.72*ramp(loungeFloor(x,z),threshold,loungeLevel)},
   {group:'pub',inside:pubInterior,mat:(x,z)=>x> -19,place:['Inside Sussex Arms',-20.55,67.93,2.85,-.085],
     label:(x,z)=>onWcStair(x,z)?'Sussex Arms · WC stairs':x< -30.3?'The parlour':x< -25.6&&z<66?'The snug':'Sussex Arms bar'}
 ]
