@@ -4,6 +4,8 @@ A first-person Three.js reconstruction of the promenade, connecting streets, pub
 
 ## Run it
 
+[Open The Pantiles in your browser](https://pantiles.enlyth.com/). The [production workflow](.github/workflows/deploy.yml) deploys each push to `main`. See [deployment notes](deployment/README.md) for server setup and recovery.
+
 [Download the standalone preview from GitHub Releases](https://github.com/enlyth/pantiles/releases). Save **Pantiles.html** from the latest preview’s assets and open it locally. The main branch can include newer work.
 
 Clone the private repository on a computer signed in to GitHub. Use Node.js 22.12 or newer, npm and a browser with hardware-accelerated WebGL 2.
