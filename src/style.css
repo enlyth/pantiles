@@ -1,12 +1,21 @@
 *{box-sizing:border-box}
 body{margin:0;background:#182822;font:14px Arial,sans-serif;color:#fff;overflow:hidden;overscroll-behavior:none;user-select:none}
 #scene{display:block;width:100vw;height:100dvh;touch-action:none;outline:0;cursor:grab}
-#loading{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;flex-direction:column;background:#182822;transition:opacity .5s}
-h1{font:normal clamp(38px,5vw,78px) Georgia,serif;letter-spacing:-.05em;margin:.18em 0 .35em}
+#loading{inset:0;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,#243e34,#162b24 55%,#10221d);color:#fff9eb}
+h1{font:normal clamp(46px,6vw,78px)/1.08 Georgia,serif;letter-spacing:-.05em;margin:.18em 0 .68em}
 small{font-size:10px;text-transform:uppercase;letter-spacing:.22em;color:#f2dba8}
-#loading i{width:140px;height:1px;background:#f2dba880;animation:pulse 1.2s infinite alternate}
-#phase{font-size:13px;opacity:.74;margin-top:22px}
-@keyframes pulse{from{transform:scaleX(.2);opacity:.4}}
+#loading small{font:500 clamp(10px,1.1vw,12px) Arial,sans-serif;letter-spacing:.29em;padding-left:.29em}
+#loading .colonnade{width:clamp(178px,21vw,238px);height:auto;stroke-width:1.1;color:#e7ca8c;margin-bottom:clamp(22px,4vh,35px)}
+.load-status{width:min(370px,82vw);min-height:73px}
+.load-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px}
+#percent{color:#f2dba8;font-variant-numeric:tabular-nums}
+#load-track{height:3px;margin:12px 0;background:#fff2;border-radius:2px;overflow:hidden}
+#load-track div{height:100%;background:#e7ca8c;transform-origin:left;transform:scaleX(var(--fraction,0));transition:transform .1s ease-out}
+#load-detail{color:#c1cfc5;font-size:13px;line-height:1.45}
+@media(max-height:450px){
+ #loading .colonnade{width:142px;margin-bottom:14px}
+ h1{font-size:42px;margin-bottom:.45em}
+}
 :root{--paper:#f8f5ed;--ink:#21362d;--glass:rgba(20,27,25,.69)}
 body:after{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(#0d171b75,transparent 18%,transparent 84%,#07121944)}
 body.quiet :is(#location,#brand,#tools,#hint,#stick,#notice,#route,#target),body.quiet:after{opacity:0;pointer-events:none}

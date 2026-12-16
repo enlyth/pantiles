@@ -117,7 +117,32 @@
   <button id="reset">Return to the start</button>
  </section>
 </dialog>
-<div id="loading"><small>Royal Tunbridge Wells</small><h1>The Pantiles</h1><i></i><span id="phase">Loading the sky</span></div>
+<div id="loading">
+ <svg class="colonnade" viewBox="0 0 240 84" aria-hidden="true">
+  <defs>
+   <g id="loading-column">
+    <path d="M-6 32H6l-1 3H-5ZM-4 38h8M-3 38l-1 32h8L3 38M-5 73H5M-6 79v-3H6v3"/>
+    <circle cx="-4" cy="36.5" r="1.5"/><circle cx="4" cy="36.5" r="1.5"/>
+   </g>
+   <g id="loading-wing">
+    <path d="M43 20h58m-55 3h53m-53 6h53m-55 3h57M46 23v6m8-6v6m8-6v6m8-6v6m8-6v6m8-6v6m8-6v6"/>
+    <use href="#loading-column" x="52"/><use href="#loading-column" x="96"/>
+    <path d="M43 79h77M32 82h88M10 82h14m-5-3h18M71 32v6m-3 5 3-5 3 5-1 6h-4Zm0 0h6m-3 6v2"/>
+   </g>
+  </defs>
+  <use href="#loading-wing"/><use href="#loading-wing" transform="translate(240) scale(-1 1)"/>
+  <path d="M120 3v4m-3 0h6m-3 37v3m-2 0h4"/>
+  <circle cx="120" cy="25" r="18"/><circle cx="120" cy="25" r="15"/>
+  <path d="M120 12v2m13 11h-2m-11 13v-2m-13-11h2m5-4 6 4 7-7"/>
+ </svg>
+ <small>Royal Tunbridge Wells</small>
+ <h1>The Pantiles</h1>
+ <div class="load-status">
+  <div class="load-row"><span id="phase" role="status">Opening the walk</span><span id="percent" aria-hidden="true">0%</span></div>
+  <div id="load-track" role="progressbar" aria-label="Loading The Pantiles" aria-valuenow="0"><div></div></div>
+  <div id="load-detail">Starting the 3D viewer</div>
+ </div>
+</div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

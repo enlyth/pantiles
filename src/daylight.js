@@ -364,11 +364,12 @@ function aimSun(sun,s){
   Object.assign(cam,{left:box.min.x-2,right:box.max.x+2,top:box.max.y+2,bottom:box.min.y-2,near:8,far:300})
   cam.updateProjectionMatrix()
 }
-export async function daylight(renderer,scene,compact,initial){
+export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
   const hasFloat=renderer.extensions.has('EXT_color_buffer_float')
   const [map,field,pan]=await Promise.all([
-    loadSky(initial),loadField().catch(e=>{console.warn(e);return false}),
-    loadGlass(initial).catch(e=>{console.warn(e);return null})
+    loadSky(initial).finally(()=>loaded('sky')),
+    loadField().catch(e=>{console.warn(e);return false}).finally(()=>loaded('indirect light')),
+    loadGlass(initial).catch(e=>{console.warn(e);return null}).finally(()=>loaded('window reflections'))
   ])
   const glass=!!(field&&pan)
   const sun=new T.DirectionalLight()

@@ -10,7 +10,8 @@ import {brickwork} from './brickwork.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
 import {reflections} from './pubMirror.js'
-import {walkableWorld} from './world.js'
+import {worldSteps} from './world.js'
+import {navigation} from './ground.js'
 
 function createRenderer(){
   // The HDR target already does multisampling, so a second multisampled
@@ -49,9 +50,23 @@ export async function setTime(time){
   return lighting.current
 }
 export const getTime=()=>lighting.current
-// Keep the unbatched scene out of the async frame while images decode.
-function buildScene(){
-  const {model,route}=walkableWorld()
+// Give the browser a turn to paint between synchronous sections of the
+// town. Timers also let preparation finish in an inactive tab.
+const paint=()=>new Promise(resolve=>setTimeout(resolve,16))
+async function buildScene(ready){
+  const steps=worldSteps()
+  let step=steps.next(),percent=5
+  while(!step.done){
+    ready('Building the promenade',percent,step.value)
+    await paint()
+    step=steps.next()
+    percent+=4
+  }
+  ready('Mapping the walk',38,'Paths, steps and doorways')
+  await paint()
+  const model=step.value,route=navigation()
+  ready('Preparing the buildings',41,'Grouping surfaces for drawing')
+  await paint()
   staticScene=batch(model)
   for(const {material} of staticScene.children){
     brickwork(material)
@@ -65,28 +80,54 @@ function buildScene(){
 }
 export async function prepare(ready,initial='day'){
   enablePredecode(!economy()&&!window.pantilesCapture)
-  const illumination=daylight(renderer,scene,economy(),initial)
-  ready('Building the promenade')
-  await new Promise(r=>setTimeout(r,45))
-  const route=buildScene()
+  // Percentages weight completed work, not elapsed time or network bytes.
+  // Lighting downloads run concurrently with geometry and image decoding.
+  const pending=new Set(['sky','indirect light','window reflections'])
+  let waiting=false
+  function lightProgress(){
+    ready('Setting the light',69-3*pending.size,pending.size?
+      'Loading '+[...pending].join(', '):'Applying daylight and reflections')
+  }
+  const illumination=daylight(renderer,scene,economy(),initial,name=>{
+    pending.delete(name)
+    if(waiting)lightProgress()
+  })
+  const route=await buildScene(ready)
   const deadline=performance.now()+25000
   const maps=new Set()
-  for(const o of staticScene.children)for(const t of [o.material.map,o.material.normalMap,o.material.roughnessMap,pavingUniforms.wearMap.value])if(t&&!t.image)maps.add(t)
-  while([...maps].some(t=>!t.image)){
-    await new Promise(r=>setTimeout(r,40))
-    if(performance.now()>deadline)break
+  for(const {material:m} of staticScene.children){
+    for(const t of [m.map,m.normalMap,m.roughnessMap,m.emissiveMap,pavingUniforms.wearMap.value]){
+      if(t&&!t.isCanvasTexture&&!t.isDataTexture)maps.add(t)
+    }
   }
-  ready('Setting the light')
-  await new Promise(r=>setTimeout(r,45))
+  const total=maps.size
+  let previous=-1
+  while(maps.size){
+    for(const t of maps)if(t.image)maps.delete(t)
+    if(previous!==maps.size){
+      previous=maps.size
+      const count=total-maps.size
+      ready('Loading textures',48+Math.floor(11*count/total),count+' of '+total+' images ready')
+    }
+    if(!maps.size||performance.now()>deadline)break
+    await new Promise(r=>setTimeout(r,40))
+  }
+  waiting=true
+  lightProgress()
+  await paint()
   if(!mobileAssets){
     budget=graphicsBudget(staticScene)
     budget(economy())
   }
   lighting=await illumination
+  waiting=false
   lighting.attach(staticScene)
   if(!window.pantilesCapture){
-    ready('Preparing the first walk')
-    await warmScene()
+    ready('Preparing the first walk',71,'Drawing shadows across the promenade')
+    await paint()
+    await warmScene(ready)
+    ready('Opening the Lower Walk',98,'Drawing your first view')
+    await paint()
   }
   return route
 }
@@ -94,7 +135,7 @@ export async function prepare(ready,initial='day'){
 // Compiling alone leaves images, vertex arrays and driver pipelines
 // until the first time an object is visible. Submit one tiny frame with
 // the same depth, sample count and colour format as the live view.
-async function warmScene(){
+async function warmScene(ready){
   const hdr=renderer.extensions.has('EXT_color_buffer_float')
   const target=hdr?new T.WebGLRenderTarget(4,4,{
     type:T.HalfFloatType,samples:economy()?0:4,
@@ -107,10 +148,25 @@ async function warmScene(){
     for(const o of culled)o.frustumCulled=false
     lighting.renderShadows()
     renderer.setRenderTarget(target)
-    await renderer.compileAsync(scene,camera)
+    ready('Preparing the first walk',76,'Compiling shaders')
+    await paint()
+    const compiled=renderer.compileAsync(scene,camera)
+    const programs=renderer.info.programs
+    let reported=0
+    const timer=setInterval(()=>{
+      const count=programs.filter(p=>p.isReady?.()).length
+      if(count>reported){
+        reported=count
+        ready('Preparing the first walk',76+Math.floor(18*count/programs.length),
+          count+' of '+programs.length+' shaders ready')
+      }
+    },100)
+    try{await compiled}finally{clearInterval(timer)}
     // Keep parallel shader compilation, but don't force all the hidden
     // shop interiors and their artwork onto a phone's GPU at startup.
     if(mobile)return
+    ready('Preparing the first walk',95,'Sending textures to the graphics card')
+    await paint()
     renderer.render(scene,camera)
   }finally{
     for(const o of culled)o.frustumCulled=true

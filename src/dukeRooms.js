@@ -239,6 +239,7 @@ function picture(g,x,y,z,w,h,id=0){
     }
   })
   label(frame,graphic,0,0,.068,w*.712,h*.701)
+  return frame
 }
 
 function chalk(g,x,y,z,w,h,id=0){
@@ -463,7 +464,8 @@ function snug(g,side,d){
   chair(g,1.812,-9.909,.123,{wood:saddle})
   const left=part(g,-3.004,0,-11.306,PI/2)
   sconce(left,-.523,2.012,.005,true)
-  picture(left,1.321,1.763,.008,.417,.498,3)
+  // Centre the print on the 428 mm strip between the menu and the WC return.
+  picture(left,1.164,1.784,-.007,.417,.498,3).scale.setScalar(.72)
   light(g,-.061,2.409,-11.348,1.319)
 }
 

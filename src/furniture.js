@@ -428,8 +428,8 @@ export function menu({seed=1}={}){
   return g
 }
 
-// Layered leaf clusters on bay standards and trailing bedding plants.
-function shrub(g,rand,y,radius,flowers=false,hang=false){
+// Trailing bedding plants in pots and hanging baskets.
+function shrub(g,rand,y,radius){
   const p=[],uv=[],indices=[],colors=[]
   const leafMat=get('shrub',()=>new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.64}))
   function leaf(x,h,z,theta,v,s,w,tint){
@@ -446,17 +446,17 @@ function shrub(g,rand,y,radius,flowers=false,hang=false){
     const t=rand()*TAU,d=rand()*2-1
     const r=radius*(.72+rand()*.28)*Math.sqrt(1-d*d)
     const x=Math.sin(t)*r,z=Math.cos(t)*r
-    const h=y+d*radius*(flowers?.52:1)
+    const h=y+d*radius*.52
     for(let j=0;j<6;j++){
       const tint=new T.Color().setHSL(.19+rand()*.11,.51+rand()*.26,.18+rand()*.25,T.SRGBColorSpace)
       const angle=t+j*2.4
       leaf(x,h,z,angle,(rand()-.34)*.147,.07+rand()*.054,.018+rand()*.015,tint)
     }
-    if(flowers && rand()<.29 && d>-.4){
+    if(rand()<.29 && d>-.4){
       for(let j=0;j<6;j++)leaf(x,h+.058,z,j*PI/3,rand()*.051,.038,.023,bloom)
     }
   }
-  if(hang)for(let i=0;i<19;i++){
+  for(let i=0;i<19;i++){
     const t=rand()*TAU,h=.06+rand()*.39
     for(let j=0;j<12;j++){
       const m=t+.078*Math.sin(j*.33+t*1.32)
@@ -471,6 +471,112 @@ function shrub(g,rand,y,radius,flowers=false,hang=false){
   geo.setIndex(indices);geo.computeVertexNormals()
   add(g,geo,leafMat,0,0,0)
 }
+
+// One gently folded, pointed laurel leaf shared by every bay standard.
+function bayLeaf(){
+  const blade=new T.PlaneGeometry(1,1,2,2)
+  const {position:p,uv}=blade.attributes
+  for(let i=0;i<p.count;i++){
+    const u=uv.getX(i)-.5,v=uv.getY(i)
+    p.setXYZ(i,u,.105*Math.sin(v*PI)+.087*Math.abs(u)+.12*u*v,v)
+  }
+  blade.computeVertexNormals()
+  const material=painted('sweet bay',96,256,c=>{
+    c.beginPath()
+    c.moveTo(48,249)
+    c.bezierCurveTo(3,222,-19,122,49,4)
+    c.bezierCurveTo(64,55,142,187,48,249)
+    const green=c.createLinearGradient(0,235,28,2)
+    green.addColorStop(0,'#526742')
+    green.addColorStop(.56,'#93ac63')
+    green.addColorStop(1,'#bfcd79')
+    c.fillStyle=green;c.fill()
+    c.strokeStyle='#c8c885';c.lineWidth=3
+    c.moveTo(48,256);c.lineTo(49,18);c.stroke()
+    c.clip()
+    c.fillStyle='#152e263d';c.fillRect(0,0,47,256)
+    c.lineWidth=1.2;c.strokeStyle='#dfec9766'
+    for(let i=0;i<11;i++)for(const side of [-1,1]){
+      const y=233-17*i+side*3
+      c.beginPath();c.moveTo(48,y)
+      c.quadraticCurveTo(48+side*30,y-18,48+side*45,y-57)
+      c.stroke()
+    }
+  },.48,{alphaTest:.45,side:T.DoubleSide,shadowSide:T.DoubleSide})
+  return {blade,material}
+}
+
+function bayStandard(g,rand){
+  const soil=painted('bark mulch',256,256,(c,r)=>{
+    c.fillStyle='#2b2119';c.fillRect(0,0,256,256)
+    const chips=['#493829','#624633','#31251a','#191612','#786043']
+    for(let i=0;i<5500;i++){
+      c.fillStyle=chips[i%chips.length]
+      c.beginPath();c.ellipse(r()*256,r()*256,.6+r()*3,.4+r(),r()*PI,0,TAU);c.fill()
+    }
+    const shade=c.createRadialGradient(128,128,0,128,128,128)
+    shade.addColorStop(0,'#100800ed');shade.addColorStop(.39,'#10080020')
+    shade.addColorStop(.83,'#10080020');shade.addColorStop(1,'#100800bf')
+    c.fillStyle=shade;c.fillRect(0,0,256,256)
+  },.95)
+  cyl(g,soil,0,.518,0,.303,.015,.303,32)
+  const bark=painted('bay bark',64,256,(c,r)=>{
+    c.fillStyle='#65513d';c.fillRect(0,0,64,256)
+    for(let j=0;j<1200;j++){
+      c.fillStyle=r()<.5?'#31261945':'#c8b6913b'
+      c.fillRect(r()*64,r()*278-22,1+r(),1+r()*21)
+    }
+  },.89)
+  const trunk=turned(g,bark,0,0,0,[[.519,.061],[.549,.038],[.617,.031],[.81,.028],[1.01,.025],[1.1,.024],[1.22,.017],[1.46,.009]],12)
+  trunk.rotation.z=-.016
+  const {blade,material}=get('bay blade',bayLeaf)
+  const stems=23,shoots=6,count=8
+  const crown=new T.InstancedMesh(blade,material,stems*shoots*count)
+  const twig=get('bay twig',()=>new T.CylinderGeometry(.51,1,1,5,1,true))
+  const branches=new T.InstancedMesh(twig,bark,stems*(1+shoots))
+  const branch=new T.Object3D(),up=new T.Vector3(0,1,0),delta=new T.Vector3()
+  let branchIndex=0
+  function stem(from,to,r){
+    delta.subVectors(to,from)
+    branch.position.lerpVectors(from,to,.5)
+    branch.scale.set(r,delta.length(),r)
+    branch.quaternion.setFromUnitVectors(up,delta.normalize())
+    branch.updateMatrix()
+    branches.setMatrixAt(branchIndex++,branch.matrix)
+  }
+  const leaf=new T.Object3D(),tint=new T.Color()
+  const center=new T.Vector3(.022,1.421,0)
+  let index=0
+  // Spread the main forks over a sphere. Alternate the leaves up each
+  // secondary shoot, with lighter, more upright new growth at its tip.
+  for(let i=0;i<stems;i++){
+    const t=2*(i+.5)/stems-1,a=i*2.4,r=Math.sqrt(1-t*t)
+    const fork=center.clone().addScaledVector(new T.Vector3(r*Math.cos(a),t,r*Math.sin(a)),.16)
+    const y=1.22+.18*t
+    stem(new T.Vector3(.016*y,y,0),fork,.011)
+    for(let j=0;j<shoots;j++){
+      const b=j*2.4+a
+      const dir=fork.clone().sub(center)
+      dir.add(new T.Vector3(.073*Math.cos(b),.145*(rand()-.5),.073*Math.sin(b))).normalize()
+      const tip=fork.clone().addScaledVector(dir,.137+.077*rand())
+      stem(fork,tip,.0034)
+      for(let k=0;k<count;k++){
+        const f=(k+1)/count
+        leaf.position.lerpVectors(fork,tip,f)
+        const length=.095+.058*rand()-.019*f
+        leaf.scale.set(length*(.29+.16*rand()),length,length)
+        leaf.rotation.set(.51-.87*rand()-.48*f,b+2.4*k,.62*(rand()-.5),'YXZ')
+        leaf.updateMatrix()
+        tint.setRGB(.28+f*.23,.45+f*.18,.27+.14*rand())
+        tint.multiplyScalar((.46+.71*f+.18*t)*(.61+rand()*.71))
+        crown.setMatrixAt(index,leaf.matrix)
+        crown.setColorAt(index++,tint)
+      }
+    }
+  }
+  crown.castShadow=crown.receiveShadow=branches.castShadow=branches.receiveShadow=true
+  g.add(crown,branches)
+}
 export function planter({seed=1}={}){
   const g=group('Planter')
   g.userData.feet=[.15,.15,0]
@@ -478,18 +584,18 @@ export function planter({seed=1}={}){
   const bay=seed%3===0
   const finish=seed%2?pottery:mat(0x454943,.5,.13)
   turned(g,finish,0,0,0,[[0,.212],[.04,.232],[.057,.228],[.068,.216],[.438,.323],[.45,.335],[.458,.326],[.482,.332],[.492,.351],[.564,.352],[.573,.338],[.573,.306],[.519,.301]],24)
-  cyl(g,0x342820,0,.518,0,.307,.015,.307,20)
-  if(bay){
-    cyl(g,wood,0,.937,0,.034,.825,.023)
-    shrub(g,rand,1.426,.338)
-  } else shrub(g,rand,.645,.324,true,true)
+  if(bay)bayStandard(g,rand)
+  else{
+    cyl(g,0x342820,0,.518,0,.307,.015,.307,20)
+    shrub(g,rand,.645,.324)
+  }
   return g
 }
 export function hangingBasket({seed=1}={}){
   const g=group('Hanging basket')
   cyl(g,iron,0,-.924,0,.13,.226,.295,16)
   for(let i=0;i<3;i++)rod(g,iron,[0,0,0],[.294*Math.sin(TAU*i/3),-.817,.294*Math.cos(TAU*i/3)],.005)
-  shrub(g,random(seed),-.752,.285,true,true)
+  shrub(g,random(seed),-.752,.285)
   return g
 }
 

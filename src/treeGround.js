@@ -291,7 +291,8 @@ export function treeGround(g,streetTrees){
   for(const [,x,z] of streetTrees)drift(x,z,3.36,1.94,10)
   for(const bench of g.children)if(bench.name==='Park bench'){
     const {x,z}=bench.position
-    drift(x,z,2.08,.84,13)
+    if(Math.abs(sin(bench.rotation.y))>.5)drift(x,z,.84,2.08,13)
+    else drift(x,z,2.08,.84,13)
   }
   for(const [a,b] of walls){
     // Fine aggregate collects in a narrow, irregular seam where the

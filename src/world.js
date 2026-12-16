@@ -55,6 +55,14 @@ export function walkableWorld(){
   return {model,route:navigation()}
 }
 export function world(){
+  // Offline survey and lighting tools consume the same steps synchronously.
+  const steps=worldSteps()
+  let step=steps.next()
+  while(!step.done)step=steps.next()
+  return step.value
+}
+export function* worldSteps(){
+  yield 'Paving and surrounding streets'
   resetObstacles()
   footprints.length=0
   const g=group(),rng=random(2496)
@@ -105,6 +113,7 @@ export function world(){
       last=end
     }
   }
+  yield 'The Upper Walk and its colonnade'
   const col={arcade:true,sideWindows:false}
   row(-84,-6.1,-40,-7.1,13,[
     [-77,'The Grey Lady',ink,2,plaster,{number:72}],[-71,'La Casa Vecchia',wine,3,plaster],
@@ -132,6 +141,7 @@ export function world(){
     [41.4,'The CakeShed',0x244742,3,brick,{number:32,bay:true}]
   ],col)
   arcade(g,7.7,-10.25,41.4,-10.55,11,1)
+  yield 'The clock, Bath Square and the spring'
   row(41.4,-10.55,71,-6.8,13,[
     [49,'Kumquat',0x3d3730,3,plaster,{number:30,bay:true}],[53.6,'The Spa Galleries',white,3,brick],
     [63.2,'Charlotte’s',0x313834,3,timber,{number:26,projection:3.3,veranda:true}],
@@ -161,6 +171,7 @@ export function world(){
   nevill(g,footprints,unit)
   // Preserve the seeds of the older terraces after replacing three units.
   seed+=3
+  yield 'Lower Walk shops and pub interiors'
   // North-facing row along the edge of Bath Square and the Duke of York.
   row(84.55,12.6,68.7,6.93,12,[
     [76,'Söderberg',green,3,timber,{number:7,bay:true,balcony:true,sideWindows:false}],
@@ -193,6 +204,7 @@ export function world(){
   unit(-4.1,23.88,-16.6,24.1,10.3,'Corn Exchange',white,3,plaster,{pediment:true,number:49})
   row(-18.4,24.4,-46,21.6,11,[[-24,'Maddisons',white,3,plaster],[-46,'Royal Victoria House',ink,4,plaster,{pediment:true}]])
   row(-47.5,20.4,-69,17.7,11,[[-59,'Sussex House',white,3,plaster,{balcony:true}],[-69,'Tunbridge Wells Art Society',ink,3,plaster]])
+  yield 'Lime trees and the ginkgo'
   // Lime trees and ginkgo from the 2025 tree survey. The diameter (in metres)
   // sets the clear soil around each trunk and the collision radius.
   for(const [id,x,z,d] of streetTrees){
@@ -212,6 +224,7 @@ export function world(){
     place(g,o,x,ground(x,z),z,angle)
     settle(o,x,z,angle)
   }
+  yield 'The bandstand and café terraces'
   place(g,F.bandstand(),-32.52,upper(-32.52),6.91,PI)
   // The clipped deck has a single entrance at the side stair.
   hit(-32.52,4.26,5.8,.04)
@@ -230,7 +243,13 @@ export function world(){
     disc(-32.52+s*2.136,9.198,.151)
   }
   for(const [x,z] of [[-84,4.4],[-69.1,.22],[-54.25,6.83],[-41,.26],[-23,.5],[-12.7,-.88],[2,-.99],[16,-1.24],[29,-1.38],[44,-1.4],[59.1,-1.15],[70.65,-.88],[83,3.1],[87,11.3],[39.8,19.8],[20.9,21],[-11,21.7],[-32,12],[-54,12],[-75,12]])prop(F.lamp(),x,z,.14)
-  for(const [x,z,r] of [[-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],[38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4.29,0],[-10,12,PI]]){
+  for(const [x,z,r] of [
+    [-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],
+    [38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4.29,0],
+    // OSM bench 13390712267 sits beside the steps. Offset its centre
+    // 23 cm from the mapped point to clear the stone wall at x = -12.
+    [-11.53,8.96,PI/2]
+  ]){
     prop(F.bench(),x,z,0,r);hit(x,z,1.86,.69,r)
   }
   // The Penfold lines up with the left-hand display at No. 37. Leave
@@ -262,9 +281,11 @@ export function world(){
   }
   dukeTerrace(g)
   treeGround(g,streetTrees)
+  yield 'Coach and Horses Passage and Sussex Mews'
   streets(g,plant)
   passage(g,footprints)
   mews(g,footprints,plant)
+  yield 'The west end, Pink Alley and Market Street'
   west(g,footprints,plant)
   pinkAlley(g,footprints,plant)
   marketStreet(g,footprints,plant)

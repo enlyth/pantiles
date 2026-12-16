@@ -56,36 +56,50 @@ void main(){
 // Filter before thresholding, and integrate a narrow and a broad lobe.
 const brightPass=`
 varying vec2 v;
-uniform sampler2D sceneMap;
+uniform sampler2D stableMap;
 uniform vec2 pixel;
 vec3 lightAt(vec2 uv){
-  vec3 c=texture2D(sceneMap,uv).rgb;
+  vec3 c=texture2D(stableMap,uv).rgb;
   float l=max(max(c.r,c.g),c.b);
   return min(c,18.)*smoothstep(.60,2.38,l);
 }
 void main(){
   vec2 d=pixel*vec2(1.,-1.);
-  vec3 sum=lightAt(v+d)+lightAt(v-d)+lightAt(v+pixel)+lightAt(v-pixel);
+  vec2 center=gl_FragCoord.xy*4.*pixel;
+  vec3 sum=lightAt(center+d)+lightAt(center-d)+lightAt(center+pixel)+lightAt(center-pixel);
   gl_FragColor=vec4(sum*.25,1.);
 }`
+// A separable 1,5,10,10,5,1 kernel covers the whole footprint before
+// halving each dimension. Linear filtering combines adjacent pairs.
 const scatterPass=`
 varying vec2 v;
 uniform sampler2D glowSource;
 uniform vec2 stepSize;
+vec3 rowAt(float y){
+  vec2 p=v+vec2(0.,y*stepSize.y),x=vec2(stepSize.x,0.);
+  return .625*texture2D(glowSource,p).rgb+
+         .1875*(texture2D(glowSource,p-x).rgb+texture2D(glowSource,p+x).rgb);
+}
 void main(){
-  vec3 sum=texture2D(glowSource,v).rgb*.12;
-  vec2 stepA=stepSize*vec2(1.,-1.);
-  sum+=.14*(texture2D(glowSource,v+stepSize).rgb+texture2D(glowSource,v-stepSize).rgb+
-            texture2D(glowSource,v+stepA).rgb+texture2D(glowSource,v-stepA).rgb);
-  vec2 x=vec2(1.66*stepSize.x,0.),y=vec2(0.,1.66*stepSize.y);
-  sum+=.08*(texture2D(glowSource,v+x).rgb+texture2D(glowSource,v-x).rgb+
-            texture2D(glowSource,v+y).rgb+texture2D(glowSource,v-y).rgb);
+  vec3 sum=.625*rowAt(0.)+.1875*(rowAt(-1.)+rowAt(1.));
   gl_FragColor=vec4(sum,1.);
 }`
 const grade=common+`
 uniform sampler2D sceneMap,stableMap,aoMap,glintMap,hazeMap;
 uniform float scatter;
 ${wetReflection}
+// Reconstruct the two low-resolution halos with a cubic B-spline. Four
+// bilinear reads replace a 4x4 gather and hide the square texel boundaries.
+vec3 halo(sampler2D source,float divisor){
+  vec2 size=vec2(textureSize(source,0)),p=gl_FragCoord.xy/divisor-.5;
+  vec2 f=fract(p),a=1.-f;
+  vec2 w0=a*a*a/6.,w3=f*f*f/6.;
+  vec2 left=w0+(4.-6.*f*f+3.*f*f*f)/6.,right=1.-left;
+  vec2 center=floor(p)+.5;
+  vec2 lo=(center-w0/left)/size,hi=(center+1.+w3/right)/size;
+  return mix(mix(texture2D(source,lo).rgb,texture2D(source,vec2(hi.x,lo.y)).rgb,right.x),
+             mix(texture2D(source,vec2(lo.x,hi.y)).rgb,texture2D(source,hi).rgb,right.x),right.y);
+}
 void main(){
   vec4 image=texture2D(sceneMap,v);
   vec3 rgb=texture2D(stableMap,v).rgb;
@@ -100,7 +114,7 @@ void main(){
     }
     rgb*=mix(.10,1.,acc/weight);
   }
-  vec3 glow=.59*texture2D(glintMap,v).rgb+.41*texture2D(hazeMap,v).rgb;
+  vec3 glow=.59*halo(glintMap,8.)+.41*halo(hazeMap,32.);
   rgb+=glow*scatter;
   float lum=dot(rgb,vec3(.2126,.7152,.0722));
   rgb=mix(vec3(lum),rgb,.93);
@@ -135,9 +149,12 @@ export function finish(renderer,camera) {
     uniforms.scatter.value=scatter
     renderer.getDrawingBufferSize(size)
     if(size.x!==color.width||size.y!==color.height){
+      // Pad the right and top so every downsample lands exactly between
+      // source pixels. Independently rounding levels makes small lights
+      // pulse as they pass between even and odd rows.
       for(let i=0;i<4;i++){
-        const divisor=4<<i
-        glow[i].setSize(Math.ceil(size.x/divisor),Math.ceil(size.y/divisor))
+        const tiles=8>>i
+        glow[i].setSize(Math.ceil(size.x/32)*tiles,Math.ceil(size.y/32)*tiles)
       }
       color.setSize(size.x,size.y)
       uniforms.pixel.value.set(1/size.x,1/size.y)
@@ -154,7 +171,7 @@ export function finish(renderer,camera) {
     for(let i=1;i<4;i++){
       const src=glow[i-1]
       uniforms.glowSource.value=src.texture
-      uniforms.stepSize.value.set(1.12/src.width,1.12/src.height)
+      uniforms.stepSize.value.set(5/(3*src.width),5/(3*src.height))
       renderer.setRenderTarget(glow[i]);blur.render(renderer)
     }
     renderer.setRenderTarget(null);final.render(renderer)

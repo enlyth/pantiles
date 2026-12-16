@@ -12,8 +12,22 @@ async function setup(mobile=false){
   pg.on('pageerror',e=>errors.push(e.message))
   pg.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   pg.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push([r.status(),r.url()])})
+  await pg.addInitScript(()=>{
+    const steps=window.loadSteps=[]
+    const observer=new MutationObserver(()=>{
+      const bar=document.querySelector('#load-track')
+      if(!bar)return
+      const n=Number(bar.getAttribute('aria-valuenow'))
+      if(steps.at(-1)!==n)steps.push(n)
+      if(n===100)observer.disconnect()
+    })
+    observer.observe(document,{subtree:true,childList:true,attributeFilter:['aria-valuenow']})
+  })
   await pg.goto(url)
   await pg.waitForFunction(()=>window.pantiles&&!document.querySelector('#loading'),null,{timeout:65000})
+  const steps=await pg.evaluate(()=>loadSteps)
+  assert(steps.length>=10&&steps[0]===0&&steps.at(-1)===100,'Missing loading stages')
+  assert(steps.every((n,i)=>!i||n>steps[i-1]),'Loading percentage went backwards')
   return pg
 }
 const snap=(pg,file)=>pg.screenshot({path:'screenshots/'+file+'.jpg',quality:95})
@@ -158,8 +172,9 @@ try{
   const motion=async()=>{
     await pg.keyboard.down('w')
     const poses=await pg.evaluate(async()=>{
-      const records=[]
-      for(let i=0;i<35;i++){
+      // At high refresh rates 35 frames can cover less than half a stride.
+      const records=[],start=performance.now()
+      while(records.length<35||performance.now()-start<550){
         await new Promise(requestAnimationFrame)
         records.push(pantiles.motion.vertical)
       }

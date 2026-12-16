@@ -205,12 +205,20 @@ function tick(t){
   }
   walk.head.draw(drawWalk);dirty=false
 }
+function loading(phase,percent,detail){
+  const track=$('load-track')
+  if($('phase').textContent!==phase)$('phase').textContent=phase
+  $('load-detail').textContent=detail
+  $('percent').textContent=percent+'%'
+  track.setAttribute('aria-valuenow',percent)
+  track.style.setProperty('--fraction',percent/100)
+}
 async function start(){
   prefs=preferences(refresh)
   sound=soundscape(camera,prefs,ui.notice)
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
-  const route=await prepare(t=>$('phase').textContent=t)
+  const route=await prepare(loading)
   walk=walker(camera,route,prefs,ui)
   pointer=gestures(walk,prefs,ui)
   refreshMap=makePlan(camera,route,travel)
@@ -219,11 +227,17 @@ async function start(){
   // Allocate both history buffers before the first mouse movement.
   draw(true,true)
   tick(performance.now())
+  loading('Ready to explore',100,'Starting on the Lower Walk')
   window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
     get motion(){return {...walk.head.motion}},get captured(){return pointer.captured()},get walking(){return walk.walking},get remaining(){return walk.remaining}}
-  $('loading').style.opacity=0
-  setTimeout(()=>$('loading').remove(),520)
+  const overlay=$('loading')
+  requestAnimationFrame(()=>overlay.style.opacity=0)
+  setTimeout(()=>overlay.remove(),520)
   setTimeout(hideHint,11000)
   renderer.setAnimationLoop(tick)
 }
-start().catch(e=>{$('phase').innerText=e.message;console.error(e)})
+start().catch(e=>{
+  $('phase').textContent='Could not start the walk'
+  $('load-detail').textContent=e.message
+  console.error(e)
+})
