@@ -3,8 +3,20 @@
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
+import {decodeVolume,encodeVolume} from '../../src/lightCodec.js'
 import {rooms,street,atlasSize,length,placeVolume} from '../../src/lightVolumes.js'
-const read=name=>gunzipSync(readFileSync('public/lighting/'+name+'.bin'))
+function read(name){
+  const compressed=readFileSync('public/lighting/'+name+'.bin')
+  const size=name==='irradiance'?length(street.size):2*length(rooms[name].size)
+  return Buffer.from(decodeVolume(gunzipSync(compressed),size))
+}
+const source=Uint8Array.from([0,15,2,255,255,0,2,128,1,5,7,0])
+const diff=encodeVolume(source)
+assert.deepEqual(decodeVolume(diff,source.length),source)
+assert.throws(()=>decodeVolume(diff,source.length+8))
+const damaged=diff.slice()
+damaged[3]++
+assert.throws(()=>decodeVolume(damaged,source.length))
 assert.equal(read('irradiance').length,length(street.size))
 const atlas=new Uint8Array(2*length(atlasSize))
 const [W,H,D]=atlasSize

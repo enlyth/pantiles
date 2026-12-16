@@ -6,6 +6,7 @@ import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {gzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
+import {encodeVolume,decodeVolume} from '../../src/lightCodec.js'
 import {rooms,street,length} from '../../src/lightVolumes.js'
 
 const [bake,input,...args]=process.argv.slice(2)
@@ -28,7 +29,9 @@ try{
     const data=readFileSync(path)
     assert.equal(data.length,length(size)*(room?2:1))
     const output=join(dest,name+'.bin')
-    writeFileSync(output+'.partial',gzipSync(data,{level:9}))
+    const packed=encodeVolume(data)
+    assert.equal(data.compare(decodeVolume(packed,data.length)),0,name+' failed lighting round trip')
+    writeFileSync(output+'.partial',gzipSync(packed,{level:9}))
     renameSync(output+'.partial',output)
     rmSync(path)
   }

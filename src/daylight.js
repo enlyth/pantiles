@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {decodeVolume} from './lightCodec.js'
 import {street,rooms,atlasSize,placeVolume,length as volumeBytes,roomUV} from './lightVolumes.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
@@ -48,11 +49,12 @@ const fieldUniforms={
   moon:{value:0},lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
 async function loadVolume(name,bytes){
-  const buf=await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./lighting/'+name+'.bin')
-  const stream=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
-  const data=new Uint8Array(await new Response(stream).arrayBuffer())
-  if(data.length!==bytes)throw Error('Unexpected dimensions for '+name)
-  return data
+  const url=T.DefaultLoadingManager.resolveURL('./lighting/'+name+'.bin')
+  const response=await fetch(url)
+  if(!response.ok)throw Error('Missing lighting grid '+name)
+  const source=response.body||(await response.blob()).stream()
+  const stream=source.pipeThrough(new DecompressionStream('gzip'))
+  return decodeVolume(new Uint8Array(await new Response(stream).arrayBuffer()),bytes)
 }
 function lightTexture(data,x,y,z){
   const t=new T.Data3DTexture(data,x,y,z)
