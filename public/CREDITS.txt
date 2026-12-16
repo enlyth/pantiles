@@ -14,10 +14,10 @@ Material scans, sky and interior panoramas under CC0 from https://polyhaven.com/
 kloofendal_48d_partly_cloudy_puresky / gravelly_sand /
 brick_pavement_02 / cobblestone_floor_03 / square_pavers / stone_pavers /
 white_plaster_02 / art_studio / comfy_cafe / decor_shop / red_bricks_04 /
-roof_slates_03 / warm_bar / warm_restaurant / white_stucco_02 /
+roof_slates_03 / warm_restaurant / white_stucco_02 /
 witsand_woolshop / yellow_brick
 bark_brown_02 / japanese_camphor_bark / qwantani_late_afternoon_puresky /
-qwantani_dusk_1_puresky / overcast_soil_puresky / dirty_concrete
+qwantani_dusk_1_puresky / qwantani_moonrise_puresky / overcast_soil_puresky / dirty_concrete
 brick_wall_006 / brick_wall_07 / brick_wall_09 / grey_roof_01 / brick_pavement_04 /
 asphalt_04 / herringbone_pavement_03 / weathered_planks / sandstone_blocks_05 /
 wood_floor / dark_wood / leather_red_02

@@ -93,6 +93,28 @@ try{
     ])check(name,start,target)
     const sweep=Array.from({length:29},(_,i)=>cameraInterior(...cp(0,-i*.1)))
     if(cameraInterior(73,-13.2)||sweep[0]!==0||sweep.at(-1)!==1||sweep.some((a,i)=>i&&a<sweep[i-1]))throw Error('Bad doorway sound transition')
+    const {hattonsPoint:hp,hattonsInterior}=await import('/src/hattonsFloor.js')
+    for(const [name,start,target] of [
+      ['No38: from street',origin,hp(0,-1.58)],
+      ['No38: from colonnade',[18,-8.5],hp(.094,-5.075)],
+      ['No38: service counter',hp(.094,-5.075),hp(-.621,-7.365)],
+      ['No38: pastries',hp(-.621,-7.365),hp(-2.226,-7.135)],
+      ['No38: cakes and till',hp(-2.226,-7.135),hp(1.493,-7.311)],
+      ['No38: pantry',hp(1.493,-7.311),hp(2.098,-6.873)],
+      ['No38: coffee',hp(2.098,-6.873),hp(1.214,-5.068)],
+      ['No38: lunch table',hp(1.214,-5.068),hp(-.643,-5.172)],
+      ['No38: window',hp(-.643,-5.172),hp(.383,-2.245)],
+      ['No38: gift shelves',hp(.383,-2.245),hp(1.647,-2.842)],
+      ['No38: exit',hp(1.647,-2.842),hp(0,1.641)],
+      ['No38: camera shop',hp(-.393,-6.895),cp(0,-4.21)]
+    ])check(name,start,target)
+    for(const u of [-2.5,-1,0,1,2.5]){
+      for(const v of [-8.14,-8.95,-9.6,-10.4]){
+        if(route.inside(...hp(u,v)))throw Error('Deli staff room reachable')
+      }
+    }
+    const fade=Array.from({length:19},(_,i)=>hattonsInterior(...hp(0,-i*.1)))
+    if(hattonsInterior(...hp(3.34,-4))||fade[0]!==0||fade.at(-1)!==1||fade.some((a,i)=>i&&a<fade[i-1]))throw Error('Bad No 38 doorway')
     const pink=[[40.12,21.14],[49,21.366],[53.81,22.03],[64,23.725],[71.47,24.65],
       [78.375,26.853],[82.1,28.33],[84.112,23.91],[84.643,19.38],[85.49,15.344],[86,7.83]]
     for(let i=1;i<pink.length;i++){

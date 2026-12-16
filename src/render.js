@@ -108,12 +108,12 @@ export function adapt(dt,active){
   elapsed=frames=0
   if(Math.abs(old-scale)>.02)resize()
 }
-export function draw(occlusion=true){
+export function draw(occlusion=true,temporal=false){
   reflect(camera,economy())
   // Shadows are cached across the precinct. Rebuild from all casters, even
   // at a corner where the eye and the sun see entirely different blocks.
   if(renderer.shadowMap.needsUpdate)for(const o of staticScene.children)o.visible=true
   else filterScene(camera,occlusion)
-  composite(scene,lighting.expose(camera.position),economy())
+  composite(scene,lighting.expose(camera.position),economy(),temporal)
 }
 resize()

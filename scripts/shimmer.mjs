@@ -48,7 +48,7 @@ function measure({step,count}){
     let rough=0,severe=0,sum=0,detail=0,motion=0,still=0,M=0
     for(let f=0;f<count+12;f++){
       camera.rotation.y=y+Math.min(f,count+3)*stride
-      draw()
+      draw(true,true)
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf)
       const a=luma[f%3],b=luma[(f+2)%3],c=luma[(f+1)%3]
       for(let i=0;i<n;i++)a[i]=(.24*buf[4*i]+.68*buf[4*i+1]+.08*buf[4*i+2])

@@ -268,6 +268,12 @@ create('mirror',c=>{
   for(const [t,color] of [[0,'#7b9499'],[.24,'#b8d6e1'],[.29,'#ebf6fc'],[.4,'#bacdd1'],[.5,'#dce8ea'],[.64,'#839ba3'],[.87,'#b4cbce'],[1,'#ebebdb']])g.addColorStop(t,color)
   rect(c,g);rect(c,'#fffbda3c',12,26,29,81);rect(c,'#fffbda47',44,26,29,81)
 })
+create('eyeChart',c=>{
+  rect(c,'#fffde8')
+  const rows=[['E',33,45],['F P',69,26],['T O Z',93,20],['L P E D',111,12],['P E C F D',129,10]]
+  for(const [text,y,h] of rows)word(c,text,75,y,h,'#242527',124,'Arial')
+  line(c,'#9d402e',14,120,136,120,1.8)
+})
 create('clock',c=>{
   rect(c,'#332d21')
   circle(c,'#cda469',75,75,70);circle(c,'#eee5bd',75,75,66)

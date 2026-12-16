@@ -29,7 +29,7 @@ try{
    const end=await pose()
    console.log(name,'walk',start,end)
    assert(Math.hypot(start[0]-end[0],start[2]-end[2])>.15)
-   for(const time of ['overcast','dusk']){
+   for(const time of ['overcast','dusk','night']){
      await pg.click('#light')
      await pg.click('[data-time='+time+']')
      await pg.waitForFunction(t=>pantiles.getTime()===t,time,{timeout:45000})

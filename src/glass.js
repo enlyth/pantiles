@@ -58,6 +58,14 @@ export const probes=[
   [67.521,3.085,-10.618,3.78,1.52,3.41],
   [67.93,3.085,-13.842,3.71,1.52,4.39],
   [68.413,3.085,-17.661,3.66,1.52,2.26],
+  // Hattons, the Duke's public bar and snug, and the Fish Market.
+  [23.124,3.58,-13.39,3.02,1.50,3.06],
+  [23.083,3.58,-17.89,3.02,1.50,3.37],
+  [46.383,2.685,9.993,3.16,1.482,4.58],
+  [45.658,2.626,14.917,3.11,1.472,2.533],
+  [33.734,2.572,12.169,3.234,1.594,4.018],
+  // Under the arcade beside the café screens.
+  [18.09,3.78,-8.637,9.26,1.745,2.36],
 ]
 export const columns=4
 export const reflectionUniforms={
@@ -92,6 +100,17 @@ uniform highp sampler2DArray streetViews;
 uniform vec3 sampleAt[${probes.length}],bounds[${probes.length}];
 int district(vec3 p){
   float x=p.x,z=p.z;
+  if(x>20.12&&x<26.1&&z<-10.51&&z>-22.3&&p.y<5.32)return z<-15.62?53:52;
+  if(x>42.91&&x<50.3&&z>4.61&&z<18.05&&p.y<3.99){
+    vec2 d=p.xz-vec2(46.653,11.326);
+    if(abs(dot(d,vec2(.9986,.05296)))<3.13&&abs(dot(d,vec2(-.05296,.9986)))<6.36)
+      return z>13.25?55:54;
+  }
+  if(x>31.09&&x<38.10&&z>8.25&&z<16.7&&p.y<4.09){
+    vec2 d=p.xz-vec2(34.597,12.472);
+    if(abs(dot(d,vec2(.9993,.03729)))<3.17&&abs(dot(d,vec2(-.03729,.9993)))<3.91)return 56;
+  }
+  if(x>8.1&&x<29.61&&p.y<5.22&&z<-6.911)return 57;
   if(x>4.35&&x<24.23&&p.y<4.38&&z>3.7&&z<11.74){
     vec2 d=p.xz-vec2(8.55,3.8154);
     float u=dot(d,vec2(.99873,.050394)),v=dot(d,vec2(-.050394,.99873));
@@ -153,7 +172,7 @@ vec3 streetReflection(vec3 p,vec3 n,float roughness){
   // Intersect the reflected ray with the opposite row. Re-project from
   // the capture position so nearby reflections slide across the glass.
   vec3 extent=bounds[id],center=sampleAt[id];
-  if(id<36||(id>39&&id<44))extent.y=max(13.,extent.y);
+  if(id<36||(id>39&&id<44)||id==57)extent.y=max(13.,extent.y);
   vec3 rel=clamp(p-center,-extent+.025,extent-.025);
   vec3 dir=reflect(normalize(p-cameraPosition),n);
   vec3 side=extent-rel*sign(dir);

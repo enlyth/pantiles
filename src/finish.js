@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {pavingUniforms} from './paving.js'
 import {wetReflection} from './wetReflection.js'
+import {stability} from './temporal.js'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
 // Reconstruct eye-space positions from the resolved depth. A spiral of samples
@@ -82,12 +83,12 @@ void main(){
   gl_FragColor=vec4(sum,1.);
 }`
 const grade=common+`
-uniform sampler2D sceneMap,aoMap,glintMap,hazeMap;
+uniform sampler2D sceneMap,stableMap,aoMap,glintMap,hazeMap;
 uniform float scatter;
 ${wetReflection}
 void main(){
   vec4 image=texture2D(sceneMap,v);
-  vec3 rgb=image.rgb;
+  vec3 rgb=texture2D(stableMap,v).rgb;
   float z=depth(v);
   if(rain>.5&&image.a<.935&&z<27.)rgb=dampReflection(rgb,1.-image.a,z);
   float acc=0.,weight=0.;
@@ -124,7 +125,8 @@ export function finish(renderer,camera) {
   const quad=fragmentShader=>new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false}))
   const ambient=quad(occlusion),final=quad(grade),bright=quad(brightPass),blur=quad(scatterPass)
   const size=new T.Vector2()
-  return (scene,scatter,compact)=>{
+  const smooth=stability(renderer,camera,uniforms,quad,common)
+  return (scene,scatter,compact,temporal)=>{
     const samples=compact?0:4,ratio=compact?.61:1
     if(color.samples!==samples){
       color.dispose()
@@ -146,6 +148,7 @@ export function finish(renderer,camera) {
     renderer.setRenderTarget(color);renderer.render(scene,camera)
     uniforms.rain.value=compact?0:pavingUniforms.rain.value
     uniforms.vertical.value.setFromMatrixColumn(camera.matrixWorldInverse,1)
+    smooth(size.x,size.y,temporal)
     renderer.setRenderTarget(aoTarget);ambient.render(renderer)
     renderer.setRenderTarget(glow[0]);bright.render(renderer)
     for(let i=1;i<4;i++){

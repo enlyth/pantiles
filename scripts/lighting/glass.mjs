@@ -11,7 +11,7 @@ try{
   pg.on('console',m=>console.log(m.text().slice(0,500)))
   pg.on('pageerror',e=>console.error(e.message))
   await pg.route('**/glass.html',r=>r.fulfill({contentType:'text/html',body:'<html lang="en"><canvas id="scene"></canvas></html>'}))
-  const modes=process.argv.length>3?process.argv.slice(3):['day','afternoon','dusk','overcast']
+  const modes=process.argv.length>3?process.argv.slice(3):['day','afternoon','dusk','night','overcast']
   for(const mode of modes){
     await pg.route('**/'+mode+'.webp',r=>{
       writeFileSync(folder+'/glass-'+mode+'.webp',r.request().postDataBuffer())

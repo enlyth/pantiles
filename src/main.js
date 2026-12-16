@@ -151,6 +151,7 @@ function controls(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else refresh()})
 }
 let last=0,lastWind=0
+const drawWalk=()=>draw(true,true)
 function tick(t){
   const span=(t-last)*.001
   last=t
@@ -175,7 +176,7 @@ function tick(t){
     if($('where').textContent!==label)$('where').textContent=label
     $('needle').setAttribute('transform','rotate('+((camera.rotation.y+PI/2-Math.atan2(4,5))*180/PI)+')')
   }
-  walk.head.draw(draw);dirty=false
+  walk.head.draw(drawWalk);dirty=false
 }
 async function start(){
   prefs=preferences(refresh)

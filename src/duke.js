@@ -51,7 +51,7 @@ function picnic(p,seed,timber){
   }
 }
 
-function folded(p){
+export function folded(p,fabric=cloth,strap=green){
   // Bunched folds taper round the staff and kick out below the strap.
   const v=[],idx=[],uv=[],h=[1.57,1.62,1.95,2.14,2.31,2.68,2.81]
   const widths=[.232,.227,.148,.119,.147,.086,.043],n=64
@@ -61,9 +61,9 @@ function folded(p){
     v.push(r*cos(a),y,r*sin(a));uv.push(i/n,j/6)
     if(i&&j)idx.push(k-n-2,k-1,k,k-n-2,k,k-n-1)
   }
-  mesh(p,buffers(v,idx,uv),cloth)
+  mesh(p,buffers(v,idx,uv),fabric)
   cyl(p,staff,0,1.39,0,.024,.024,2.78)
-  cyl(p,green,0,2.134,0,.143,.142,.072,24)
+  cyl(p,strap,0,2.134,0,.143,.142,.072,24)
   cyl(p,brass,0,2.823,0,.043,.027,.058)
   for(let i=0;i<8;i++){
     const a=i*PI/4-.025
@@ -132,7 +132,7 @@ function screenPrint(){
   return m
 }
 
-function windbreak(p,a,b,mat){
+export function windbreak(p,a,b,mat){
   const w=b-a-.116
   const v=[],u=[],idx=[]
   for(let j=0;j<=6;j++)for(let i=0;i<=24;i++){

@@ -1,6 +1,7 @@
 // The return from Sussex Mews to the Lower Walk. The context geometry for the
 // octagonal hall is replaced here using the 17 November 2018 LiDAR flight.
 import * as T from 'three'
+import {potteryDisplay,potteryGlass} from './shopRoomsPotteries.js'
 import {textureFile,group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
 import {ground,hit,disc} from './ground.js'
 import {bench,lamp} from './furniture.js'
@@ -416,8 +417,10 @@ function woodedRise(g,rng,leaf,core){
   // The hedge by Linden Close has open gaps between the leaves. Carry the
   // sloping ground behind it all the way to the trees beyond the road.
   const slope=[],map=[],tint=[],faces=[]
-  for(let j=0;j<=19;j++)for(let i=0;i<=6;i++){
-    const x=-122+i*5,z=3+j*4.6,k=slope.length/3
+  for(let j=0;j<=16;j++)for(let i=0;i<=6;i++){
+    // The lower end is behind the Potteries. Starting the bank on the
+    // plaza side sends the earth straight through the corner premises.
+    const x=-122+i*5,z=16.8+j*4.6,k=slope.length/3
     const h=ground(-94,z)-.44+(6-i)*(.76+.056*sin(z))+.28*cos(.45*z+.7*i)
     slope.push(x,h,z);map.push(x*.32,z*.32)
     tint.push(.44+.061*i,.51+.063*i,.39+.04*i)
@@ -542,19 +545,16 @@ function potteries(g,{stone,brick,sign,hedge}){
   const angle=PI-Math.atan2(Z-z,X-x),length=hypot(X-x,Z-z)
   const p=place(g,group(),(x+X)/2,0,(z+Z)/2,angle)
   const wall=paint(0x675947,.37,.57),brass=paint(0xb39768,.43,.56)
-  const shop=new T.MeshStandardMaterial({color:0x686065,map:texture('architecture/decor_shop'),metalness:.26,roughness:.19})
-  const lobby=new T.MeshStandardMaterial({color:0x696a67,map:texture('architecture/comfy_cafe'),metalness:.31,roughness:.21})
   const unit=length/7
   const front=place(p,group(),0,0,.104)
+  const levels=[]
   for(let j=0;j<7;j++){
     const a=(j-3)*unit,t=1-(j+.5)/7
     const y=ground(lerp(x,X,t),lerp(z,Z,t))
     const sill=y+.094,top=2.88,h=top-sill,m=(sill+top)/2
     slab(front,stone,a,y-.278,.12,unit-.008,.78,.29)
-    const geo=new T.PlaneGeometry(unit-.19,h),uv=geo.attributes.uv
-    for(let k=0;k<4;k++)uv.setXY(k,
-      (j<3?.566:.07)+(j%3+uv.getX(k))*.127,.305+uv.getY(k)*.414)
-    mesh(front,geo,j<3?lobby:shop,a,m,.175)
+    levels.push(sill)
+    mesh(front,new T.PlaneGeometry(unit-.19,h),potteryGlass,a,m,.175)
     for(const b of [-1,1])box(front,wall,a+b*(unit/2-.08),m,.173,.159,h+.06,.143)
     box(front,wall,a,top,.142,unit,.11,.263)
     box(front,wall,a,sill+.058,.186,unit,.124,.156)
@@ -568,6 +568,11 @@ function potteries(g,{stone,brick,sign,hedge}){
       }
     }
   }
+  // The property office and the optician's share a party wall between
+  // bays 3 and 4. The optician's far end wraps round to the fountain.
+  potteryDisplay(front,-2*unit,.146,unit,2.88,levels.slice(0,3),'office',140,.338,0)
+  potteryDisplay(front,1.5*unit,.146,unit,2.88,levels.slice(3),'optical',143,0,.856)
+  slab(p,stone,0,3.056,.122,length,.359,.246)
   for(let k=0;k<4;k++){
     const h=3.24+3.59*k
     box(p,wall,0,h,.208,length,.114,.38)

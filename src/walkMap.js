@@ -1,6 +1,7 @@
 import {footprints} from './world.js'
 import {streetTrees} from './trees.js'
 import {PI} from './core.js'
+import {hattonsInterior} from './hattonsFloor.js'
 import {cameraInterior,cameraPoint} from './camerasFloor.js'
 import {mottramInterior,shopPoint} from './mottramFloor.js'
 import {pubInterior} from './pubFloor.js'
@@ -8,10 +9,11 @@ import {pubInterior} from './pubFloor.js'
 export const home=[68.95,2.87,2.83,.145]
 export const places=[
   ['Bandstand',-26.43,.1,4.02,.15],
-  ['Colonnade',18,-8.5,-.19,.06],
+  ['Colonnade',31.8,-8.55,3.035,.045],
   ['Pantiles Clock',61.24,-2.32,2.72,.25],
   ['Pantiles Cameras',...cameraPoint(0,-5.74),1.445,-.095],
   ['Trevor Mottram',...shopPoint(.055,-1.17),-1.707,-.069],
+  ['Hattons',23.20,-15.46,1.705,-.1],
   ['Lower Walk',-2.6,15.2,3.78,.21],
   ['Fish Market',28.3,2.6,-.92,.13],
   ['Duke of York',39.51,1.83,-.86,.202],
@@ -27,6 +29,7 @@ export const places=[
   ['Bath Square',83.85,4.02,-.015,.2]
 ]
 export function locationName(x,z){
+  if(hattonsInterior(x,z)>.48)return 'Hattons'
   if(cameraInterior(x,z)>.48)return 'Pantiles Cameras'
   if(mottramInterior(x,z)>.48)return 'Trevor Mottram'
   if(x>90.2&&z>12)return 'Nevill Street'
@@ -67,14 +70,14 @@ function planSVG(){
     <pattern id="watermark" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#e3decf" stroke-width=".36"/></pattern>
   </defs>
   <path fill="url(#watermark)" stroke="none" d="M-94-26h215V90H-94Z"/>
-  <path fill="#fbf9f1" stroke="#d2cbb9" stroke-width=".4" d="M-87 -15 H61L63 -22 74 -21 75 -15H93L112 16 110 28 88 34 68 31 56 29 56 37 50 37 50 26 10 24 14 45 11 61 20 72 28 75V79L-31 78 -38.2 75.4 -38.2 80 -87 80Z M-72 19L4 24 7 47 6 61 -30 69 -37 56 -39 41 -68 33Z"/>
+  <path fill="#fbf9f1" stroke="#d2cbb9" stroke-width=".4" d="M-87 -15 H18L19 -23 27 -23 28 -15H61L63 -22 74 -21 75 -15H93L112 16 110 28 88 34 68 31 56 29 56 37 50 37 50 26 10 24 14 45 11 61 20 72 28 75V79L-31 78 -38.2 75.4 -38.2 80 -87 80Z M-72 19L4 24 7 47 6 61 -30 69 -37 56 -39 41 -68 33Z"/>
   <path stroke="#dbd6c3" stroke-width="2" d="M-82 2L-81 29 -81 45 -40 45 -41 67 -28 73 -11 73 -6 71 8 69 11 76 27 76M7 19L8 33 10 39 8.5 63 8 69"/>
   <path stroke="#dbc9a2" stroke-width=".4" d="M-82-2L-40-3 6-5 43-5 70-3M-68 10L-12 10 -12-.5 71-.5 M-72 12L-12 19 -4 20 49 20"/>
   <g fill="#dfd9cb" stroke="#fffdf7" stroke-width=".55" stroke-linejoin="round">${blocks}</g>
   <g fill="#a4b099" stroke="#f2f3e9" stroke-width=".3">${leaf}</g>
   <g stroke="#b19f7a" stroke-width=".64">
     <path d="M-36 5l1 -1h6l1 1v3l-1 1h-6l-1-1Z" fill="#c1ac81"/>
-    <path stroke-dasharray="1.4 1.32" d="M-79 42L-79 64 -75 72 -72 76 -42 76 -41 68M-81 3L-80 31 -78 43 -40 45 -41 67 -30 72 -16 73 -8 70 8 68 9 49 10 44 7 19 -8 20 -64 14 -79 12M-8 20L-9-3 -43-1 -81-1M-9-3L49-3 70 2 94 6M28-4V18L9 20M89 8L85 14 82 27 54 22 28 19M39 2L40 15 38 20M-20 -4L-20.6 -14M8.55 -3L8.55 5.74 14 7.3 21 7.5M66 -1L68.4 -17.6M71 -4L73 -14M85 -1L87 -11M54 22L52.74 35.66M89 8L99 17 106 20M-8 70L-16 66.8 -20.3 66.8 -21.3 67.9 -27.3 68 -29.5 66.75 -31.206 66.75V69.8L-36 69.8V64"/>
+    <path stroke-dasharray="1.4 1.32" d="M-79 42L-79 64 -75 72 -72 76 -42 76 -41 68M-81 3L-80 31 -78 43 -40 45 -41 67 -30 72 -16 73 -8 70 8 68 9 49 10 44 7 19 -8 20 -64 14 -79 12M-8 20L-9-3 -43-1 -81-1M-9-3L49-3 70 2 94 6M28-4V18L9 20M89 8L85 14 82 27 54 22 28 19M39 2L40 15 38 20M-20 -4L-20.6 -14M8.55 -3L8.55 5.74 14 7.3 21 7.5M23 -3L23.2 -17.7M66 -1L68.4 -17.6M71 -4L73 -14M85 -1L87 -11M54 22L52.74 35.66M89 8L99 17 106 20M-8 70L-16 66.8 -20.3 66.8 -21.3 67.9 -27.3 68 -29.5 66.75 -31.206 66.75V69.8L-36 69.8V64"/>
   </g>
   <g class="map-text">
     <text x="-54" y="5.6">UPPER WALK</text>

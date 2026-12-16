@@ -1,6 +1,7 @@
 // Linden Park Road beyond the west end of the Upper Walk.
 // Coordinates, survey and photographic references in data/geo/swan.md.
 import * as T from 'three'
+import {potteryDisplay,potteryGlass} from './shopRoomsPotteries.js'
 import {group,place,mesh,box,bar,cyl,paint,buffers,textureFile,pbr,PI,sin,cos,ramp,lerp,random} from './core.js'
 import {ground,upper,hit,disc} from './ground.js'
 import {artwork,caption,wallFrame,elevation,masonry,pipe,iron,lead,ivory,zinc,
@@ -212,11 +213,14 @@ function garden(g){
 // Fit the return shopfronts to the four surveyed wall segments around the
 // piazza. Only model the faces visible from the colonnade.
 function courtyard(g){
-  const views=['art_studio','comfy_cafe','decor_shop'].map(file=>{
-    const map=textureFile('architecture/'+file+'.webp')
-    return new T.MeshStandardMaterial({map,roughness:.21,metalness:.27,color:0x776f63,
-      emissive:0xf8c596,emissiveMap:map,emissiveIntensity:.15})
-  })
+  // Clusters share floor levels where the paving allows. Side walls are
+  // mitred where two elevations meet at an outward-facing corner.
+  const display=[
+    [[2,'lounge',.873,0],[3,'art',0,0]],
+    [[3,'hall',0,.873]],
+    [[3,'club',0,0]],
+    [[3,'frames',.856,0],[3,'work',0,0],[2,'hall',0,0]]
+  ]
   const walls=[
     [-102.24,-6.65,-101.98,-20.62,5,4.582],
     [-109.84,-5.81,-102.24,-6.65,3,3.855],
@@ -224,17 +228,15 @@ function courtyard(g){
     [-85.08,11.52,-108.85,4.43,8,3.152]
   ]
   for(const [i,[x,z,X,Z,n,top]] of walls.entries()){
-    const q=wallFrame(g,x,z,X,Z),l=q.len,t=l/n
+    const q=wallFrame(g,x,z,X,Z),l=q.len,t=l/n,levels=[]
     for(let j=0;j<n;j++){
       const f=(j+.5)/n,u=f*l
       const a=lerp(x,X,f),b=lerp(z,Z,f)
       const base=a>=-94?ground(a,b):plazaLevel(a,b)
       const h=top-base,w=t-.383
-      const frame=new T.PlaneGeometry(w,h)
-      const uv=frame.attributes.uv
-      for(let k=0;k<uv.count;k++)uv.setXY(k,.378+(j+uv.getX(k))*.114,.289+uv.getY(k)*.372)
+      levels.push(base+.103)
       const op=place(q,group(),u,base,.296)
-      mesh(op,frame,views[(i+Math.floor(j/3))%3],0,h/2,.036)
+      mesh(op,new T.PlaneGeometry(w,h),potteryGlass,0,h/2,.036)
       masonry(op,render,0,-.224,.055,t,.629,.155)
       for(const s of [-1,1]){
         box(op,bronze,s*w/2,h/2,.045,.103,h+.484,.116)
@@ -257,6 +259,12 @@ function courtyard(g){
         box(q,black,u,y+.112,.257,balcony+.106,.052,.075)
         for(let k=0;k<=13;k++)box(q,black,u+balcony*(k/13-.5),y+.578,.251,.024,.908,.024)
       }
+    }
+    let first=0
+    for(const [count,type,left,right] of display[i]){
+      potteryDisplay(q,(first+count*.5)*t,.303,t,top,levels.slice(first,first+count),
+        type,150+i*10+first,left,right)
+      first+=count
     }
     masonry(q,render,l/2,top+.202,.193,l+.079,.418,.67)
     box(q,bronze,l/2,top+.434,.314,l+.091,.079,.491)
@@ -302,7 +310,8 @@ function fountain(g){
   }
   for(const s of [-1,1]){
     const y=s>0?.163:-.22
-    const q=place(p,group(),s*3.89,y,-.674)
+    // The southern planter follows the glazing, clear of the second door.
+    const q=place(p,group(),s*3.89,y,-.674,s<0?-PI/2-.29:0)
     box(q,black,0,.165,0,3.21,.467,.739)
     for(let i=-1;i<=1;i++){
       const tree=place(q,planter({seed:42+6*i}),i*1.074,-.108,0)

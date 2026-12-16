@@ -4,8 +4,11 @@ import * as T from 'three'
 // batch only if its projected outline contains all eight corners. Keep the
 // ends inset from alleys and the tops below the eaves. x,z,X,Z,bottom,top.
 const walls=[
-  [45.35,7,68.11,9.43,.96,7.21],
-  [45.22,6.45,44.91,16.08,.98,7.12],
+  // The Duke is glazed on two faces. Only the upper storey and the
+  // solid party wall can hide objects behind the ground-floor windows.
+  [50.42,7.54,68.11,9.43,.96,7.21],
+  [49.93,5.72,49.41,16.98,.98,7.12],
+  [45.22,6.45,44.91,16.08,4.18,7.12],
   [52.29,15.87,67.85,18.18,.8,8.48],
   [69.33,10.47,81.65,14.79,.67,8.34],
   [-2.08,6.01,23.34,7.56,5.27,8.29],
@@ -23,7 +26,8 @@ const walls=[
   [-28.59,51,4.17,53.35,.36,8.22],
   [-30.27,63.013,-18.55,63.013,-.245,4.63],
   [-82.67,-10,-22.54,-11.87,2.82,8.65],
-  [-17.76,-11.83,62.8,-10.81,2.66,8.29],
+  [-17.76,-11.83,19.61,-11.36,2.66,8.29],
+  [26.53,-11.27,62.8,-10.81,2.66,8.29],
   [76.71,-9.17,82.41,-7.13,1.45,7.04]
 ]
 

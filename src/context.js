@@ -99,6 +99,9 @@ function terrace(parent, {id,name,points,lidar}) {
   const y=modern ? -.4 : ground-80.6
   const h=modern ? 14.4 : max(3.5,min(median-1, max(low,median-2.3))-ground)
   const n=modern ? 4 : max(1,round(h/3.05))
+  // Head heights of the five shopfronts built in greyLady.js and west.js.
+  // Preserve the upper flats, including the shortened lights on the slope.
+  const retail=modern?{2:4.582,3:3.855,4:3.451,5:3.152,6:2.88}:null
   const wall = modern ? stone('white_stucco_02',0xfff0db) : [
     stone('yellow_brick'), stone('red_bricks_04'), stone('red_bricks_04',0xd1c4bd),
     stone('white_stucco_02'),stone('white_stucco_02',0xeee6d5)
@@ -112,19 +115,23 @@ function terrace(parent, {id,name,points,lidar}) {
     const side=place(g, group(), (x+xx)/2,0,(z+zz)/2, PI-Math.atan2(zz-z,xx-x))
     const tile=modern?4:2.7
     // Deep skirt for the side streets at different elevations.
-    panel(side,wall,span,h+10,0,(h-10)/2,0,span/tile,(h+10)/tile)
+    const base=retail?.[i]!==undefined?retail[i]-y:-10
+    panel(side,wall,span,h-base,0,(h+base)/2,0,span/tile,(h-base)/tile)
     if (span<1.8) continue
     box(side,ivory,0,h-.12,0,span+.12,.24,.27)
     const close=modern || (Math.abs(x)<140 && z<55 && z>-40)
     const bays=max(1,round(span/(modern?3:2.75)))
     const level=h/n, width=min(modern?2.23:1.26,span/bays*.7)
     for(let floor=0;floor<n;floor++){
-      if(modern) box(side,floor===1 ? 0x866c50 : ivory,0,level*floor,.09,span,.23,.33)
+      if(modern&&level*floor-.115>base) box(side,floor===1 ? 0x866c50 : ivory,0,level*floor,.09,span,.23,.33)
       for(let col=0;col<bays;col++) {
         const wx=((col+.5)/bays-.5)*span
-        const wy=level*(floor+.5)
-        const height=level*(modern ? .89 : .59)
-        panel(side,sash(modern ? (floor ? 'bronze':'shop') : 'sash',Math.floor(rand()*4)),width,height,wx,wy,.034)
+        const variant=Math.floor(rand()*4)
+        const centre=level*(floor+.5),half=level*(modern?.445:.295)
+        const bottom=max(centre-half,base+.09),height=centre+half-bottom
+        if(height<.12)continue
+        const wy=bottom+height*.5
+        panel(side,sash(modern ? (floor ? 'bronze':'shop') : 'sash',variant),width,height,wx,wy,.034)
         if(close) box(side,modern?0x947c63:ivory,wx,wy-height/2,.07,width+.17,.12,.25)
         if(modern) {
           for(const dir of [-1,1]) box(side,0x947c63,wx+dir*width/2,wy,.072,.105,height,.16)

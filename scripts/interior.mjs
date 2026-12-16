@@ -20,7 +20,11 @@ try{
     const {cameraPoint}=await import('/src/camerasFloor.js')
     const camera=new PerspectiveCamera(64,1.675,.113,310)
     camera.rotation.order='YXZ'
+    const {hattonsPoint}=await import('/src/hattonsFloor.js')
     const groups=[
+      ['Hattons',[[0,1.641],[0,-1.58],[.094,-5.075],[-2.226,-7.135],
+        [1.493,-7.311],[2.098,-6.873],[-.643,-5.172],[1.647,-2.842]].map(p=>hattonsPoint(...p)),
+        p=>p.z> -8.46||p.z< -18.52||p.x<20||p.x>26.3],
       ['Sussex Arms',[[-16,66.8],[-20.55,67.93],[-27.31,68.62],[-27.6,65.3],
         [-29.1,66.61],[-31.137,66.841],[-31.206,69.8],[-23.709,67.976]],
         p=>p.z>70.3||p.x> -15||p.x< -33.7||p.z<62],

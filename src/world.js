@@ -1,3 +1,5 @@
+import {hattons} from './hattons.js'
+import {cafeTerrace} from './cafeTerrace.js'
 import {mottram} from './mottram.js'
 import {cameraShop} from './cameras.js'
 import {marketStreet} from './marketStreet.js'
@@ -58,18 +60,19 @@ export function world(){
     const a=(x+X)/2,b=(z+Z)/2
     const openShop=name==='Trevor Mottram'
     const y=opts.arcade?upper(a):openShop?lower(a,b):ground(a,b)
-    const obj=building({width,depth:d,name,shopColor,floors,style,seed:seed++,...opts})
+    const obj=building({width,depth:d,name,shopColor,floors,style,seed:opts.seed??seed++,...opts})
     place(g,obj,a,y,b,rot)
     const plinth=a>36&&b>3?1.64:.7
     // Terrace and shopfront footprints at the spring meet at an acute
     // angle. A full rectangular foundation runs through the Futon window.
-    const photo=name==='Pantiles Cameras'
+    const photo=name==='Pantiles Cameras',deli=name==='Hattons'
     if(name==='The Bath House')box(obj,0x4c4842,0,.01-plinth/2,-.08,width,plinth,.28)
-    else if(!photo&&!openShop)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
+    else if(!photo&&!openShop&&!deli)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
     // Include projecting oriel windows and pilasters at both pubs.
     const bay=name==='Sankey’s',portico=name==='The Duke of York'
     const half=d/2-(bay?.17:.12)
-    if(photo)cameraShop(g)
+    if(deli)hattons(g)
+    else if(photo)cameraShop(g)
     else if(portico){
       const cut=1.16
       const span=(u,v,w,d,r=0)=>hit(a+u*cos(rot)+v*sin(rot),b-u*sin(rot)+v*cos(rot),w,d,rot+r)
@@ -113,16 +116,17 @@ export function world(){
   ],col)
   arcade(g,-18.85,-8.55,7.7,-10.25,9,2)
   row(7.7,-10.25,41.4,-10.55,14,[
-    [14.2,'The Ragged Trousers',blue,4,plaster,{number:46,bay:true}],
-    [20,'The Pantiles Café',ink,4,plaster,{number:44,bay:true}],
-    [26.3,'Hattons',0x283c43,4,plaster,{number:42,bay:true}],
-    [32.1,'Dee Airey',white,3,brick,{number:40}],
-    [36.3,'Pantiles Bride',white,3,plaster,{number:38}],
-    [41.4,'The CakeShed',0x244742,3,brick,{bay:true}]
+    [12.31,'The Ragged Trousers',blue,4,plaster,{number:44,bay:true}],
+    [16.87,'The Pantiles Café',white,4,plaster,{number:42,bay:true}],
+    [20,'The Wine Rooms',0x2d2523,4,plaster,{number:40,seed:2040,bays:1}],
+    [26.3,'Hattons',0x283c43,4,plaster,{number:38,bay:true}],
+    [32.1,'Dee Airey',white,3,brick,{number:36}],
+    [36.3,'Pantiles Bride',white,3,plaster,{number:34}],
+    [41.4,'The CakeShed',0x244742,3,brick,{number:32,bay:true}]
   ],col)
   arcade(g,7.7,-10.25,41.4,-10.55,11,1)
   row(41.4,-10.55,71,-6.8,13,[
-    [49,'Kumquat',0x3d3730,3,plaster,{bay:true}],[53.6,'The Spa Galleries',white,3,brick],
+    [49,'Kumquat',0x3d3730,3,plaster,{number:30,bay:true}],[53.6,'The Spa Galleries',white,3,brick],
     [63.2,'Charlotte’s',0x313834,3,timber,{number:26,projection:3.3,veranda:true}],
     [71,'Pantiles Cameras',0xf2eade,2,brick,{number:22,bay:true,bays:2}]
   ],col)
@@ -225,19 +229,20 @@ export function world(){
   // The Penfold lines up with the left-hand display at No. 37. Leave
   // a straight walk from the steps to the open central door.
   prop(F.postbox(),9.93,1.53,.32,2.77)
+  cafeTerrace(g,prop)
   const parasols=[0xe7d6b1,0x2c393b,0xded3b3,0xf2ead6,0x343d50,0xcbb399]
   for(const [x,z,n,step,color,covered] of [
     [-81,-1.47,3,2.6,1,2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,3],
-    [-30.94,-2.62,4,2.789,4,3],[-4,-4.27,3,2.55,2,2],[9,-4.6,5,2.54,4,2],
-    [22.2,-4.85,3,2.7,3,2],[37.7,-4.86,4,2.55,1,3],[51.7,-3.72,3,2.65,0,2],
-    [64.3,-2.95,2,2.33,3,2],[74.48,1.38,3,2.69,3,2],[79.3,6.82,3,2.6,1,3],
+    [-30.94,-2.62,4,2.789,4,3],[-4,-4.27,3,2.55,2,2],
+    [37.7,-4.86,4,2.55,1,3],[51.7,-3.55,3,2.65,0,2],
+    [64.3,-2.64,2,2.33,3,2],[74.48,1.38,3,2.69,3,2],[79.3,6.82,3,2.6,1,3],
     [51.412,3.231,2,2.52,3,2],[27.4,8.36,2,2.5,1,2],[30.3,6.11,4,2.66,2,2],
     [86,1,2,2.7,0,2],[-65,4.92,3,2.6,3,3]
   ]){
     for(let i=0;i<n;i++)prop(F.cafe({umbrella:i%covered===0,color:parasols[color],seed:seed++}),x+i*step,z+rng()*.28,.84,rng()*1.3)
   }
-  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.3,-5.5],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[90,10.8]])prop(F.menu({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
-  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[20.68,-3.53],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
+  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[90,10.8]])prop(F.menu({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
+  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
   for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
   // Follow both runs of the Lower Walk shop line around the dogleg.
   for(let x=-61;x<=-19;x+=5.5){

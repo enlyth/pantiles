@@ -234,11 +234,11 @@ export function streetClock(){
 
 function chair(variant) {
   const g=group('Woven bistro chair')
-  const frame=[brass,iron,cream][variant]
+  const frame=[brass,iron,cream,iron][variant]
   const cane=painted('rattan'+variant,256,256,c=>{
-    c.fillStyle=['#ded0ac','#665140','#bead8d'][variant];c.fillRect(0,0,256,256)
+    c.fillStyle=['#ded0ac','#665140','#bead8d','#172641'][variant];c.fillRect(0,0,256,256)
     for(let y=0;y<256;y+=8)for(let x=0;x<256;x+=8){
-      c.fillStyle=(x+y)%16?'#46301e':'#f3e6be'
+      c.fillStyle=variant===3?((x+y)%16?'#1f3451':'#304465'):((x+y)%16?'#46301e':'#f3e6be')
       c.fillRect(x,y,7,5)
       c.fillStyle='#4a3c285e';c.fillRect(x,y+5,8,2)
     }
@@ -350,7 +350,7 @@ const marble=painted('stone cafe top',256,256,(c,r)=>{
     c.fillRect(r()*256,r()*256,r()*4+.5,r()*3+.5)
   }
 },.4)
-export function cafe({umbrella=true,seed=1,color=0xeeeecc}={}){
+export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false}={}){
   const setting=group('Café table'),g=group('Pedestal')
   setting.userData.cafe=true
   setting.userData.parasol=umbrella
@@ -358,9 +358,10 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc}={}){
   setting.add(g)
   const rand=random(seed)
   const variant=Math.abs(Math.floor(seed))%3
-  const num=seed%4===0?4:2
+  const num=!deli&&seed%4===0?4:2
   for(let i=0;i<num;i++){
-    const o=get('chair'+variant,()=>chair(variant)).clone()
+    const type=deli?3:variant
+    const o=get('chair'+type,()=>chair(type)).clone()
     const a=TAU*i/num+(rand()-.5)*.157
     const r=.58+rand()*.115
     o.position.set(r*Math.cos(a),0,r*Math.sin(a))
@@ -369,7 +370,7 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc}={}){
     setting.add(o)
   }
   turned(g,iron,0,0,0,[[.005,.243],[.031,.243],[.053,.219],[.076,.097],[.106,.069],[.134,.055],[.14,.073],[.165,.054],[.192,.044],[.564,.039],[.59,.058],[.617,.053],[.635,.043],[.699,.139],[.731,.143]],12)
-  if(variant===0){
+  if(deli||variant===0){
     box(g,marble,0,.743,0,.747,.041,.747)
   }else{
     cyl(g,variant===1?wood:marble,0,.743,0,.402,.041,.402,32)

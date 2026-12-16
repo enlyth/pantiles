@@ -24,7 +24,7 @@ try{
         if(i>=4)frames.push(time)
         renderer.info.reset()
         pantiles.camera.rotation.y+=.004
-        draw()
+        draw(true,true)
       }
       const ms=frames.slice(1).map((t,i)=>t-frames[i]).sort((a,b)=>a-b)
       const {calls,triangles}=renderer.info.render

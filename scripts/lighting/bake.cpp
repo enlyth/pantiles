@@ -2,6 +2,7 @@
 // Arguments: scene.bin light.raw [paths per sample] [pub|mottram|cameras|hattons]. The street
 // field uses a 50cm lattice. Each interior pass samples
 // every 12.5cm, with a second slab for light direction and local occlusion.
+// For a new room, pass grid W H D X0 Y0 Z0 in place of the room name.
 #include <embree4/rtcore.h>
 #include <algorithm>
 #include <atomic>
@@ -27,7 +28,7 @@ struct Tri { V a,b,c; float albedo; };
 struct Lamp { V p; float intensity; };
 struct Sample { float sky,day,evening,lamp; V direction; float access; };
 struct Pixel { uint8_t sky,day,evening,lamp; };
-int W=416,H=36,D=208;
+int W=416,H=36,D=228;
 bool interior=false;
 V origin{};
 constexpr float tau=6.28318530718f;
@@ -104,14 +105,18 @@ Sample samplePoint(V origin,uint32_t index){
 int at(int x,int y,int z){return x+W*(y+H*z);}
 V location(int x,int y,int z){
   if(interior)return V{x*.125f,y*.125f,z*.125f}+origin;
-  return {x*.5f-92.f,y*.5f-1.8f,z*.5f-18.f};
+  return {x*.5f-92.f,y*.5f-1.8f,z*.5f-28.f};
 }
 int main(int argc,char **argv){
   if(argc<3)return 1;
   if(argc>3)spp=std::max(4,atoi(argv[3]));
   if(argc>4){
     interior=true;
-    if(!strcmp(argv[4],"pub")){
+    if(!strcmp(argv[4],"grid")&&argc==11){
+      W=atoi(argv[5]);H=atoi(argv[6]);D=atoi(argv[7]);
+      if(W<1||W>400||H<1||H>120||D<1||D>400)return 1;
+      origin={(float)atof(argv[8]),(float)atof(argv[9]),(float)atof(argv[10])};
+    }else if(!strcmp(argv[4],"pub")){
       W=152;H=44;D=96;origin={-34.5f,-1.25f,61.f};
     }else if(!strcmp(argv[4],"mottram")){
       W=184;H=48;D=96;origin={3.f,.5f,2.f};

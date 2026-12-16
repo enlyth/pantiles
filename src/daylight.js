@@ -4,7 +4,8 @@ import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
 
 // Match the two solar directions in scripts/lighting/bake.cpp. At dusk
-// only diffuse skylight, practicals and the blue of the sky remain.
+// only diffuse skylight and practicals remain. Night uses a low cool
+// key aligned with the visible moon. The solar bounce is disabled.
 export const times={
   day:{title:'Daylight',texture:'./textures/sky.hdr',sun:[.51,.765,.43],key:0xffecd0,strength:5.4,
     light:[1.88,2.2,2.79],bounce:[3.36,2.76,2.25],haze:0xc3d3de,fog:.0042,sky:[1.84,1.9,2.02],
@@ -15,6 +16,9 @@ export const times={
   dusk:{title:'Dusk',texture:'./lighting/dusk.hdr',sun:[-.86,.445,-.247],key:0x9cb7ff,strength:0,
     light:[.32,.54,1.08],bounce:[0,0,0],haze:0x6f859e,fog:.006,sky:[.058,.102,.237],
     elevation:20.6,scatter:.103,exposure:1.46,glow:1.58,indoor:1,brightness:.104},
+  night:{title:'Night',texture:'./lighting/night.hdr',sun:[-.927,.363,-.124],key:0xadcaff,strength:.16,
+    light:[.082,.141,.261],bounce:[0,0,0],haze:0x1e2942,fog:.0072,sky:[.015,.026,.048],
+    elevation:13.88,scatter:.126,exposure:1.47,glow:1.49,indoor:.96,brightness:.046},
   overcast:{title:'After rain',texture:'./lighting/overcast.hdr',sun:[-.60,.573,.56],key:0xfff3e1,strength:0,
     light:[3.27,3.75,4.4],bounce:[0,0,0],haze:0xb4c3cf,fog:.0067,sky:[1.17,1.25,1.3],
     elevation:34.8,scatter:.035,exposure:1.17,glow:.34,indoor:.38,brightness:.35}
@@ -38,9 +42,9 @@ export function hearthLight(seconds){
 }
 const fieldUniforms={
   hearthPulse,
-  lightField:{value:null},pubField:{value:null},mottramField:{value:null},cameraField:{value:null},
+  lightField:{value:null},pubField:{value:null},mottramField:{value:null},cameraField:{value:null},hattonsField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
-  lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
+  moon:{value:0},lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
 async function lightTexture(name,x,y,z){
   const buf=await new T.FileLoader().setResponseType('arraybuffer').loadAsync('./lighting/'+name+'.bin')
@@ -54,23 +58,25 @@ async function lightTexture(name,x,y,z){
 }
 async function loadField(){
   if(!('DecompressionStream' in window))return false
-  const [street,pub,mottram,cameras]=await Promise.all([
-    lightTexture('irradiance',416,36,208),lightTexture('taproom',152,44,192),
-    lightTexture('mottram',184,48,192),lightTexture('cameras',104,44,256)
+  const [street,pub,mottram,cameras,hattons]=await Promise.all([
+    lightTexture('irradiance',416,36,228),lightTexture('taproom',152,44,192),
+    lightTexture('mottram',184,48,192),lightTexture('cameras',104,44,256),
+    lightTexture('hattons',64,40,224)
   ])
   fieldUniforms.lightField.value=street
   fieldUniforms.pubField.value=pub
   fieldUniforms.mottramField.value=mottram
   fieldUniforms.cameraField.value=cameras
+  fieldUniforms.hattonsField.value=hattons
   return true
 }
 // A continuous half-metre grid spans both walks, the mews and the west
 // return. Sample just in front of the wall to avoid including its interior.
 const fieldShader=`
 #define LIGHT_FIELD
-uniform highp sampler3D lightField,pubField,mottramField,cameraField;
+uniform highp sampler3D lightField,pubField,mottramField,cameraField,hattonsField;
 uniform vec3 skyFactor,solarFactor;
-uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse;
+uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse,moon;
 // Signed inset from the two connected rooms. Keep exterior paving and
 // the upper floors on the larger grid. Blend across both door reveals.
 float pubInset(vec3 p){
@@ -87,9 +93,9 @@ float shopInset(vec3 p,vec2 axis,vec2 extent,float top){
   return min(min(d.x,d.y),top-p.y);
 }
 vec4 readField(vec3 p) {
-  vec3 grid=2.*(p+vec3(92.,1.8,18.));
-  vec4 field=texture(lightField,(grid+.5)/vec3(416.,36.,208.));
-  float outer=max(max(abs(p.x-12.)-99.,abs(p.z-34.)-47.),p.y-12.);
+  vec3 grid=2.*(p+vec3(92.,1.8,28.));
+  vec4 field=texture(lightField,(grid+.5)/vec3(416.,36.,228.));
+  float outer=max(max(abs(p.x-12.)-99.,abs(p.z-29.)-52.),p.y-12.);
   field=field*field*vec4(1.6,.6,.6,7.);
   return mix(field,vec4(.87,.1,.078,0.),smoothstep(.0,5.,outer));
 }
@@ -102,8 +108,10 @@ const indirect=`
   float bar=pubInset(testPoint);
   float mottram=shopInset(testPoint-vec3(14.274,0.,7.61),vec2(.99873,.050394),vec2(9.66,3.5),4.38);
   float cameras=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
-  float indoor=smoothstep(-.055,.235,max(bar,max(mottram,cameras)));
-  float retail=indoor*step(-.055,max(mottram,cameras));
+  float hattons=shopInset(testPoint-vec3(23.0966,0.,-16.3873),vec2(.99996,-.008902),vec2(3.15,6.),5.34);
+  float shop=max(max(mottram,cameras),hattons);
+  float indoor=smoothstep(-.055,.235,max(bar,shop));
+  float retail=indoor*step(-.055,shop);
   vec3 arrival=vec3(0.);
   float roomAO=1.;
   if(indoor>.0){
@@ -116,6 +124,10 @@ const indirect=`
       vec3 uvw=((p-vec3(3.,.5,2.))*8.+.5)/vec3(184.,48.,192.);
       room=texture(mottramField,uvw);
       detail=texture(mottramField,uvw+offset);
+    }else if(hattons>-.055){
+      vec3 uvw=((p-vec3(19.,1.5,-23.25))*8.+.5)/vec3(64.,40.,224.);
+      room=texture(hattonsField,uvw);
+      detail=texture(hattonsField,uvw+offset);
     }else if(cameras>-.055){
       vec3 uvw=((p-vec3(61.,.5,-21.625))*8.+.5)/vec3(104.,44.,256.);
       room=texture(cameraField,uvw);
@@ -135,8 +147,21 @@ const indirect=`
   vec3 bounced=solarFactor*groundGlow*(1.-.35*wn.y);
   float wrap=clamp(1.+1.18*dot(wn,arrival),.17,2.04);
   vec3 lampColor=mix(vec3(1.,.51,.21),vec3(1.,.607,.328),indoor);
-  lampColor=mix(lampColor,mottram>-.055?vec3(1.,.81,.61):vec3(1.,.91,.81),retail);
-  vec3 practical=lampColor*field.w*mix(lampFactor,1.17,indoor)*wrap;
+  lampColor=mix(lampColor,hattons>-.055?vec3(1.,.718,.465):mottram>-.055?vec3(1.,.81,.61):vec3(1.,.91,.81),retail);
+  // The glazed pub and fish market share the street grid. Their
+  // bar fittings remain lit at lunchtime with the street lights off.
+  float duke=shopInset(testPoint-vec3(46.653,0.,11.326),vec2(.9986,.05296),vec2(3.305,6.55),3.99);
+  float fish=shopInset(testPoint-vec3(34.597,0.,12.472),vec2(.9993,.03729),vec2(3.352,4.1),4.09);
+  float counter=smoothstep(.005,.31,max(duke,fish));
+  float power=mix(lampFactor,max(lampFactor,.63),counter);
+  // Let light from the town and the striped spill from the street lamps
+  // pick out tread tops. Keep the vertical risers and shop walls darker.
+  #ifdef PAVING
+    float upward=max(0.,wn.y);
+    skyLight+=moon*vec3(.094,.119,.164)*upward*(.63+.37*skyAccess);
+    power*=1.+moon*.48*upward;
+  #endif
+  vec3 practical=lampColor*field.w*mix(power,1.17,indoor)*wrap;
   if(bar>-.055){
     vec3 fire=wp-vec3(-29.51,.161,68.677);
     float d2=dot(fire,fire);
@@ -314,6 +339,7 @@ export async function daylight(renderer,scene,compact,initial){
     pavingUniforms.rain.value=time==='overcast'?1:0
     fieldUniforms.ambientFloor.value=s.brightness
     fieldUniforms.lampFactor.value=s.glow
+    fieldUniforms.moon.value=time==='night'?1:0
     fieldUniforms.skyFactor.value.set(...s.light)
     fieldUniforms.solarFactor.value.set(...s.bounce)
     fieldUniforms.eveningFactor.value=time==='day'?0:1
@@ -343,9 +369,9 @@ export async function daylight(renderer,scene,compact,initial){
       let exposure=s.exposure
       if(field){
         const data=fieldUniforms.lightField.value.image.data
-        const a=(position.x+92)*2,b=(position.y+1.8)*2,d=(position.z+18)*2
+        const a=(position.x+92)*2,b=(position.y+1.8)*2,d=(position.z+28)*2
         const x=Math.floor(a),y=Math.floor(b),z=Math.floor(d)
-        if(x>=0&&x<415&&y>=0&&y<35&&z>=0&&z<207){
+        if(x>=0&&x<415&&y>=0&&y<35&&z>=0&&z<227){
           let sky=0,glow=0
           for(let k=0;k<8;k++){
             const i=x+(k&1),j=y+((k>>1)&1),h=z+(k>>2)
@@ -355,7 +381,7 @@ export async function daylight(renderer,scene,compact,initial){
             glow+=data[n+3]*w/255
           }
           const dark=1-T.MathUtils.smoothstep(1.6*sky*sky+.42*glow*glow*s.glow,.03,.44)
-          exposure*=1+dark*(current==='dusk'?.11:.29)
+          exposure*=1+dark*(current==='night'?.06:current==='dusk'?.11:.29)
         }
       }
       const now=performance.now(),settle=previous.distanceToSquared(position)>12?1:1-Math.exp((last-now)*.0024)

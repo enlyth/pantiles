@@ -10,12 +10,13 @@ For shop identities, the [retail directory](https://thepantiles.com/eat-drink-sh
 - The Upper Walk changes character along its length. White weatherboarding alternates with stucco, sash windows and a few red brick fronts. Open balconies, rooms projecting over the whole arcade and the glazed veranda behind the hanging clock require different sections.
 - On the Lower Walk, the Duke of York has small dormers on a pitched roof, a dark fascia and flower baskets. Neighbouring first-storey windows include projecting bays and wrought-iron balconies. The Corn Exchange and Royal Victoria House have lettering on their parapets and dark contrasting trim.
 
-These models use approximate dimensions, repeated joinery details, and a mixture of shop identities from different years. The shop interiors are shallow sets for viewing through the glass. The panorama textures below depict other premises. The model does not reproduce the actual interiors.
+These models use approximate dimensions, repeated joinery details, and a mixture of shop identities from different years. The walkable rooms at [Trevor Mottram](mottram.md), [Pantiles Cameras](cameras.md), [Hattons](hattons.md) and the [Sussex Arms](../sussex/interior.md) use photographs and estimated dimensions. Each has a continuous route through the doorway. [Closed shop rooms](shopRooms.md) have their own furnishings, ceilings and stock behind glass. [The Duke and Fish Market](dukeRooms.md) use a separate set of meshes. Some ancillary windows on the side streets still use portions of panoramas taken at unrelated premises.
 
 ## Street-level details
 
 The [local reference gallery](../refs/gallery.html) contains the site photographs used for these details. The sources identify businesses and architectural features at the time of the photographs. Paintwork, lettering, merchandise and window displays in the model are interpretations.
 
+- The [High Street Project photographs of the café](https://twu3ahighstreetproject.weebly.com/uploads/4/7/4/0/47406687/no-42-the-pantiles-the-pantiles-cafe_orig.jpg), [The Wine Rooms](https://twu3ahighstreetproject.weebly.com/uploads/4/7/4/0/47406687/no-40-the-pantiles-the-wine-rooms_orig.jpg) and [Hattons](https://twu3ahighstreetproject.weebly.com/uploads/4/7/4/0/47406687/no-38-the-pantiles-hattons_orig.jpg) locate Nos. 42, 40 and 38. Compare the [estate directory](https://thepantiles.com/eat-drink-shop/hattons/) and [No. 40 letting particulars](https://www.durlings.co.uk/wp-content/uploads/2023/02/The-Pantiles-40-The-Wine-Rooms-TW-2.pdf). The model divides the frontage into narrow shops and leaves the canopy posts on the arcade line.
 - The clock projects from the glazed room above [Charlotte’s at 26–28](https://charlottesinthepantiles.co.uk/contact/). The separate [Pantiles Cameras shop at 22](https://www.pantilescameras.co.uk/static/our_stores.html) has a blue hanging board, a shield under the colonnade and a display of cameras and lenses. Compare `pa-012`, `pa-029`, `furref-037` and `furref-065`.
 - On the opposite side, `pa-026`, `pa-028` and `furref-098` show the curved windows of No. 7 and the historic R. A. Ashby tiled stallriser beneath Collared. The single projecting bays over [Eggs Eleven](https://eggs-eleven.com/) and Ripples follow `pa-007`. The navy bath and washstand draw on [Ripples’ showroom](https://www.ripplesbathrooms.com/tunbridge-wells-showroom) and [photographs of the fit-out](https://kbbfocus.com/news/4404-ripples-franchisee-roan-kelly-on-his-new-tunbridge-wells-showroom).
 - [Trevor Mottram’s history](https://trevormottram.co.uk/about-us) confirms the cookware shop expanded from 35–37 into No. 33. The double bow windows, arched fanlight, green fascias, ceramic plates and timber shelves follow `pa-014`, `pa-015`, `furref-045` and `furref-054`. The jewellers towards the end of the row draw on `pa-017` and `pa-018`.
@@ -25,14 +26,13 @@ The renderer generates signs, enamel plate patterns, ironwork and window graphic
 
 ## Local texture files
 
-The assets in `public/architecture` are WebP conversions from [Poly Haven](https://polyhaven.com/license) under CC0. Architectural materials use the diffuse and OpenGL normal maps. Interiors use part of each tone-mapped panorama.
+The assets in `public/architecture` are WebP conversions from [Poly Haven](https://polyhaven.com/license) under CC0. Walls use diffuse and OpenGL normal maps. Five brick finishes also have packed height, occlusion and roughness data from the same scans. The fragment shader accounts for the recess into a mortar joint at close range, fades that effect to normal mapping over distance, and keeps the original texture gradients to avoid sparkling as the viewpoint moves. See [the conversion script](../../scripts/brickwork.mjs) and [the material](../../src/brickwork.js).
 
 - [Art Studio](https://polyhaven.com/a/art_studio) by Oliksiy Yakovlyev
 - [Comfy Café](https://polyhaven.com/a/comfy_cafe) by Sergej Majboroda
 - [Decor Shop](https://polyhaven.com/a/decor_shop) by Sergej Majboroda
 - [Red Bricks 04](https://polyhaven.com/a/red_bricks_04) by Rob Tuytel
 - [Roof Slates 03](https://polyhaven.com/a/roof_slates_03) by Rob Tuytel
-- [Warm Bar](https://polyhaven.com/a/warm_bar) by Greg Zaal, Jarod Guest
 - [Warm Restaurant](https://polyhaven.com/a/warm_restaurant) by Greg Zaal, Jarod Guest
 - [White Stucco 02](https://polyhaven.com/a/white_stucco_02) by Dimitrios Savva
 - [Witsand Woolshop](https://polyhaven.com/a/witsand_woolshop) by Jenelle van Heerden

@@ -497,8 +497,8 @@ export function westEdge(g,kit){
   const {hedge,metal,sign,slab,brick,stone,barrier}=kit,wall=walls(g,kit)
   const level=h=>(x,z)=>ground(x,z)+h
   timberGate(g,-46.764,21.63,1.945,PI,kit)
-  wall(-85.098,4,-85.098,11.44,level(.46),.42,level(-.27))
-  hedge(-85.36,-.31,-85.36,11.25,.80,.91,.45)
+  wall(-85.098,4,-85.098,10.89,level(.46),.42,level(-.27))
+  hedge(-85.36,-.31,-85.36,10.23,.80,.91,.45)
   // The planted rails pick up the bronze mullions of the Potteries. Retain
   // the clear footway between this set-back frontage and the kerb.
   const bronze=paint(0x493f35,.44,.52)

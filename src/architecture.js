@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {dukeRoom,dukeDoor,clearPane} from './dukeRooms.js'
+import {fishRoom} from './dukeRoomsFish.js'
 import {shopRoom} from './shopRooms.js'
 import {textureFile} from './core.js'
 import {hangingBasket} from './furniture.js'
@@ -62,7 +64,8 @@ const fronts={
   'Hattons':[0xeae6da,0x192d46,0xf1eee7,'hattons'],
   'Dee Airey':[0xece6d9,0x25302e,0xfffaf0,'serif'],
   'Pantiles Bride':[0xe6e0d4,0x3c3a35,0xfffaf0,'serif'],
-  'The Pantiles Café':[0x143232,0xf8ecd7,0x223937,'pub'],
+  'The Wine Rooms':[0x262222,0xe6d9c7,0x3b3533,'serif'],
+  'The Pantiles Café':[0xe4e1d4,0x262829,0xedeadd,'pub'],
   'The Ragged Trousers':[0x40342d,0xf4ce9c,0x433128,'pub'],
   'The Tunbridge Wells Hotel':[0x363834,0xe3c791,0x2e322f,'pub'],
   'Fairfax Gallery':[0xfbf7ef,0x59554b,0xfffcf5,'modern']
@@ -589,15 +592,6 @@ function triangle(w,h) {
   geom.computeVertexNormals()
   return geom
 }
-function backdrop(name,rng) {
-  const pick=arr=>arr[Math.floor(rng()*arr.length)]
-  if(/art|gallery|galler|photog|studio/i.test(name)) return ['art_studio',pick([.18,.38,.82])]
-  if(/pub|duke|york|sankey|tap|trousers|bar|wines/i.test(name)) return ['warm_bar',pick([.64,.77,.32])]
-  if(/cafe|café|cake|ice cream|eggs|coffee|hatton|hotel|kumquat/i.test(name))
-    return pick([['comfy_cafe',.32],['comfy_cafe',.63],['warm_restaurant',.17]])
-  if(/cloth|camera|sweet|mottram|rug|carpet|pharmacy|collared/i.test(name)) return ['witsand_woolshop',pick([.28,.78])]
-  return ['decor_shop',pick([.1,.27,.52,.8])]
-}
 const cream=0xf0ede1, chalk=0xf6f4ed, stoneGrey=0xa8a399, iron=0x27282a, lead=0x525358, coal=0x161a1a
 const brass=paint(0xd7ab65,.28,.64)
 const frames=[0x233633,0x26363d,0x24302c,0x34312b,0x515a57,0xdedacc,0x34484b,0x442934]
@@ -671,42 +665,9 @@ export function building({
   const darkSill=blackSash&&!duke||clapboard||corn
   const roofParapet=grand||eggs||ripples||sweets||number===33||number===35||number===37||jewel||
     pediment||special||(!pet&&!clapboard&&!duke&&rng()<.34)
-  const exterior=backdrop(cocktail?'bar':camera||kitchen?'decor':name,rng)
-
-  function interior(parent,W,height,depth,offset=0) {
-    const [img,mid]=exterior
-    const material=cached('interior'+img,()=>new T.MeshBasicMaterial({
-      color: img==='warm_bar'?0x827160:0x99958c,map:bitmap(img)
-    }))
-    material.userData.light='shop'
-    const geom=new T.PlaneGeometry(1,1,6,4),uv=geom.attributes.uv
-    const col=[]
-    material.vertexColors=true
-    const span=Math.min(.50,.28*W/(2*height))
-    for(let j=0;j<uv.count;j++) {
-      const p=uv.getX(j),q=uv.getY(j)
-      const vignette=.77-.41*Math.pow(Math.abs(p-.5)*2,4)-.24*Math.pow(Math.abs(q-.5)*2,4)
-      const boost=fish?.37:duke||cocktail?.63:kitchen?.666:1
-      col.push(vignette*boost,vignette*boost,vignette*boost)
-      uv.setXY(j,mid+offset+(uv.getX(j)-.5)*span,.49+(uv.getY(j)-.5)*.31)
-    }
-    geom.setAttribute('color',new T.Float32BufferAttribute(col,3))
-    add(geom,material,0,height/2,-depth,W,height,1,parent)
-    box(0,.02,-depth/2,W,.04,depth,0x44362c,parent)
-    box(0,height,-depth/2,W,.05,depth,0x40352d,parent)
-    for(const s of [-1,1]) box(s*(W/2-.03),height/2,-depth/2,.06,height,depth,0x504038,parent)
-  }
-
-  function taproom(parent,x,y,z,W,height){
-    const pub=cached('taproom',()=>new T.MeshStandardMaterial({
-      map:bitmap('warm_bar'),color:0x9e9691,roughness:.16,metalness:.19,envMapIntensity:1.04
-    }))
-    pub.userData.light='pane4'
-    const glass=plane.clone(),uv=glass.attributes.uv
-    const mid=.372+x*.062
-    for(let j=0;j<uv.count;j++)uv.setXY(j,mid+(uv.getX(j)-.5)*.064*W,.493+(uv.getY(j)-.5)*.156*height)
-    add(glass,pub,x,y,z,W,height,1,parent)
-  }
+  // Preserve the independent sequence of blinds and window layouts
+  // after removing the former shop panorama selection.
+  rng()
 
   function sash(parent,x,y,z,W,height,cols=3,rows=4,outer=frame,details=true,shade=Math.floor(rng()*6)) {
     const surround=outer===iron?.095:.065
@@ -714,12 +675,12 @@ export function building({
     // A hollow surround. The previous solid frame ended 2.5 mm behind
     // the glass, less than a depth step across the street on some GPUs.
     // Keep every backing well away from the pane, even on the small sashes.
-    box(0,0,.006,W+.065,height+.075,.032,outer===iron?iron:0x756f65,g)
+    if(shade!=='taproom')box(0,0,.006,W+.065,height+.075,.032,outer===iron?iron:0x756f65,g)
     for(const s of [-1,1]){
       box(s*(W-surround)/2,0,.062,surround+.003,height,.093,outer,g)
       box(0,s*(height-.075)/2,.062,W-2*surround,.078,.093,outer,g)
     }
-    if(shade==='taproom')taproom(parent,x,y,z+.095,W-2*surround,height-.15)
+    if(shade==='taproom')face(0,0,.066,W-2*surround+.008,height-.143,clearPane,g)
     else face(0,0,.095,W-2*surround,height-.15,glazing(shade),g)
     box(0,-height/2-.01,.11,W+.17,.085,.21,darkSill?iron:cream,g)
     if (details) {
@@ -940,39 +901,21 @@ export function building({
     box(0,5.048,.964,.113,.22,1.013,0x8f2029,g)
     for(const s of [-1,1])letter('Fuller’s',0x8f2029,cream,s*.063,5.048,.964,1.008,.213,0,g).rotation.y=s*Math.PI/2
   }
-  function pubDoor(parent,x,span=1.427){
-    const leaf=span*.461
-    box(x,1.467,.057,span,2.934,.193,store,parent)
-    for(const sx of [-1,1]){
-      const a=x+sx*leaf*.507
-      taproom(parent,a,1.898,.18,leaf-.098,1.573)
-      box(a,.523,.157,leaf-.094,.758,.043,storeShadow,parent)
-      box(a,.523,.18,leaf-.163,.681,.044,storeEdge,parent)
-      box(a,2.728,.17,leaf-.043,.076,.043,storeEdge,parent)
-      rod(x+sx*.109,1.146,.24,.042,.238,brass,parent)
-    }
-    box(x,1.454,.166,.039,2.868,.046,storeEdge,parent)
-  }
   function tavernFront(){
     // The gable is square above a diagonal entrance under its corner.
     const cut=1.16
-    block(0,1.373,-(d+cut)/2,w,3.324,d-cut,wall)
-    block(-cut/2,1.358,-cut/2,w-cut,3.302,cut,wall)
+    dukeRoom(group,w,d,wall,block)
     box(-cut/2,.03,.033,w-cut,.598,.115,store)
     block(0,3.436,-d/2,w,1.028,d,wall)
     // Project the corner soffit slightly past both faces of the render.
     box(0,2.93,-cut/2,w+.062,.059,cut+.06,store)
     const corner=pivot(half-cut/2,0,-cut/2,Math.PI/4)
-    pubDoor(corner,0,1.665)
+    dukeDoor(corner,0,1.665,store)
     box(0,.023,.076,1.682,.072,.314,stoneGrey,corner)
     for(const side of [-1,1])box(side*.82,1.47,.139,.083,2.922,.137,storeEdge,corner)
     for(const x of [-1.201,.694])sash(group,x,1.922,.026,1.32,1.724,1,2,cream,true,'taproom')
     const door=-half+.603
-    box(door,1.454,.041,1.046,2.903,.128,store)
-    for(const y of [.62,1.897])box(door,y,.114,.836,y<1?1.061:1.314,.051,storeShadow)
-    box(door,.625,.144,.769,.985,.028,store)
-    taproom(group,door,1.895,.163,.772,1.243)
-    rod(door+.364,1.061,.19,.034,.236,brass)
+    dukeDoor(group,door,1.046,store,true)
     letter('17',store,cream,door,2.717,.126,.32,.184)
     box(1.708,1.632,.097,.323,.411,.072,brass)
     letter('FULLER’S',store,ink,1.708,1.632,.14,.286,.362)
@@ -1004,7 +947,7 @@ export function building({
     letter('Fuller’s',0x8f2029,cream,X(.156),5.068,.015,1.206,.311,0,parent)
     for(const u of [.283,.545,.822])sash(parent,X(u),5.089,.018,1.029,1.684,1,2,cream)
     for(const u of [.183,.348,.51,.873])sash(parent,X(u),1.894,.024,1.321,1.743,1,2,cream,true,'taproom')
-    pubDoor(parent,X(.682))
+    dukeDoor(parent,X(.682),1.427,store)
     for(const u of [.392,.467,.688,.942]){
       const x=X(u)
       box(x,5.285,.226,.043,.049,.527,iron,parent)
@@ -1077,26 +1020,17 @@ export function building({
   }
   function market(){
     const height=3.2, peak=1.68
-    // Pavilion on a masonry base, with a glazed wraparound counter.
+    fishRoom(group,w,d)
     for(const [x,z,a,W] of [[0,0,0,w],[0,-d,Math.PI,w],[half,-d/2,Math.PI/2,d],[-half,-d/2,-Math.PI/2,d]]) {
       const g=pivot(x,0,z,a)
       const front=a===0
-      box(0,1.57,-.612,W-1.03,3.14,.072,0x211e19,g)
-      interior(g,W-.99,3.17,.541,a/8)
-      box(0,.958,-.259,W-1.074,.076,.464,0x7d5c3b,g)
-      for(let j=0;j<Math.floor(W-.96);j++){
-        const x=j+.975-W*.5
-        if(front&&Math.abs(x)<.991)continue
-        bottle(g,x,.996,-.345,.994)
-        mug(g,x+.199,.996,-.213,polished(cream))
-      }
+      face(0,1.94,.07,W-.041,2.09,clearPane,g)
       const divisions=front?3:Math.round(W/1.08)
       for(let j=0;j<divisions;j++) {
         const X=(j+.5-divisions/2)*W/divisions
         const door=j===1&&front
         const U=W/divisions
         box(X,.49,.05,U,.98,.115,door?iron:cream,g)
-        face(X,1.94,.07,U,2.09,glass(),g)
         if(!front) {
           box(X,2.57,.097,U,.07,.12,coal,g)
           box(X,2.79,.084,.04,.51,.055,coal,g)
@@ -1151,7 +1085,7 @@ export function building({
             type(c,'THE OLD FISHMARKET',w/2,102,17,w*.908,sans,.149)
             ornament(c,w/2,146,41)
           })
-          decal(paintwork,x,1.472,.078,1.424,.852,g)
+          decal(paintwork,x,1.317,.084,1.535,.679,g)
         }
       }
     }
@@ -1471,9 +1405,9 @@ export function building({
     if(!arcade||!front||/buzz/i.test(name))return
     // The beam and rail span a whole row. Account for its common datum where
     // a shopfront stands a few centimetres above or below its neighbours.
-    const offsets={'The Ragged Trousers':-.04,'The Pantiles Café':-.023,'Hattons':-.005,
+    const offsets={'The Ragged Trousers':-.04,'The Pantiles Café':-.028,'The Wine Rooms':-.017,'Hattons':-.005,
       'Dee Airey':.016,'Pantiles Bride':.034,'The CakeShed':.098,'Kumquat':-.03,'The Spa Galleries':.06}
-    const copy=name==='Dee Airey'?'Dee Airey Wedding & Portrait Photography':name
+    const copy=name==='The Wine Rooms'?'WR   The Wine Rooms':name==='Dee Airey'?'Dee Airey Wedding & Portrait Photography':name
     const tone=camera?0x112b69:0x30312f
     const W=Math.min(w-.31,.20*copy.length+1.82+(camera?1.5:0))
     const lettering=print('arcade'+name,Math.round(135*W),56,(c,b,h)=>{
@@ -1536,8 +1470,7 @@ export function building({
   }
 
   function shopfront(){
-    const rooms=!camera&&!kitchen
-    const recess=rooms?Math.min(d-.35,5.15):Math.min(1.5,d*.32),panel=signY-.305
+    const recess=Math.min(d-.35,5.15),panel=signY-.305
     const dark=joinery(store)
     const whiteTrim=kitchen||pet||bakehouse
     const panes=bakehouse||jenner||(!front&&(clapboard||rng()>.6))
@@ -1549,12 +1482,11 @@ export function building({
     if(arcade)for(const s of [-1,1]){
       box(s*(half-.028),first*.5,-.578,.184,first+.14,.132,0x645e58)
     }
-    if(!rooms)interior(g,w-.252,3.26,recess-.025)
     const doorW=Math.min(w*.30,hills?1.167:pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
     const centre=ripples||pet||kitchen||camera||w>6.5||rng()<.48
     const start=-half+.27,stop=half-.27
     const left=-half+doorW/2+.386
-    const doorX=hills?stop-doorW/2-.07:pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
+    const doorX=name==='The Wine Rooms'?left:hills?stop-doorW/2-.07:pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
     const packed=cocktail||eggs||/restaurant|café|coffee|tap|bar|cake|trousers|hotel|hatton|wine/i.test(name)
     const doorHeight=pet?2.51:camera||kitchen?2.44:2.36
     const sill=hills?.603:cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
@@ -1634,7 +1566,7 @@ export function building({
       last=x+doorW/2
     }
     openings.push([last,stop])
-    const dressed=rooms&&shopRoom(g,{name,number,seed,width:w-.32,height:3.26,depth:recess-.025,openings})
+    const dressed=shopRoom(g,{name,number,seed,width:w-.32,height:3.26,depth:recess-.025,openings})
     for(const [a,b] of openings){
       const span=b-a
       if(span<.22)continue
@@ -1750,7 +1682,7 @@ export function building({
   }
   if(special)portico()
   else if(duke)tavernFront()
-  else if(camera)arcadeBrand()
+  else if(camera||name==='Hattons')arcadeBrand()
   else if(!kitchen)shopfront()
 
   const spanD=d+(veranda?0:P)

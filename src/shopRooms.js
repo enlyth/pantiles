@@ -18,7 +18,7 @@ const signs={
   wine:()=>board('WINE',['Pinot Noir','Malbec','Merlot','Shiraz','Pinot Grigio','Chardonnay'])
 }
 function theme(name,number){
-  if(/ragged|charlotte|framptons/i.test(name))return 'bar'
+  if(/ragged|charlotte|framptons|wine rooms/i.test(name))return 'bar'
   if(/hattons|cakeshed|söderberg|café|eggs/i.test(name))return 'cafe'
   if(/essence|kirthon|lady|vecchia|kumquat|buzz/i.test(name))return 'dining'
   if(/hotel/i.test(name))return number===58?'hotel':'dining'
@@ -42,6 +42,7 @@ function palette({name,style,seed}){
   const colors={
     'The Grey Lady':[0x92705a,0x352934,0x864745,0x624634],
     'La Casa Vecchia':[0x95372e,walnut,0x302827,0xb77752],
+    'The Wine Rooms':[0xc59476,0x282626,0x603638,0x634339],
     'The Ragged Trousers':[0xeac492,0x342525,oak,0x75503c],
     'The Pantiles Café':[0xe1d7c6,0x254342,0x6d8c84,0x997353],
     'Hattons':[0xf4eddf,0x3e5262,0x92603b,0xab8663],
@@ -288,7 +289,63 @@ function chalk(r,x,y,z,w,h,k){
   r.box(x,y,z,w,h,.069,oak)
   r.plane(x,y,z+.037,w-.076,h-.076,white,signs[k]())
 }
+// The narrow units at Nos. 40 and 44 have a single long bar. Leave the
+// door side clear and turn the racks along the flank of the room.
+function narrowBar(r){
+  const {name,width:w,L,R,B,box,bar,place,panel,plane}=r
+  const tasting=name==='The Wine Rooms'
+  const run=-B-1.64
+  cabinet(r,.04,0,B+.413,w-.38,.864,.54,panel)
+  drinksRack(r,.02,.946,B+.122,w-.48)
+  plane(.03,2.454,B+.116,1.472,.288,white,sign(tasting?'THE WINE ROOMS':'THE RAGGED TROUSERS','#352b27','#fff1cd'))
+  place(R-.106,0,B+.63,-PI/2,()=>{
+    drinksRack(r,run*.5,1.14,0,run,3)
+    cabinet(r,run*.5,0,.187,run,.874,.37,panel)
+  })
+  place(R-1.174,0,B+.804,-PI/2,()=>{
+    cabinet(r,run*.5,0,0,run,1.055,.609,panel)
+    box(run*.5,1.093,0,run+.161,.063,.76,tasting?umber:oak,'grain')
+    bar([-.03,.18,.521],[run,.18,.521],.024,brass,7)
+    for(let j=0;j<3;j++){
+      const x=(j+.55)*run/3
+      pendant(r,x,0,2.12,tasting?'brass':'shade',.82)
+      stool(r,x,.752,true,tasting?ruby:walnut)
+      glass(r,x,1.144,.192,true)
+      if(tasting)wine(r,x-.17,1.127,-.144,j)
+      else{
+        box(x,1.327,.06,.042,.397,.059,brass)
+        box(x,1.499,.064,.125,.101,.083,j===1?ivory:ruby)
+      }
+    }
+  })
+  place(L+.056,0,-2.473,PI/2,()=>{
+    chalk(r,.46,1.82,.07,1.079,1.235,tasting?'wine':'bar')
+    for(const s of [-1,1])picture(r,.28+s*1.491,1.788,.045,.826,.689,painting(s+5))
+    if(!tasting){
+      box(-.19,.33,.29,3.538,.593,.523,panel)
+      box(-.19,.611,.29,3.627,.11,.604,ruby)
+      box(-.19,.792,.081,3.614,.581,.183,ruby)
+      for(const a of [-1.113,.609]){
+        box(a,.411,.872,.094,.819,.094,ink)
+        box(a,.834,.872,.645,.057,.684,oak,'grain')
+        glass(r,a,.87,.737)
+      }
+    }
+  })
+  for(const [a,b] of r.openings)if(b-a>.46){
+    const x=(a+b)*.5
+    box(x,.885,-.254,b-a,.059,.436,oak,'grain')
+    if(tasting){
+      row(a+.088,b-.094,5,(u,step,i)=>wine(r,u,.915,-.292,i))
+      box(x,.97,-.107,b-a-.015,.103,.053,umber)
+    }else{
+      plant(r,x,.91,-.198,.354)
+      glass(r,x+.295,.93,-.208)
+    }
+  }
+}
 function barRoom(r){
+  if(r.width<4.5)return narrowBar(r)
   const {width:w,name,L,R,B,h,accent,panel,box,place,cyl,bar,plane}=r
   const ragged=name==='The Ragged Trousers',cocktail=name==='Charlotte’s'
   const stock=w>7.1?2.27:1.68

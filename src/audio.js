@@ -1,6 +1,7 @@
 import {DefaultLoadingManager} from 'three'
 import {clamp,lerp,ramp,random} from './core.js'
 import {diagonal} from './grades.js'
+import {hattonsInterior} from './hattonsFloor.js'
 import {cameraInterior} from './camerasFloor.js'
 import {mottramInterior} from './mottramFloor.js'
 import {pubInterior} from './pubFloor.js'
@@ -15,7 +16,7 @@ const choose=(count,last)=>{
   return n>=last?n+1:n
 }
 
-const enclosure=(x,z)=>Math.max(pubInterior(x,z),cameraInterior(x,z),mottramInterior(x,z))
+const enclosure=(x,z)=>Math.max(pubInterior(x,z),cameraInterior(x,z),mottramInterior(x,z),hattonsInterior(x,z))
 
 // Four families of sole impacts. The fifth row in the sound bank is a
 // light water layer used only on exposed paving after rain.
@@ -132,15 +133,15 @@ function mix(ctx,master,bank,camera,prefs){
     send.gain.setTargetAtTime(inside>.3?.24:covered?.37:.12,t,.09)
     const breeze=.91+.21*Math.sin(.39*t)+.15*Math.cos(.63*t)
     const canopy=ramp(Math.abs(z-2),26,3)
-    leaves.set((.028+.056*canopy)*breeze*(weather==='dusk'?.63:1),.23*pan(x,1)+.15*Math.cos(.173*t),t)
+    leaves.set((.028+.056*canopy)*breeze*(weather==='night'?.49:weather==='dusk'?.63:1),.23*pan(x,1)+.15*Math.cos(.173*t),t)
     const west=x< -64,south=z>45
     const near=Math.max(ramp(x,72,100),ramp(x,-62,-84),ramp(z,50,77))
     const direction=west?pan(-90,z):south?pan(x,81):pan(109,13)
-    road.set((.067+.119*near)*(weather==='dusk'?.68:1),.42*direction,t)
+    road.set((.067+.119*near)*(weather==='night'?.35:weather==='dusk'?.68:1),.42*direction,t)
     const d=Math.hypot(x-93.43,z-3.67)
     spring.set(.294*ramp(d,15,2)**2,.78*pan(93.43,3.67),t)
     fire.set(.22*pubInterior(x,z)*ramp(Math.hypot(x+29.7,z-68.7),9,1),.66*pan(-29.7,68.7),t)
-    if(t>birdAt&&inside<.15){
+    if(weather!=='night'&&t>birdAt&&inside<.15){
       const trees=streetTrees.filter(([,u,v])=>Math.hypot(u-x,v-z)<36)
       perch=trees[Math.floor(Math.random()*trees.length)]
       if(perch){
@@ -151,7 +152,7 @@ function mix(ctx,master,bank,camera,prefs){
     }
     if(perch){
       const [,u,v]=perch
-      bird.set(.074*ramp(Math.hypot(u-x,v-z),47,4),.8*pan(u,v),t)
+      bird.set(weather==='night'?0:.074*ramp(Math.hypot(u-x,v-z),47,4),.8*pan(u,v),t)
     }
     // Music belongs to a place. It recedes as the listener walks away.
     const stage=ramp(Math.hypot(x+32.52,z-6.91),27,3)
