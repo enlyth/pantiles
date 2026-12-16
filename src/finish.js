@@ -105,8 +105,8 @@ void main(){
   #include <colorspace_fragment>
   gl_FragColor.rgb+=(noise(gl_FragCoord.xy)-.5)*.012;
 }`
-export function finish(renderer,camera,compact) {
-  const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:compact?0:4,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+export function finish(renderer,camera) {
+  const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
   const aoTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   const uniforms={rain:{value:0},vertical:{value:new T.Vector3()},zMap:{value:color.depthTexture},sceneMap:{value:color.texture},aoMap:{value:aoTarget.texture},pixel:{value:new T.Vector2()},clip:{value:new T.Vector2(camera.near,camera.far)},cone:{value:new T.Vector2()}}
   const glow=Array.from({length:4},()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}))
@@ -117,7 +117,12 @@ export function finish(renderer,camera,compact) {
   const quad=fragmentShader=>new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false}))
   const ambient=quad(occlusion),final=quad(grade),bright=quad(brightPass),blur=quad(scatterPass)
   const size=new T.Vector2()
-  return (scene,scatter)=>{
+  return (scene,scatter,compact)=>{
+    const samples=compact?0:4,ratio=compact?.61:1
+    if(color.samples!==samples){
+      color.dispose()
+      color.samples=samples
+    }
     uniforms.scatter.value=scatter
     renderer.getDrawingBufferSize(size)
     if(size.x!==color.width||size.y!==color.height){
@@ -125,9 +130,10 @@ export function finish(renderer,camera,compact) {
         const divisor=4<<i
         glow[i].setSize(Math.ceil(size.x/divisor),Math.ceil(size.y/divisor))
       }
-      color.setSize(size.x,size.y);aoTarget.setSize(size.x,size.y)
+      color.setSize(size.x,size.y)
       uniforms.pixel.value.set(1/size.x,1/size.y)
     }
+    aoTarget.setSize(Math.round(size.x*ratio),Math.round(size.y*ratio))
     const tangent=Math.tan(camera.fov*Math.PI/360)
     uniforms.cone.value.set(tangent*camera.aspect,tangent)
     renderer.setRenderTarget(color);renderer.render(scene,camera)

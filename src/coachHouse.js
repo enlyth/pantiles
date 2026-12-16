@@ -1,7 +1,7 @@
 // Three glazed carriage bays and the descending stable wings of Sussex Mews.
 // See data/passage/coach.md for photographic and laser references.
 import * as T from 'three'
-import {place,group,box,mesh,bar,cyl,paint,buffers,tex,PI,cos,sin,lerp,random,clamp} from './core.js'
+import {textureFile,place,group,box,mesh,bar,cyl,paint,buffers,tex,PI,cos,sin,lerp,random,clamp} from './core.js'
 import {ground,disc,hit} from './ground.js'
 import {flowers} from './architecture.js'
 import {ivory,dark,iron,lead,brass,zinc,roofTile,blockStone,masonry,wallFrame,pipe,caption,plate,artwork} from './masonry.js'
@@ -10,14 +10,7 @@ import {plank} from './timber.js'
 
 const frame=(g,x,y,z,r=0)=>place(g,group(),x,y,z,r)
 const shade=0x211e1c,ghost=0xbfbcb2
-const loader=new T.TextureLoader()
-function scan(name,gl=false){
-  const map=loader.load('./passage/brick_wall_09'+name+'.webp')
-  if(!gl)map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=8
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  return map
-}
+const scan=(name,gl=false)=>textureFile('passage/brick_wall_09'+name+'.webp',!gl,8)
 const brick=new T.MeshStandardMaterial({
   map:scan(''),normalMap:scan('_n',true),normalScale:new T.Vector2(.84,.84),
   roughness:.9,color:0xffeae2,side:T.DoubleSide

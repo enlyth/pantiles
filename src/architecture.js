@@ -1,11 +1,12 @@
 import * as T from 'three'
+import {textureFile} from './core.js'
 import {hangingBasket} from './furniture.js'
 
 // All dimensions in metres. Street is +Z. The upper walk arcade is built
 // separately so its cornice, deck and railings can bridge adjoining premises.
 const cube = new T.BoxGeometry(), plane = new T.PlaneGeometry()
 const post = new T.CylinderGeometry(0.5, 0.5, 1, 8)
-const mats = new Map(), textures = new Map(), loader = new T.TextureLoader()
+const mats = new Map()
 function cached(key, make) {
   if (!mats.has(key)) mats.set(key, make())
   return mats.get(key)
@@ -18,14 +19,7 @@ function tint(color, strength) {
   return new T.Color(color).multiplyScalar(strength).getHex()
 }
 export function bitmap(name) {
-  if (!textures.has(name)) {
-    const map = loader.load('./architecture/'+name+'.webp')
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    map.anisotropy = 4
-    if (!name.endsWith('_n')) map.colorSpace = T.SRGBColorSpace
-    textures.set(name,map)
-  }
-  return textures.get(name)
+  return textureFile('architecture/'+name+'.webp',!name.endsWith('_n'))
 }
 function stone(name,color=0xffffff) {
   return cached(name+color,()=>new T.MeshStandardMaterial({

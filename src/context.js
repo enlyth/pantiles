@@ -1,28 +1,26 @@
 // The outskirts behind the hand-modelled Pantiles. See data/geo/README.md for sources.
 // s goes northeast, t goes southeast. AOD values are reduced by the scene's 80.6m datum.
 import * as T from 'three'
+import { church, nearbyCorner } from './church.js'
 import surroundings from '../data/geo/context.json' with { type: 'json' }
-import { box, cyl, bar, mesh, group, buffers, place, paint, random } from './core.js'
+import { box, cyl, mesh, group, buffers, place, paint, random, textureFile } from './core.js'
 
-const { PI, hypot, max, min, round, cos, sin } = Math
+const { PI, hypot, max, min, round } = Math
 const ivory = 0xe6dfd0, lead = 0x535966, metal = 0x363c3e, lintel = 0xb4a38e
-const cache = new Map(), stoneMaps = new Map()
+const cache = new Map()
 function material(key, color, build, roughness = .86) {
   if (!cache.has(key)) {
     if (typeof document === 'undefined') return paint(color)
     const map = build()
     map.colorSpace = T.SRGBColorSpace
     map.wrapS = map.wrapT = T.RepeatWrapping
-    map.anisotropy = 4
+    if (map.isCanvasTexture) map.anisotropy = 4
     cache.set(key, new T.MeshStandardMaterial({map, color, roughness}))
   }
   return cache.get(key)
 }
 function stone(name, color = 0xffffff) {
-  return material(name + color, color, () => {
-    if (!stoneMaps.has(name)) stoneMaps.set(name, new T.TextureLoader().load('./architecture/' + name + '.webp'))
-    return stoneMaps.get(name)
-  })
+  return material(name + color, color, () => textureFile('architecture/' + name + '.webp'))
 }
 
 function panel(parent, c, w, h, x, y, z, u = 1, v = 1) {
@@ -157,114 +155,6 @@ function terrace(parent, {id,name,points,lidar}) {
   }
 }
 
-function clockFace() {
-  return material('KCM clock',0xffffff,()=>{
-    const canvas=document.createElement('canvas')
-    canvas.width=canvas.height=256
-    const ctx=canvas.getContext('2d')
-    ctx.translate(128,128)
-    ctx.fillStyle='#242934'
-    ctx.fillRect(-128,-128,256,256)
-    ctx.fillStyle=ctx.strokeStyle='#e6c583'
-    ctx.lineWidth=4
-    ctx.beginPath()
-    ctx.arc(0,0,124,0,PI*2)
-    ctx.stroke()
-    ctx.font='26px serif'
-    ctx.textAlign='center'
-    for(const numeral of 'XII I II III IIII V VI VII VIII IX X XI'.split(' ')) {
-      ctx.fillText(numeral,0,-88)
-      ctx.rotate(PI/6)
-    }
-    ctx.rotate(.85)
-    ctx.fillRect(-3,-94,6,109)
-    ctx.rotate(2.1)
-    ctx.fillRect(-6,-58,12,72)
-    return new T.CanvasTexture(canvas)
-  })
-}
-
-// Seven Y-tracery lights on London Road and three on the gable front.
-function churchWindow(g,x) {
-  const glass=0x293036
-  const radius=.75, base=1.44, head=5.58
-  panel(g,glass,1.5,head-base,x,(base+head)/2,.024)
-  mesh(g,new T.CircleGeometry(radius,16,0,PI),glass,x,head,.024)
-  mesh(g,new T.TorusGeometry(radius,.057,4,16,PI),ivory,x,head,.069)
-  for(let i=-3;i<=3;i++) box(g,i%3===0?ivory:lead,x+i*.25,(head+base)/2,.073,i%3===0?.072:.022,head-base,.043)
-  for(let i=0;i<15;i++) box(g,lead,x,base+i*.30,.052,1.5,.022,.035)
-  for(const d of [-1,1]) bar(g,ivory,[x,head,.08],[x+d*.45,head+.59,.08],.04)
-  box(g,ivory,x,base,.095,1.7,.09,.22)
-}
-
-function church(parent) {
-  const g=place(parent,group(),132.15,.13,38.4,.162)
-  g.name='King Charles the Martyr'
-  const brick=stone('red_bricks_04',0xd0b4a8)
-  const tile=stone('roof_slates_03',0xf4b3a1)
-  for (const dir of [-1,1]){
-    const side=place(g,group(),0,0,9.8*dir,dir===1 ? 0 : PI)
-    panel(side,brick,18.2,9.25,0,2.625,0,7,3.6)
-    box(side,ivory,0,7.07,0,18.2,.51,.36)
-    for(let i=-3;i<=3;i++) churchWindow(side,i*2.54)
-    for(const x of [-8.66,-3.84,3.84,8.66]){
-      box(side,0x894f39,x,3,.2,.36,6.1,.53)
-      cyl(side,lintel,x,6.33,.2,.4,.05,.6,4).rotation.y=PI/4
-    }
-    for(const x of [-5.08,5.08]){
-      box(side,0x783a33,x,1.6,.54,2.8,3.2,1.12)
-      box(side,0x661d24,x,1.34,1.12,1.77,2.68,.12)
-      box(side,0x441d1b,x,1.34,1.2,.045,2.69,.08)
-      for(const dx of [-.44,.44]) {
-        for(const y of [.61,1.88]) box(side,0x74262c,x+dx,y,1.20,.69,1.02,.045)
-      }
-      box(side,lintel,x,3.28,.6,3.16,.38,1.42)
-      box(side,0x615141,x,3.51,.6,3.3,.13,1.53)
-      for(const dx of [-1.13,1.13]) box(side,0x9b5941,x+dx,1.52,1.1,.38,3,.42)
-    }
-    const end=place(g,group(),9.1*dir,0,0,dir*PI/2)
-    panel(end,brick,19.6,9.25,0,2.625,0,7.5,3.6)
-    for(const xx of [-7.05,-1.94,4.94]) churchWindow(end,xx)
-    if(dir===-1) {
-      box(end,ivory,-4.525,4.4,.05,1.18,1.5,.07)
-      for(let k=-3;k<=3;k++) bar(end,lead,[-4.525,4.91,.12],[-4.525+k*.15,3.86,.12],.009,4)
-      bar(end,metal,[-4.525,4.91,.13],[-4.525,4.28,.42],.035,4)
-    }
-    for(const x of [-4.9,4.9]) {
-      mesh(end,buffers([-4.9,7.25,0,4.9,7.25,0,0,11.57,0],[0,1,2],[0,0,3.76,0,1.88,1.66]),brick,x)
-      for(const d of [-1,1]) bar(end,lintel,[x,11.6,.025],[x+5*d,7.19,.025],.14,5)
-    }
-    for(const z of [-4.9,4.9]) {
-      const slope=panelSloped(tile,dir)
-      place(g,slope,0,9.36,z+2.49*dir)
-    }
-  }
-  const belfry=place(g,group(),-8.05,0,3.72)
-  box(belfry,ivory,0,11.58,0,2.85,4.22,2.85)
-  box(belfry,ivory,0,13.7,0,3.24,.31,3.24)
-  for(let i=0;i<4;i++){
-    const side=place(belfry,group(),0,0,0,i*PI/2)
-    mesh(side,new T.CircleGeometry(1.04,32),clockFace(),0,12.27,1.44)
-    for(const x of [-1.28,1.28]) box(side,ivory,x,12.32,1.44,.17,2.41,.13)
-  }
-  cyl(belfry,ivory,0,14,0,1.53,1.53,.49,8)
-  cyl(belfry,0x38393a,0,14.96,0,1.06,1.06,1.54,8)
-  for(let i=0;i<8;i++){
-    const a=i*PI/4
-    cyl(belfry,ivory,1.22*cos(a),14.96,1.22*sin(a),.17,.17,1.64,6)
-  }
-  cyl(belfry,ivory,0,15.76,0,1.57,1.54,.22,8)
-  mesh(belfry,new T.SphereGeometry(1.48,12,6,0,2*PI,0,PI/2),lead,0,15.8,0).scale.y=.76
-  cyl(belfry,lead,0,17.32,0,.31,.045,1.22,8)
-  cyl(belfry,0xb09653,0,18,0,.057,.044,.92,6)
-  box(belfry,0xb09653,0,18.32,0,1.1,.079,.08)
-}
-function panelSloped(tile,dir) {
-  const g=group()
-  panel(g,tile,18.6,6.78,0,0,0,6.2,2.26)
-  g.children[0].rotation.x=-PI/2+dir*.72
-  return g
-}
 export function context() {
   const g=group()
   g.name='Surrounding streets'
@@ -274,8 +164,16 @@ export function context() {
   for (const building of surroundings) {
     if (detailed.has(building.id)) continue
     if (building.id===162961896) church(g)
+    else if (building.id===1553638822||building.id===1553646750) nearbyCorner(g,building)
     else terrace(g,building)
   }
+  // At the mouth of The Pantiles the northward view extends beyond the
+  // original crop. Keep the openings at the High Street junction.
+  for(const row of [
+    {id:1553646747,points:[[195.4,27.4],[208.2,27],[210.3,28.2],[211.6,39.8],[195.5,36.4]],lidar:[83.5,96.2,97.9,99.1]},
+    {id:1553664201,points:[[220.8,26.6],[236.8,25.4],[237.9,40.8],[222,42]],lidar:[84.2,97,97.4,98]},
+    {id:1553664202,points:[[236.8,25.4],[245.3,24.8],[246.7,43.7],[238.1,44.3]],lidar:[84.6,94,96,97.6]}
+  ]) terrace(g,row)
   g.traverse(o=>{ if(o.isMesh) o.castShadow=o.receiveShadow=true })
   return g
 }

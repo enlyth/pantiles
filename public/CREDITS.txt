@@ -9,11 +9,9 @@ Elevation data © Environment Agency copyright and/or database right 2022
 https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
 Three.js is distributed under the MIT licence. See THREE-LICENSE.txt.
-Ash leaf spray from Daniel Greenheck's EZ Tree, MIT. See textures/EZ-Tree-LICENSE.txt.
-https://github.com/dgreenheck/ez-tree
 
 Material scans, sky and interior panoramas under CC0 from https://polyhaven.com/
-kloofendal_48d_partly_cloudy_puresky / bark_platanus / gravelly_sand /
+kloofendal_48d_partly_cloudy_puresky / gravelly_sand /
 brick_pavement_02 / cobblestone_floor_03 / square_pavers / stone_pavers /
 white_plaster_02 / art_studio / comfy_cafe / decor_shop / red_bricks_04 /
 roof_slates_03 / warm_bar / warm_restaurant / white_stucco_02 /

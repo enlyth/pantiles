@@ -15,7 +15,7 @@ for(const folder of ['textures','architecture','trees','sussex','passage','light
     assets[key]=[mime,readFileSync('dist/'+key).toString('base64')]
   }
 }
-const license=['node_modules/three/LICENSE','public/textures/EZ-Tree-LICENSE.txt','public/CREDITS.txt'].map(read).join('\n\n')
+const license=['node_modules/three/LICENSE','public/CREDITS.txt'].map(read).join('\n\n')
 const file=page
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)">/,(_,css)=>'<style>'+read('dist/'+css)+'</style>')
   .replace(/<script type="module"[^>]*src="([^"]+)"><\/script>/,(_,js)=>{

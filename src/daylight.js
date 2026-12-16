@@ -199,10 +199,19 @@ export async function daylight(renderer,scene,compact,initial){
   ])
   const glass=!!(field&&pan)
   const sun=new T.DirectionalLight()
-  const resolution=Math.min(renderer.capabilities.maxTextureSize,compact?4096:8192)
   sun.castShadow=true
-  sun.shadow.mapSize.set(resolution,Math.round(resolution*(compact?.625:.75)))
-  sun.shadow.bias=-.000045;sun.shadow.normalBias=.017;sun.shadow.radius=2.04
+  function shadows(low){
+    const size=Math.min(renderer.capabilities.maxTextureSize,low?3584:8192)
+    const height=Math.round(size*(low?.625:.75))
+    if(sun.shadow.mapSize.x===size&&sun.shadow.mapSize.y===height)return
+    sun.shadow.map?.dispose()
+    sun.shadow.map=null
+    sun.shadow.mapSize.set(size,height)
+    sun.shadow.radius=low?1.36:2.04
+    renderer.shadowMap.needsUpdate=true
+  }
+  shadows(compact)
+  sun.shadow.bias=-.000045;sun.shadow.normalBias=.017
   const sky=new T.HemisphereLight(0xc3dcff,0xffefdc,1.25)
   scene.add(sun,sun.target)
   scene.add(sky)
@@ -245,6 +254,7 @@ export async function daylight(renderer,scene,compact,initial){
   const previous=new T.Vector3(500,0,0)
   let last=0
   return {
+    shadows,
     expose(position){
       const s=times[current]
       let exposure=s.exposure

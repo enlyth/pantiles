@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {graphicsBudget} from './textures.js'
 import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
@@ -6,16 +7,28 @@ import {finish} from './finish.js'
 import {visibility} from './visibility.js'
 import {world} from './world.js'
 
-export const renderer=new T.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true,powerPreference:'high-performance'})
+function createRenderer(){
+  // The HDR target already does multisampling, so a second multisampled
+  // buffer on the canvas would only anti-alias a full-screen rectangle.
+  const canvas=document.getElementById('scene')
+  try{return new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}
+  catch(error){
+    const phase=document.getElementById('phase')
+    if(phase)phase.textContent='WebGL 2 is unavailable. Enable hardware acceleration to explore the walk.'
+    throw error
+  }
+}
+export const renderer=createRenderer()
 export const camera=new T.PerspectiveCamera(64,1,.113,310),scene=new T.Scene()
 camera.rotation.order='YXZ'
 const compact=matchMedia('(max-width:800px), (pointer:coarse)').matches
-const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera,compact) : scene=>renderer.render(scene,camera)
+const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera) : scene=>renderer.render(scene,camera)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
-let staticScene,lighting,filterScene
+let staticScene,lighting,filterScene,budget
+const economy=()=>quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
 export async function setTime(time){
   await lighting.set(time)
   draw()
@@ -23,7 +36,7 @@ export async function setTime(time){
 }
 export const getTime=()=>lighting.current
 export async function prepare(ready,initial='day'){
-  const illumination=daylight(renderer,scene,compact,initial)
+  const illumination=daylight(renderer,scene,economy(),initial)
   ready('Building the promenade')
   await new Promise(r=>setTimeout(r,45))
   staticScene=batch(world())
@@ -38,6 +51,8 @@ export async function prepare(ready,initial='day'){
   }
   ready('Setting the light')
   await new Promise(r=>setTimeout(r,45))
+  budget=graphicsBudget(staticScene)
+  budget(economy())
   lighting=await illumination
   lighting.attach(staticScene)
 }
@@ -53,6 +68,8 @@ export function setZoom(value){
 export function resize(mode=quality){
   if(mode!==quality)scale=1
   quality=mode
+  budget?.(economy())
+  lighting?.shadows(economy())
   const w=innerWidth,h=Math.max(1,innerHeight)
   camera.aspect=w/h
   setZoom(zoom)
@@ -81,6 +98,6 @@ export function draw(occlusion=true){
   // at a corner where the eye and the sun see entirely different blocks.
   if(renderer.shadowMap.needsUpdate)for(const o of staticScene.children)o.visible=true
   else filterScene(camera,occlusion)
-  composite(scene,lighting.expose(camera.position))
+  composite(scene,lighting.expose(camera.position),economy())
 }
 resize()

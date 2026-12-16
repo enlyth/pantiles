@@ -28,6 +28,7 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 - Aim the central dot at the paving and press **E** or click to walk there. With the cursor free, use **Shift + click** on the ground.
 - Press **M** for the map. Choose **Walk to** and select **Sussex Arms** for a guided walk via Coach and Horses Passage. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.
 - **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour, dusk and after rain. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
+- Select **Performance** under **H** for smaller textures, lighter shadows and a lower drawing resolution. **Adaptive** selects the smaller textures on phones and low-memory devices.
 - On touchscreens use the left stick, swipe to look, pinch to zoom and tap the ground to walk.
 
 The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. The Chalybeate Spring is by the Bath House at the opposite end.
@@ -42,12 +43,12 @@ This is an artistic reconstruction. The terrace alignments, height changes and m
 
 ## Reference material
 
-- [Passage, surveyed levels and the western loop](data/passage/README.md) · [Sussex Arms survey](data/sussex/README.md) · [Tree survey and botanical modelling](data/trees/README.md) · [Taproom photographs](https://camra.org.uk/pubs/mad-dog-brewery-taproom-tunbridge-wells-128454)
+- [Passage, surveyed levels and the western loop](data/passage/README.md) · [Sussex Arms survey](data/sussex/README.md) · [Coach house](data/passage/coach.md) · [Church and Nevill Street](data/geo/church.md) · [Tree survey and botanical modelling](data/trees/README.md) · [Taproom photographs](https://camra.org.uk/pubs/mad-dog-brewery-taproom-tunbridge-wells-128454)
 - [Search the local visual studies](data/refs/gallery.html). There are 176 source images, including 31 architectural views, 110 streetscape records and 35 studies of the Bath House and spring. Each entry links to its own source and reuse terms. The original images are for local reference. Run `python3 scripts/references.py` to populate the local gallery after cloning.
 - [Site plan](data/geo/plan.png), [terrain](data/geo/ground.png), [first-return LiDAR](data/geo/surface.png), [survey and coordinate notes](data/geo/README.md) and [building data](public/geo/pantiles.json). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Elevations © Environment Agency copyright and/or database right 2022, Open Government Licence v3.0.
 - [2026 estate directory](https://thepantiles.com/wp-content/uploads/2026/05/The-Pantiles-Store-Directory.pdf) for the shop sequence and named passages.
 - [Historic building assessment for numbers 62–64](https://docs.planning.org.uk/20210722/238/QVS5SOTYFS100/oj288wc6al75ynnl.pdf), [colonnade repairs](https://docs.planning.org.uk/20260518/238/TEQ76PTYFGM00/en420afrc9ru815c.pdf) and [bandstand site photographs and plan](https://docs.planning.org.uk/20251024/238/T46EWYTYJ6W00/gyjo880ro5f95jgf.pdf).
-- [Architecture notes](data/architecture/README.md), [street furniture notes](data/furniture/README.md) and [runtime asset credits](public/CREDITS.txt). Material scans, the sky and the illustrative interiors come from [Poly Haven](https://polyhaven.com/license) under CC0. The ash spray is from [EZ Tree](public/textures/EZ-Tree-LICENSE.txt). Three.js is provided under its [MIT licence](public/THREE-LICENSE.txt).
+- [Architecture notes](data/architecture/README.md), [street furniture notes](data/furniture/README.md) and [runtime asset credits](public/CREDITS.txt). Material scans, the sky and the illustrative interiors come from [Poly Haven](https://polyhaven.com/license) under CC0. The lime and ginkgo foliage uses an [original texture atlas](data/trees/make-foliage.mjs). Three.js is provided under its [MIT licence](public/THREE-LICENSE.txt).
 
 ## Build and verification
 
@@ -61,6 +62,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `npx playwright install chromium firefox webkit` | Install the browser engines for the test scripts |
 | `npm test` | Build and check 18 routes, the map, keyboard and pointer input, reset, and emulated touch controls |
 | `node scripts/clearance.mjs --strict` | Probe the walkable area every 5 cm for geometry and headroom problems |
+| `node scripts/visibility.mjs` | Compare rendered views with hidden scenery enabled and disabled |
 | `node scripts/windows.mjs` | Check individual upper panes for depth flicker out to 175 metres |
 | `node scripts/routes.mjs` | Check the full walking circuit and 45 routes, including the pub threshold |
 | `node scripts/walkthrough.mjs` | With the dev server running, follow the route to the Sussex Arms in the browser |

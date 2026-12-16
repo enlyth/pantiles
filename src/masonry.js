@@ -1,17 +1,14 @@
 // Facade components for the mews. Each elevation uses metres from its left
 // jamb, real world heights and the street-facing normal as positive local Z.
 import * as T from 'three'
-import {group,box,cyl,mesh,place,paint,bar,buffers,pbr,PI,sin,cos,lerp,clamp,random} from './core.js'
+import {textureFile,group,box,cyl,mesh,place,paint,bar,buffers,pbr,PI,sin,cos,lerp,clamp,random} from './core.js'
 import {hit} from './ground.js'
 
 export const iron=paint(0x24282a,.45,.47),ivory=paint(0xf4f1e7,.65),lead=paint(0x535759,.59,.36)
 export const dark=paint(0x181a1b,.57,.12),brass=paint(0xe4b86a,.32,.73),zinc=paint(0xa2a5a4,.45,.7)
-const fresnelMap=new T.TextureLoader()
 function limewash(){
-  const map=fresnelMap.load('./architecture/white_stucco_02.webp')
-  const normalMap=fresnelMap.load('./architecture/white_stucco_02_n.webp')
-  map.colorSpace=T.SRGBColorSpace
-  for(const m of [normalMap,map]){m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=4}
+  const map=textureFile('architecture/white_stucco_02.webp')
+  const normalMap=textureFile('architecture/white_stucco_02_n.webp',false)
   return new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.32,.32),roughness:.81})
 }
 export const render=limewash(),brick=pbr('brick_wall_006',0xf3e4db,.65),honey=pbr('brick_wall_07',0xdfc8bb,.79)

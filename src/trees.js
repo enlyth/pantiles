@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {group,random,mesh,buffers,PI,sin,cos,clamp,lerp} from './core.js'
+import {textureFile,group,random,mesh,buffers,PI,sin,cos,clamp,lerp} from './core.js'
 
 // Tilia and the car park ginkgo. Locations from the 2025 survey corrected to
 // the modelled kerb, OSM tree positions and bandstand. Dimensions are estimates
@@ -41,14 +41,7 @@ export const streetTrees=[
 
 const V=(...a)=>new T.Vector3(...a),up=V(0,1,0)
 const TAU=PI*2,radial=(a,r,y=0)=>V(r*cos(a),y,r*sin(a))
-const loader=new T.TextureLoader()
-function texture(name,srgb=true){
-  const map=loader.load('./trees/'+name+'.webp')
-  if(srgb)map.colorSpace=T.SRGBColorSpace
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  map.anisotropy=6
-  return map
-}
+const texture=(name,srgb=true)=>textureFile('trees/'+name+'.webp',srgb)
 function barkMaterial(name,tint,strength){
   return new T.MeshStandardMaterial({
     map:texture(name+'_diff'),normalMap:texture(name+'_nor_gl',false),

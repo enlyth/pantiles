@@ -14,6 +14,7 @@ console.log('startup',Date.now()-start)
 await pg.waitForTimeout(650)
 console.log(await pg.evaluate(()=>{const {renderer}=pantiles,g=renderer.getContext();return [g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),renderer.info.render,renderer.info.memory]}))
 const views={
+  nevill:[103.67,20.57,-.705,.242],
   carpets:[11.211,20.501,-1.583,.042],gallery:[16.79,20.368,-1.545,.037],rugdoor:[13.594,20.93,-1.712,.163],
   fwall:[17.95,3.15,.88,.12],wall:[32.32,2.68,1.17,-.14],linden:[-78.95,1.12,-2.87,-.3],
   drain:[25,2.7,.21,-.66],root:[42,-2.98,-.9,-.45],railing:[-20.41,13.12,2.76,.09],

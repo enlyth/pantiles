@@ -1,23 +1,14 @@
 // The return from Sussex Mews to the Lower Walk. The context geometry for the
 // octagonal hall is replaced here using the 17 November 2018 LiDAR flight.
 import * as T from 'three'
-import {group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
+import {textureFile,group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
 import {ground,hit,disc} from './ground.js'
 import {bench,lamp} from './furniture.js'
 
 const ink=0x20292b,trim=0xe5e3d8,lead=0x434944
 const metal=paint(0x3b4141,.57,.47),steel=paint(0x747975,.47,.53)
 const windowGlass=paint(0x4d636b,.23,.45)
-const textureCache=new Map()
-function texture(name,srgb=true){
-  if(!textureCache.has(name)){
-    const tex=new T.TextureLoader().load('./'+name+'.webp')
-    if(srgb)tex.colorSpace=T.SRGBColorSpace
-    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=6
-    textureCache.set(name,tex)
-  }
-  return textureCache.get(name)
-}
+const texture=(name,srgb=true)=>textureFile(name+'.webp',srgb)
 function surface(name,tint,normal=.65){
   const path='architecture/'+name
   return new T.MeshStandardMaterial({map:texture(path),color:tint,roughness:.84,

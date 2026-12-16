@@ -34,15 +34,18 @@ export function paint(color,roughness=.78,metalness=0){
   if(!colors.has(k))colors.set(k,new T.MeshStandardMaterial({color,roughness,metalness}))
   return colors.get(k)
 }
-export function tex(name,srgb=true) {
-  if(!textures.has(name)){
-    const t=loader.load('./textures/'+name)
+// A photograph shared by several blocks has one source and one GPU upload.
+export function textureFile(path,srgb=true,anisotropy=6){
+  const id=(srgb?'color/':'data/')+path
+  if(!textures.has(id)){
+    const t=loader.load('./'+path)
     if(srgb)t.colorSpace=T.SRGBColorSpace
-    t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8
-    textures.set(name,t)
+    t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
+    textures.set(id,t)
   }
-  return textures.get(name)
+  return textures.get(id)
 }
+export const tex=(name,srgb=true)=>textureFile('textures/'+name,srgb,8)
 export function pbr(name,color=0xffffff,strength=.7) {
   return new T.MeshStandardMaterial({map:tex(name+'_diff.webp'),normalMap:tex(name+'_nor_gl.webp',false),normalScale:new T.Vector2(strength,strength),roughness:.86,color})
 }

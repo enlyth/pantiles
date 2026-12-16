@@ -2,7 +2,7 @@
 // centre of the east-facing wall, immediately behind the white entrance lobby.
 // See data/sussex for the survey, photographs and choices behind this model.
 import * as T from 'three'
-import {PI, sin, cos, random, group, place, mesh, box, paint, cyl, bar as rod, buffers, pbr} from './core.js'
+import {textureFile, PI, sin, cos, random, group, place, mesh, box, paint, cyl, bar as rod, buffers, pbr} from './core.js'
 
 const ink=0x252421, zinc=0x515654, ivory=0xe2e0d7, slate=0x526169
 const sea=0x295262, wood=0x644434, brass=0xa4793a
@@ -120,14 +120,7 @@ function programme(){
   })
 }
 
-const brickLoader=new T.TextureLoader()
-function archMap(name,normal=false){
-  const t=brickLoader.load('./architecture/'+name+'.webp')
-  if(!normal)t.colorSpace=T.SRGBColorSpace
-  t.wrapS=t.wrapT=T.RepeatWrapping
-  t.anisotropy=8
-  return t
-}
+const archMap=(name,normal=false)=>textureFile('architecture/'+name+'.webp',!normal)
 function pubMaterial(tag,options){
   const m=new T.MeshStandardMaterial(options)
   m.userData.pubLight=tag

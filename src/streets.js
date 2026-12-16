@@ -26,7 +26,7 @@ function sign(g,text,x,y,z,angle,w){
 export function streets(g,plant){
   // The Common rises behind London Road. Its tree line is visible through the passages.
   for(let i=0;i<18;i++)plant(-90+i*11,-43+5*Math.cos(i),1.55+i%3*.18,true)
-  for(const [x,z] of [[-15,-32],[-22,-34],[79,-27],[94,-17],[126,29],[-92,-3],[-93,13],[63,33]])plant(x,z,1.26,true)
+  for(const [x,z] of [[-15,-32],[-22,-34],[79,-27],[94,-17],[141.6,15.5],[-92,-3],[-93,13],[63,33]])plant(x,z,1.26,true)
   const park=pbr('gravelly_sand',0x779755)
   box(g,park,0,.2,-67,240,.67,50)
   const stone=pbr('stone_pavers',0xeae7e2,.36)
