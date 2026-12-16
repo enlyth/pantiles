@@ -14,10 +14,36 @@ const southCourt=[[-11,.17],[-6,.29],[0,.34],[10,.34],[14,.46]]
 const northCourt=[[-11,.17],[-8,.2],[0,.26],[8,.22],[13,.24]]
 const passage=[[21,.11],[23.5,.15],[33,.28],[36,.29],[42,.33],[49,.29],[57,.24],[62,.22]]
 export const patioHeight=x=>-.38+.55*ramp(x,-12.05,-10.95)
+// Linden Park car park has two levels, with Sussex Mews between them.
+// Profile the visible ramps separately. Walls conceal the transitions between
+// the two parking floors. See data/geo/auction.md for the source sections.
+const uphill=[[46,-1.12],[54,-.98],[60,-.80],[65,-.59],[70,-.32],[75,-.06],[80,.27],[90,1.85]]
+const apron=[[46,-1.02],[54,-.85],[60,-.62],[65,-.28],[68,-.06],[71,.40],[73.4,.7],[76,.72],[80,.81],[90,1.94]]
+export const auctionSteps={x:-41.44,start:70.22,count:10,run:.373,foot:-.94,top:.70}
+function auctionLevel(x,z,low){
+  if(z<=46||x> -40.43)return low
+  if(x< -71.84){
+    const road=lerp(profile(z,uphill),profile(z,apron),ramp(x,-78.8,-71.9))
+    return lerp(low,road,ramp(z,46,50))
+  }
+  const deck=.70+.055*ramp(z,74.1,76)
+  if(x> -42.43){
+    const {start,count,run,foot,top}=auctionSteps
+    const stair=lerp(foot,top,ramp(z,start,start+count*run))
+    return lerp(low,z>=74.1?deck:stair,ramp(z,69,start))
+  }
+  if(z>=74.75)return deck
+  if(x> -44.93&&z>=68.4)return lerp(low,-2.03,ramp(z,68.4,74.4))
+  if(z>=68.55||(x> -63.42&&x<= -55.2&&z>=67.58)||(x> -56.2&&x< -50.84&&z>=63.85))return deck
+  // The covered parking exit is centred on (-50.2,59.2). Its ramp rises
+  // by just over a metre across the gap between the hall and the lane.
+  const rampOut=lerp(-2.04,low,ramp(x,-50.15,-43.91))
+  return z<49.87?low:rampOut
+}
 export function grade(x,z,original){
   if(x<-70){
     const pavement=lerp(original,linden(z),ramp(x,-70,-78))
-    return lerp(pavement,profile(x,returnRoad),ramp(z,30,43))
+    return auctionLevel(x,z,lerp(pavement,profile(x,returnRoad),ramp(z,30,43)))
   }
   if(x> -5&&x<17&&z>8&&z<21){
     // Level paving at the foot of the cellar steps (2018 return cluster).
@@ -31,7 +57,7 @@ export function grade(x,z,original){
   if(x<-32){
     const elbow=lerp(profile(x,returnRoad),profile(z,serviceLane),ramp(x,-52,-41))
     const turn=lerp(elbow,profile(x,lane),ramp(z,64,72))
-    return lerp(street,turn,ramp(z,33,42))
+    return auctionLevel(x,z,lerp(street,turn,ramp(z,33,42)))
   }
   if(z<61.5){
     const service=lerp(street,profile(z,serviceLane),ramp(z,33,42))

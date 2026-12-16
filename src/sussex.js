@@ -445,9 +445,42 @@ function gutter(p,w,y,depth=.135){
   const count=Math.ceil(w/1.57)
   for(let i=0;i<count;i++)box(p,iron,(i+.5)*w/count-w/2,y-.07,depth/2,.034,.079,depth+.032)
 }
-function billboard(p,m,x,y){
+// The single dark gig flyer at the rear is smaller than the event grid
+// at the canopy. Recreate its layout without reproducing the concert artwork.
+function gigFlyer(){
+  return drawing(384,544,(c,w,h)=>{
+    c.fillStyle='#22323a'
+    c.fillRect(0,0,w,h)
+    c.fillStyle='#ded9c9'
+    lettering(c,'THE SUSSEX ARMS',32,38,320,23)
+    c.fillRect(62,62,260,273)
+    c.fillStyle='#391e2c'
+    c.fillRect(67,67,250,263)
+    c.save()
+    c.translate(w/2,186)
+    for(let j=0;j<34;j++){
+      c.rotate(2*PI/34)
+      c.fillStyle=j%2?'#9f4c53':'#8f3d48'
+      c.beginPath();c.moveTo(42,-4);c.lineTo(87+j%3*9,0);c.lineTo(38,4);c.fill()
+    }
+    c.fillStyle='#201824'
+    c.beginPath();c.arc(0,0,54,0,2*PI);c.fill()
+    c.fillStyle='#eddbbf'
+    lettering(c,'LIVE',-36,-2,72,22)
+    lettering(c,'MUSIC',-37,19,74,14)
+    c.restore()
+    c.fillStyle='#eddbbf'
+    lettering(c,'IN THE BASEMENT',82,315,220,13,'sans-serif')
+    lettering(c,'THE FORUM',41,393,302,33)
+    lettering(c,'BASEMENT',71,427,242,20)
+    c.fillRect(23,449,w-46,2)
+    lettering(c,'SUSSEX MEWS   •   TUNBRIDGE WELLS',34,486,316,13,'sans-serif')
+    lettering(c,'WWW.THESUSSEXTW.CO.UK',52,518,280,12,'sans-serif')
+  })
+}
+function billboard(p,m,x,y,rear=false){
   p=orient(p,x,y,0)
-  p.scale.setScalar(.83)
+  p.scale.setScalar(rear?.713:.83)
   x=0
   y=0
   box(p,0x797b76,x,y,.035,.81,1.16,.072)
@@ -455,7 +488,7 @@ function billboard(p,m,x,y){
     box(p,trim,x+s*.398,y,.072,.029,1.167,.025)
     box(p,trim,x,y+s*.575,.072,.795,.028,.025)
   }
-  face(p,m.board,x,y,.076,.762,1.122)
+  face(p,rear?gigFlyer():m.board,x,y,.076,.762,1.122)
   for(const dy of [-.408,.408])box(p,gold,x-.39,y+dy,.096,.024,.024,.019)
 }
 
@@ -468,25 +501,25 @@ function flood(p,x,y){
   for(let j=-3;j<=3;j++)box(g,zinc,j*.042,0,.022,.008,.133,.016)
 }
 
-function lamp(p,m,x,y,z,scale=1){
+function lamp(p,m,x,y,z,scale=1,finish=iron){
   const g=orient(p,x,y,z)
   g.scale.setScalar(scale)
-  cyl(g,iron,0,.137,0,.246,.091,.116,6)
+  cyl(g,finish,0,.137,0,.246,.091,.116,6)
   cyl(g,gold,0,.073,0,.248,.248,.024,6)
-  cyl(g,iron,0,-.239,0,.116,.184,.122,6)
-  cyl(g,iron,0,-.323,0,.056,.098,.064,6)
+  cyl(g,finish,0,-.239,0,.116,.184,.122,6)
+  cyl(g,finish,0,-.323,0,.056,.098,.064,6)
   cyl(g,m.lamp,0,-.048,0,.141,.212,.232,6)
   for(let i=0;i<6;i++){
     const t=i*PI/3
-    bar(g,iron,[.221*sin(t),.072,.221*cos(t)],[.161*sin(t),-.192,.161*cos(t)],.012,5)
+    bar(g,finish,[.221*sin(t),.072,.221*cos(t)],[.161*sin(t),-.192,.161*cos(t)],.012,5)
   }
   cyl(g,gold,0,.207,0,.057,.057,.056,8)
 }
-function wallLamp(p,m,x,y){
+function wallLamp(p,m,x,y,finish=iron){
   box(p,iron,x,y+.026,.036,.093,.284,.072)
   bar(p,iron,[x,y,.048],[x,y+.14,.313],.023)
   bar(p,iron,[x,y+.138,.31],[x,y+.138,.423],.023)
-  lamp(p,m,x,y-.027,.423,.72)
+  lamp(p,m,x,y-.027,.423,.72,finish)
 }
 
 function alarm(p,x,y){
@@ -567,8 +600,16 @@ function inn(p,m){
   }
   gutter(back,8.08,5.224)
   rainPipe(back,-3.774,-.649,5.227)
-  billboard(back,m,3.172,1.356)
+  billboard(back,m,3.172,1.356,true)
   vent(back,2.828,-.009,.439,.097)
+  // Small surface fittings remain visible above the paired hipped roofs.
+  box(back,0x657576,-1.016,4.551,.048,.425,.165,.091)
+  box(back,0xd3cfc0,-1.016,4.566,.113,.394,.123,.06)
+  for(const x of [-2.729,-.663,.703,2.581])vent(back,x,4.858,.217,.093)
+  bar(back,slate,[-3.419,4.715,.054],[-3.419,4.651,.278],.032,7)
+  box(back,ivory,-3.419,4.708,.254,.118,.104,.203).rotation.x=.34
+  for(const [a,b] of [[[1.461,2.386,.016],[1.868,2.614,.016]],[[1.868,2.614,.016],[3.894,2.627,.016]]])
+    bar(back,0x8f897a,a,b,.011,5)
   const east=orient(p,3.9,0,-6,PI/2)
   masonry(east,m,12,5.244)
   mainRoof(p,m)
@@ -586,7 +627,7 @@ function rearAnnexe(p,m){
   masonry(side,m,3.30,2.379,[[-.629,.571,.769,1.497],[.844,-.1,.946,2.155]],-.288)
   sash(side,m,-.629,.571,.769,1.497,3,4)
   panelDoor(side,m,.844,-.1,.946,2.155,slate)
-  wallLamp(side,m,.158,1.94)
+  wallLamp(side,m,.158,1.94,paint(0xb48c51,.495,.475))
   const end=orient(g,-4.74,0,1.65,-PI/2)
   masonry(end,m,3.3,2.379,[],-.302)
   // Low walls inside the extension obscure the party wall.
@@ -613,22 +654,41 @@ function rearAnnexe(p,m){
   gutter(side,3.429,2.351)
   gutter(end,3.429,2.351)
   rainPipe(front,-.014,-.72,2.363)
+  // Grey stone has darker worn nosings at the side entrance.
+  const tread=pbr('stone_pavers',0xb1a79b,.68)
+  tread.color.setRGB(1.51,1.326,1.17)
   // Four chamfered stone treads and a short black safety rail on the return.
   for(let i=0;i<4;i++){
     const top=-.112-i*.145
     const run=.542+i*.284
-    box(g,0xbdb7a8,1.465+run/2,top-.129,1.168,run,.172,2.344)
-    box(g,0x776e61,1.483+run/2,top-.036,1.194,run+.057,.072,2.407)
+    box(g,m.wall,1.465+run/2,top-.129,1.168,run,.172,2.344)
+    box(g,tread,1.483+run/2,top-.036,1.194,run+.057,.072,2.407)
+    box(g,0x574e44,1.506+run,top-.038,1.197,.02,.065,2.394)
   }
-  box(g,0xbdb7a8,1.741,-.469,2.75,.543,.653,.732)
-  box(g,0x776e61,1.735,-.143,2.773,.598,.061,.788)
+  box(g,m.wall,1.741,-.469,2.75,.543,.653,.732)
+  box(g,tread,1.735,-.143,2.773,.598,.061,.788)
   for(const z of [2.297,3.138])cyl(g,iron,1.985,.344,z,.031,.031,.931,8)
   for(let i=1;i<6;i++)cyl(g,iron,1.985,.338,2.297+i*.14,.012,.012,.909,6)
   bar(g,iron,[1.985,.808,2.298],[1.985,.808,3.139],.027,8)
   bar(g,iron,[1.985,.808,3.139],[1.491,.808,3.139],.027,8)
   for(let i=1;i<4;i++)cyl(g,iron,1.985-i*.124,.338,3.139,.012,.012,.909,6)
-  let x=1.482
-  for(const [a,b] of [[[x,2.209,0],[x,1.98,1.13]],[[x,1.98,1.13],[x,2.186,3.30]],[[x,2.186,3.3],[-1.24,2.115,3.35]],[[-1.24,2.115,3.35],[-4.75,2.182,3.35]]])bar(g,ink,a,b,.008,5)
+  const x=1.482
+  for(const [a,b] of [[[x,2.209,0],[x,1.98,1.13]],[[x,1.98,1.13],[x,2.186,3.30]],
+    [[x,2.186,3.31],[-1.24,2.115,3.39]],[[-1.24,2.115,3.39],[-4.75,2.182,3.35]]]){
+    bar(g,ink,a,b,.008,5)
+    const count=Math.round(Math.hypot(a[0]-b[0],a[2]-b[2])/.641)
+    for(let k=0;k<count;k++){
+      const [u,y,v]=a.map((t,i)=>t+(b[i]-t)*(k+.5)/count)
+      cyl(g,iron,u,y-.021,v,.024,.019,.051,6)
+      mesh(g,new T.SphereGeometry(.025,8,5),m.bulb,u,y-.061,v)
+    }
+  }
+  for(const u of [-3.172,-.106])practical(g,u,1.863,3.747,.68)
+  const fixture=orient(front,2.766,1.32,.044)
+  cyl(fixture,grey,0,0,.056,.099,.084,.163,10).rotation.x=PI/2
+  box(fixture,0x606363,0,.054,.109,.166,.088,.121).rotation.x=.52
+  bar(front,0x555853,[2.773,1.321,.022],[2.968,1.471,.022],.008,5)
+  bar(front,0x555853,[2.968,1.471,.022],[3.005,2.228,.022],.008,5)
 }
 
 function boards(g,w,h,x,y,z,color){
@@ -981,8 +1041,10 @@ function court(p,m){
 
 // A small, local leaf atlas. Separate silhouettes keep the red maple's sprays,
 // the broad lobes of the fatsia and trailing ivy distinct at eye height.
-function leaves(){
-  return drawing(1024,1024,c=>{
+let foliage
+export function gardenLeafMaterial(){
+  if(foliage)return foliage
+  foliage=drawing(1024,1024,c=>{
     const rnd=random(2031)
     c.fillStyle='#d9d9cc'
     c.fillRect(0,0,8,8)
@@ -1077,10 +1139,11 @@ function leaves(){
       leaf(766+u*(i===6?0:43),y,112+64*rnd(),u*.64,5,.49,.68)
     }
   },{alphaTest:.38,side:T.DoubleSide,roughness:.8})
+  return foliage
 }
 
 function planting(p){
-  const m=leaves(),v=[],ix=[],uv=[],colors=[],rnd=random(6264)
+  const m=gardenLeafMaterial(),v=[],ix=[],uv=[],colors=[],rnd=random(6264)
   function leaf(id,base,a,pitch,length,width,tint,twist=0){
     const n=v.length/3,q=new T.Color(tint)
     const x0=id%2*.5,y0=id<2?.5:0
@@ -1151,8 +1214,59 @@ function planting(p){
       if(k%3===0)leaf(2,origin,a,pitch-.18,scale*.62,scale*.316,tones[(k+2)%4],rnd()-.5)
     }
   }
-  function tree(root,size,red=true){
-    const bark=paint(red?0x634432:0x564433)
+  // The bay at the steps is planted in a half barrel. The staves flare
+  // towards the upper hoop, with narrow gaps worn dark between them.
+  function bayTree(x,y,z){
+    const q=orient(p,x,y,z)
+    const oak=pbr('weathered_planks',0xffffff,.333)
+    oak.color.setRGB(1.69,1.112,.76)
+    const staves=surface(q,oak)
+    const heights=[0,.073,.256,.434],radii=[.222,.232,.259,.267]
+    const rnd=random(3442)
+    const at=(j,a)=>[radii[j]*cos(a),heights[j],radii[j]*sin(a)]
+    const n=22
+    for(let i=0;i<n;i++){
+      const a=i*2*PI/n+.005,b=a+2*PI/n-.012,lit=.742+rnd()*.527
+      const u=.112*(i%8)
+      for(let j=0;j<3;j++){
+        const y=heights[j],t=heights[j+1]
+        staves.quad(at(j,b),at(j,a),at(j+1,a),at(j+1,b),
+          [u,y,u+.083,y,u+.083,t,u,t],[lit*.755,lit*.754,lit,lit])
+      }
+    }
+    staves.emit()
+    mesh(q,new T.RingGeometry(.247,.267,22),0x574030,0,.433,0).rotation.x=-PI/2
+    mesh(q,new T.CylinderGeometry(.247,.247,.041,22,1,true),
+      new T.MeshStandardMaterial({color:0x4c3728,side:T.BackSide,roughness:.9}),0,.413,0)
+    cyl(q,0x292219,0,.201,0,.221,.259,.401,22)
+    const gravel=new T.IcosahedronGeometry(.024,0)
+    for(let j=0;j<67;j++){
+      const a=j*2.399,d=.038+.187*Math.sqrt(rnd())
+      const stone=mesh(q,gravel,[0x43372a,0x4e473d,0x352d21,0x58432c][j%4],d*cos(a),.401,d*sin(a),a)
+      stone.scale.set(.59+rnd()*.484,.343+rnd()*.454,.661+rnd()*.652)
+    }
+    for(const [y,r] of [[.051,.237],[.253,.269],[.404,.276]]){
+      const ring=mesh(q,new T.CylinderGeometry(r,r-.003,.039,22,1,true),iron,0,y,0)
+      ring.rotation.y=.02
+    }
+    const bark=paint(0x665443)
+    const neck=[x+.034,y+1.191,z+.005]
+    bar(p,bark,[x,y+.397,z],neck,.027,8)
+    for(let j=0;j<17;j++){
+      const a=j*2.397
+      const u=neck[0]+.222*cos(a),w=neck[2]+.224*sin(a),h=y+1.354+.263*rnd()
+      bar(p,bark,neck,[u,h,w],.011,5)
+      for(let k=0;k<8;k++)leaf(3,[u,h,w],k*.834+a,rnd()-.42,.241,.206,0x6e8b37,rnd()-.5)
+    }
+    const tones=[0x8eab38,0xb6ba45,0x709338,0x809237,0x5e7a23,0x9fb541]
+    for(let j=0;j<629;j++){
+      const a=2.399*j,d=.242+.123*rnd(),v=rnd()*2-1,u=d*Math.sqrt(1-v*v)
+      const point=[neck[0]+u*cos(a),y+1.416+d*v*.891,neck[2]+u*sin(a)]
+      leaf(2,point,a,.858*v+.147,.09+.057*rnd(),.077+.047*rnd(),tones[j%6],rnd()-.5)
+    }
+  }
+  function tree(root,size){
+    const bark=paint(0x634432)
     const stem=[root[0]+size*.031,root[1]+size*.334,root[2]-.059*size]
     bar(p,bark,root,stem,size*.022,7)
     for(let j=0;j<5;j++){
@@ -1165,20 +1279,15 @@ function planting(p){
         bar(p,bark,joint,branch,size*.008,5)
         for(let i=0;i<7;i++){
           const q=t+i*1.017
-          if(red){
-            leaf(0,branch,q,rnd()*.913-.343,size*.367,size*.352,
-              [0x81241f,0xb93d2a,0x992e23,0xd44531,0x883315][i%5],rnd()*.773-.407)
-          }else{
-            leaf(3,branch,q,rnd()*1.18-.091,size*.247,size*.259,
-              [0x5a7c35,0x7b8f43,0x679334,0x657d2c,0x496521][i%5],rnd()-.5)
-          }
+          leaf(0,branch,q,rnd()*.913-.343,size*.367,size*.352,
+            [0x81241f,0xb93d2a,0x992e23,0xd44531,0x883315][i%5],rnd()*.773-.407)
         }
       }
     }
   }
   tree(pot(-2.767,.429,6.831,.286,0),1.719)
   tree(pot(-3.435,-.118,.51,.212,3),.981)
-  tree(pot(-2.543,-.574,-14.973,.244,4),1.295,false)
+  bayTree(-3.018,-.563,-14.737)
   for(const [x,z,r,h,id] of [[1.662,6.944,.207,.71,2],[2.27,6.892,.27,1.018,1],
     [2.994,6.865,.25,.92,1],[3.451,6.928,.194,1.078,2],[-3.408,6.89,.226,.614,1],
     [-2.084,6.978,.204,.582,2],[-1.647,6.787,.227,.486,1]]){
@@ -1227,22 +1336,22 @@ function cellar(p){
   },{roughness:.395,metalness:.584})
   const hoop=paint(0x87847d,.372,.592)
   const band=new T.CylinderGeometry(1,1,1,12,1,true)
-  for(let j=0;j<7;j++){
-    const x=3.365+(j%2)*.047
-    const z=.607+j*.494
-    for(let level=0;level<2;level++){
-      const h=-.117+level*.609
-      cyl(p,steel,x,h+.301,z,.217,.217,.552,12).rotation.y=(j+2*level)*PI/6
-      for(const t of [.045,.175,.421,.568]){
-        const g=mesh(p,band,hoop,x,h+t,z)
-        g.scale.set(.226,.021,.226)
-      }
-      for(const end of [.015,.593])cyl(p,hoop,x,h+end,z,.216,.216,.032,12)
-      const col=[0x25496c,0x8f3028,0x3f6252,0x982a1f,0x836a2e][(level+j)%5]
-      mesh(p,band,col,x,h+.313,z).scale.set(.219,(j+level)%3?.037:.081,.219)
-      box(p,0x3f403d,x-.219,h+.544,z,.017,.048,.094)
-    }
+  function keg(g,j,level=0){
+    cyl(g,steel,0,.301,0,.217,.217,.552,12).rotation.y=(j+2*level)*PI/6
+    for(const t of [.045,.175,.421,.568])mesh(g,band,hoop,0,t,0).scale.set(.226,.021,.226)
+    for(const end of [.015,.593])cyl(g,hoop,0,end,0,.216,.216,.032,12)
+    const col=[0x25496c,0x8f3028,0x3f6252,0x982a1f,0x836a2e][(level+j)%5]
+    mesh(g,band,col,0,.313,0).scale.set(.219,(j+level)%3?.037:.081,.219)
+    box(g,0x3f403d,-.219,.544,0,.017,.048,.094)
+    cyl(g,hoop,0,.613,0,.046,.042,.014,8)
   }
+  for(let j=0;j<7;j++){
+    const x=3.365+(j%2)*.047,z=.607+j*.494
+    for(let level=0;level<2;level++)keg(orient(p,x,-.117+level*.609,z),j,level)
+  }
+  // Three empties set aside at the far end of the seating area keep
+  // the side door clear for the bench and barrel in the newer view.
+  for(let j=0;j<3;j++)keg(orient(p,5.766+j*.299,-.739,-15.542-j*.408,.825*j),j+3)
   box(p,wood,3.493,1.293,1.969,.431,.072,3.939)
   for(const z of [.233,1.846,3.714]){
     box(p,iron,3.68,.567,z,.061,1.39,.06)

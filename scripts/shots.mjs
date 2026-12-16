@@ -14,6 +14,15 @@ console.log('startup',Date.now()-start)
 await pg.waitForTimeout(650)
 console.log(await pg.evaluate(()=>{const {renderer}=pantiles,g=renderer.getContext();return [g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),renderer.info.render,renderer.info.memory]}))
 const views={
+  garden:[-40.47,66.21,.132,.112],annexe:[-38.77,69.92,.68,.108],gardenseat:[-37.48,62.855,-.713,.024],
+  gardenlane:[-32.05,71.49,3.14,.041],gardendoor:[-35.96,71.75,.825,.092],
+  auction:[-57,76.2,1.85,.106],auctionsteps:[-41.5,66.1,-1.56,.104],auctionramp:[-78,70.1,-.326,.078],
+  dukehead:[48.07,-.04,-1.92,.175],table:[39.58,8.32,-.35,-.17],endseat:[40.03,16.31,.38,-.14],
+  shelf:[43.25,3.12,-1.4,.01],dukeview:[39.51,1.83,-.86,.231],
+  ruins:[-47.19,17.03,-1.422,.03],gap:[-18.45,19.35,-1.37,.068],slit:[50.23,21.79,1.41,.014],
+  forecourt:[59.32,24.67,-1.35,.055],yard:[82.57,26.23,-.134,.073],porch:[86.91,15.22,-2.768,.133],
+  close:[107.16,18.92,-1.05,.01],pavement:[104.67,21.77,-.471,-.271],endroad:[25.9,76.31,.03,-.063],
+  approach:[20.22,75.93,.197,.117],frantwall:[24.59,75.51,1.057,.07],
   nevill:[103.67,20.57,-.705,.242],
   carpets:[11.211,20.501,-1.583,.042],gallery:[16.79,20.368,-1.545,.037],rugdoor:[13.594,20.93,-1.712,.163],
   fwall:[17.95,3.15,.88,.12],wall:[32.32,2.68,1.17,-.14],linden:[-78.95,1.12,-2.87,-.3],
@@ -36,7 +45,9 @@ const views={
   bath:[83.85,4.02,-.015,.2],stage:[-32.5,6.4,1.5,.07],west:[-74,3,3.0,.12],
   spring:[89,3.5,-.3,.18],alley:[52,23.5,.03,.13],post:[17,1.9,3.1,.18],
   road:[-64,14,.09,.16],church:[94,12,-.72,.14],stair:[-9,7,1.45,.2],
-  corner:[6,-2.85,.11,.16],passage:[-16.1,-8,1.57,.25],hotel:[-23,1.8,2.23,.31]
+  corner:[6,-2.85,.11,.16],passage:[-20.19,-6.45,1.642,.09],flat:[71.45,-5.48,1.423,.063],
+  woods:[85.525,-6.839,1.274,.019],stairs:[-20.87,-14.906,1.77,-.055],bathsteps:[72.05,4.08,1.3,.237],
+  duke:[38.4,4.1,-.771,.19],pubside:[38.79,10.72,-.15,.04],dukeend:[39.52,19.84,1.11,.12],duquet:[49,1.42,-2.84,.05],hotel:[-23,1.8,2.23,.31]
 }
 if(process.env.LIGHT)await pg.evaluate(t=>pantiles.setTime(t),process.env.LIGHT)
 if(process.env.CLEAN)await pg.keyboard.press('u')

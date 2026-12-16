@@ -659,10 +659,10 @@ export function building({
   const wall=style==='brick'?brick:style==='yellowBrick'?stone('yellow_brick'):
     style==='tile'?stone('roof_slates_03',0xee9e72):stucco
   const P=projection
-  const n=corn||bath?3:victoria?8:duke?4:grand?1:pet||eggs||bakehouse||futon||number===33||number===35?2:number===37?3:bays??Math.max(1,Math.round(w/(bay?3.25:2.5)))
+  const n=corn||bath?3:victoria?8:grand?1:pet||eggs||bakehouse||futon||number===33||number===35?2:number===37?3:bays??Math.max(1,Math.round(w/(bay?3.25:2.5)))
   const unit=w/n
   const frame=blackSash?iron:cream
-  const darkSill=blackSash||clapboard||corn
+  const darkSill=blackSash&&!duke||clapboard||corn
   const roofParapet=grand||eggs||ripples||sweets||number===33||number===35||number===37||jewel||
     pediment||special||(!pet&&!clapboard&&!duke&&rng()<.34)
   const exterior=backdrop(cocktail?'bar':camera||kitchen?'decor':name,rng)
@@ -881,7 +881,8 @@ export function building({
   }
 
   function tavernSign(){
-    const g=pivot(half-.113,0,.19)
+    const g=pivot(0,1.803,.087)
+    g.scale.set(.886,.802,.823)
     const plate=print('duke panel',316,424,(c,w,h)=>{
       c.fillStyle='#121d24';c.fillRect(0,0,w,h)
       c.strokeStyle='#bc9756';c.lineWidth=5;c.strokeRect(6,6,w-12,h-12)
@@ -903,28 +904,74 @@ export function building({
       add(bead,brass,0,4.904,.946+s*.646,.129,.174,.129,g)
     }
     box(0,4.89,.946,.196,.09,1.46,iron,g)
+    box(0,5.048,.964,.113,.22,1.013,0x8f2029,g)
+    for(const s of [-1,1])letter('Fuller’s',0x8f2029,cream,s*.063,5.048,.964,1.008,.213,0,g).rotation.y=s*Math.PI/2
+  }
+  function pubDoor(parent,x,span=1.427){
+    const leaf=span*.461
+    box(x,1.467,.057,span,2.934,.193,store,parent)
+    for(const sx of [-1,1]){
+      const a=x+sx*leaf*.507
+      taproom(parent,a,1.898,.18,leaf-.098,1.573)
+      box(a,.523,.157,leaf-.094,.758,.043,storeShadow,parent)
+      box(a,.523,.18,leaf-.163,.681,.044,storeEdge,parent)
+      box(a,2.728,.17,leaf-.043,.076,.043,storeEdge,parent)
+      rod(x+sx*.109,1.146,.24,.042,.238,brass,parent)
+    }
+    box(x,1.454,.166,.039,2.868,.046,storeEdge,parent)
+  }
+  function tavernFront(){
+    // The gable is square above a diagonal entrance under its corner.
+    const cut=1.16
+    block(0,1.373,-(d+cut)/2,w,3.324,d-cut,wall)
+    block(-cut/2,1.358,-cut/2,w-cut,3.302,cut,wall)
+    box(-cut/2,.03,.033,w-cut,.598,.115,store)
+    block(0,3.436,-d/2,w,1.028,d,wall)
+    box(0,2.93,-cut/2,w,.045,cut,store)
+    const corner=pivot(half-cut/2,0,-cut/2,Math.PI/4)
+    pubDoor(corner,0,1.665)
+    box(0,.023,.076,1.682,.072,.314,stoneGrey,corner)
+    for(const side of [-1,1])box(side*.82,1.47,.139,.083,2.922,.137,storeEdge,corner)
+    for(const x of [-1.201,.694])sash(group,x,1.922,.026,1.32,1.724,1,2,cream,true,'taproom')
+    const door=-half+.603
+    box(door,1.454,.041,1.046,2.903,.128,store)
+    for(const y of [.62,1.897])box(door,y,.114,.836,y<1?1.061:1.314,.051,storeShadow)
+    box(door,.625,.144,.769,.985,.028,store)
+    taproom(group,door,1.895,.163,.772,1.243)
+    rod(door+.364,1.061,.19,.034,.236,brass)
+    letter('17',store,cream,door,2.717,.126,.32,.184)
+    box(1.708,1.632,.097,.323,.411,.072,brass)
+    letter('FULLER’S',store,ink,1.708,1.632,.14,.286,.362)
+    box(0,3.323,.071,w+.072,.551,.212,store)
+    for(const y of [3.019,3.619])box(0,y,.103,w+.181,.073,.284,iron)
+    letter('The Duke of York',store,ink,0,3.311,.185,w*.737,.454,0)
+    for(const x of [-2.136,-.71,.71,2.136]){
+      box(x,3.573,.344,.03,.034,.471,brass)
+      add(bowl,brass,x,3.557,.567,.154,.137,.154).rotation.z=Math.PI
+      rod(x,3.491,.567,.123,.037,glow)
+    }
+    for(const s of [-1,1]){
+      const x=s*2.668
+      box(x,4.705,.263,.045,.052,.563,iron)
+      box(x,4.558,.243,.033,.049,.479,iron).rotation.x=-.721
+      const plant=hangingBasket({seed:s*34+83})
+      plant.position.set(x,4.71,.487);group.add(plant)
+      add(flowers(.393,rng),plants,x,3.998,.64,.965,.934,1)
+    }
+    tavernSign()
   }
   function tavernSide(parent,side){
     // The longer, dormered elevation returns along the passage to the market.
     const X=u=>(u-.5)*side
     box(X(.384),3.323,.067,side*.768,.551,.186,store,parent)
     for(const y of [3.019,3.619])box(X(.384),y,.105,side*.768,.073,.274,iron,parent)
-    box(0,-.155,.029,side,.898,.108,store,parent)
+    box(.58,-.155,.029,side-1.16,.898,.108,store,parent)
     letter('The Duke of York',store,ink,X(.393),3.326,.161,side*.529,.467,0,parent)
     letter('Fuller’s',0x8f2029,cream,X(.156),5.068,.015,1.206,.311,0,parent)
     for(const u of [.283,.545,.822])sash(parent,X(u),5.089,.018,1.029,1.684,1,2,cream)
-    for(const u of [.183,.348,.51,.873])sash(parent,X(u),1.894,.024,1.247,1.743,3,4,iron,true,'taproom')
-    for(const u of [.067,.682]){
-      const x=X(u)
-      box(x,1.467,.057,1.427,2.934,.193,store,parent)
-      for(const sx of [-1,1]){
-        taproom(parent,x+sx*.331,1.898,.157,.569,1.573)
-        box(x+sx*.33,.523,.157,.573,.758,.043,storeShadow,parent)
-        box(x+sx*.33,.523,.18,.498,.681,.044,storeEdge,parent)
-        rod(x+sx*.109,1.146,.24,.042,.238,brass,parent)
-      }
-    }
-    for(const u of [.04,.395,.461,.688,.942]){
+    for(const u of [.183,.348,.51,.873])sash(parent,X(u),1.894,.024,1.321,1.743,1,2,cream,true,'taproom')
+    pubDoor(parent,X(.682))
+    for(const u of [.392,.467,.688,.942]){
       const x=X(u)
       box(x,5.285,.226,.043,.049,.527,iron,parent)
       box(x,5.115,.166,.036,.048,.468,iron,parent).rotation.x=-.81
@@ -982,6 +1029,12 @@ export function building({
       }
       box(0,.193,.039,w-.21,.107,.139,iron,wall)
       box(0,peak/2,.046,.122,peak,.163,iron,wall)
+      box(0,.663,.053,w-1.663,.112,.102,iron,wall)
+      for(const k of [-1,1]){
+        box(k*1.692,.617,.043,.093,1.181,.104,iron,wall)
+        sash(wall,k*.343,1.298,.149,.629,1.157,1,2,cream,false)
+        box(k*.334,2.114,.09,.817,.101,.129,iron,wall).rotation.z=-k*.68
+      }
     }
     rod(0,H+peak+.151,-d/2,.18,d+.424,0x984d31).rotation.x=Math.PI/2
     block(-.561,H+peak-.383,-d+1.13,.673,2.118,.934,brick)
@@ -1434,7 +1487,7 @@ export function building({
     const recess=Math.min(1.5,d*.32),panel=signY-.305
     const dark=joinery(store)
     const whiteTrim=kitchen||pet||bakehouse
-    const panes=duke||bakehouse||jenner||(!front&&(clapboard||rng()>.6))
+    const panes=bakehouse||jenner||(!front&&(clapboard||rng()>.6))
     const g=pivot(0,0,0)
     block(0,first/2-.12,-(d+recess)/2,w-.003,first+.24,d-recess,wall)
     for(const s of [-1,1])block(s*(half-.08),first/2-.1,-recess/2,.157,first+.2,recess+.01,wall)
@@ -1445,15 +1498,15 @@ export function building({
     }
     interior(g,w-.252,3.26,recess-.025)
     const doorW=Math.min(w*.30,pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
-    const centre=duke||ripples||pet||kitchen||camera||w>6.5||rng()<.48
+    const centre=ripples||pet||kitchen||camera||w>6.5||rng()<.48
     const start=-half+.27,stop=half-.27
     const left=-half+doorW/2+.386
     const doorX=pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
-    const packed=duke||cocktail||eggs||/restaurant|café|coffee|tap|bar|cake|trousers|hotel|hatton|wine/i.test(name)
+    const packed=cocktail||eggs||/restaurant|café|coffee|tap|bar|cake|trousers|hotel|hatton|wine/i.test(name)
     const doorHeight=pet?2.51:camera||kitchen?2.44:2.36
-    const sill=duke?.89:cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
+    const sill=cocktail?.325:pet||kitchen||eggs?.69:ripples?.34:packed?.68:.45
     const edges=eggs?[doorX,-doorX]:[doorX]
-    const glassMat=glass(pet||camera||ripples||kitchen?1:duke||jewel?2:0)
+    const glassMat=glass(pet||camera||ripples||kitchen?1:jewel?2:0)
     function pilaster(x,W){
       const side=W>.2
       const column=whiteTrim&&side?joinery(cream):dark
@@ -1462,7 +1515,7 @@ export function building({
       if(!eggs&&!ripples)box(x,1.58,.214,W*.57,2.13,.029,top)
       for(const [y,b,h] of [[.16,1.29,.32],[.38,1.19,.048],[2.75,1.15,.069],[2.89,1.18,.195],[3.02,1.29,.068]])
         box(x,y,.126,W*b,h,.293,h>.1?column:top)
-      if((kitchen||jewel||duke)&&side){
+      if((kitchen||jewel)&&side){
         for(const s of [-1,1])box(x+s*.074,1.567,.233,.013,2.174,.016,kitchen?store:brass)
       }
     }
@@ -1589,8 +1642,7 @@ export function building({
       }
       for(const s of [-1,1])box(s*(half-.15),2.267,1,.03,.034,1.78,iron).rotation.x=-.079
     }
-    if(duke)tavernSign()
-    else if(name&&!awning&&!front&&rng()<(arcade?.49:.31))hangingSign(-half+.421)
+    if(name&&!awning&&!front&&rng()<(arcade?.49:.31))hangingSign(-half+.421)
   }
 
   function portico(){
@@ -1625,6 +1677,7 @@ export function building({
     }
   }
   if(special)portico()
+  else if(duke)tavernFront()
   else shopfront()
 
   const spanD=d+(veranda?0:P)
@@ -1658,6 +1711,10 @@ export function building({
       if(level>1&&!clapboard&&style==='stucco'){
         box(0,bottom,z+.029,w,.088,.123,cream)
         box(0,bottom-.064,z+.026,w,.032,.097,stoneGrey)
+      }
+      if(duke){
+        for(const x of [-1.487,1.487])sash(group,x,y,.014,1.293,1.722,1,2,cream)
+        continue
       }
       if(grand){
         canted(0,y,w*.701,level===3?1.919:2.147,level)
@@ -1725,10 +1782,10 @@ export function building({
           }
           box(0,wh/2+.13,D/2,front+.25,.124,D+.35,lead,g)
           box(0,-wh/2-.105,D/2,front+.15,.127,D+.23,cream,g)
-        } else if (!(duke&&i===0)) {
+        } else {
           const W=corn&&i!==1?1.91:bath?1.81:Math.min(1.35,unit*.58)
           sash(group,x,y,z,W,wh,corn&&i!==1?5:cols,rows,frame)
-          if(level===1&&(duke||(corn&&i!==1)||/bella vou|söderberg|grey lady|hotel|pantiles tap/i.test(name)))
+          if(level===1&&((corn&&i!==1)||/bella vou|söderberg|grey lady|hotel|pantiles tap/i.test(name)))
             flowerbox(x,y-wh/2+.074,z+.08,W)
         }
       }
@@ -1777,7 +1834,7 @@ export function building({
     const count=Math.round(w/.48)
     for(let i=0;i<count;i++)box(w*(i/count-.5)+.21,H-.259,eave+.06,.092,.146,.159,cream)
   }
-  const downX=half-.089
+  const downX=duke?-half+.089:half-.089
   rod(downX,(H+first)/2,eave+.086,.082,H-first+.032,iron)
   for(let i=1;i<floors;i++)rod(downX,first+(i-.66)*rise,eave+.086,.107,.107,iron)
   if(!bath) {

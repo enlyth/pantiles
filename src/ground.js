@@ -7,11 +7,17 @@ import {railing} from './furniture.js'
 import {grade,linden,diagonal,patioHeight} from './grades.js'
 
 // Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
-export const upper=x=>profile(x,[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36]])
+export const upper=x=>profile(x,[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36],[88,.936]])
 const lane=(x,z)=>lerp(profile(x,[[-11,.09],[-3,1.28],[5,1.30],[35,1.2],[65,.70],[71,.56],[88,.2],[96,.12],[117,.6]]),profile(x,[[-20,0],[55,.04],[90,.12],[120,.45]]),ramp(z,2,21))
 export const lower=(x,z)=>grade(x,z,lerp(lane(x,z),.11,ramp(z,2,6.7)*ramp(x,3,-3)))
 const lindenHead=(x,z)=>lerp(lerp(upper(x),linden(z),ramp(z,-.4,1.15)),lower(x,z),ramp(z,5.6,10.5))
 const edge=-.4
+// The raised walk turns the corner at Flat House Passage. At the mitre
+// the two runs of steps meet at equal offsets from the upper landing.
+const bathEnd=82.79,turn=.2975,bathEdge=x=>-4.02+turn*(x-71)
+const lineScale=Math.hypot(turn,1)
+const bathGrade=(x,z)=>upper(x)+.7*ramp(-z,7,20.3)
+const woodsGrade=(x,z)=>lower(x,z)+1.18*ramp(-z,3.1,13.58)
 export function ground(x,z){
   if(x>=-2.05&&x<=4.94&&z>=10.53&&z<=18.75)return -.48+.60*ramp(z,17.56,18.75)
   if(x>=4.94&&x<=13.19&&z>=16.46&&z<=18.75)return lerp(1.602,lower(13.19,z),ramp(x,10.67,13.19))
@@ -32,17 +38,23 @@ export function ground(x,z){
   if(x>=-12&&x<=71&&z<edge)return upper(x)
   if(x>=-12&&x<-3&&z<=6.7)return lerp(upper(x),lower(x,6.7),ramp(z,edge,6.7))
   if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.4)return lerp(upper(x),lower(x,1.4),ramp(z,edge,1.4))
-  if(x>71&&x<72.8&&z<1.4)return lerp(upper(71),lower(72.8,z),clamp(Math.hypot(x-71,max(0,z-edge))/1.8))
+  if(x>=bathEnd&&x<89.7&&z<=-3.1)return woodsGrade(x,z)
+  if(x>71&&x<bathEnd&&z<1.4){
+    const t=min(Math.hypot(x-71,max(0,z-edge)),(z-bathEdge(x))/lineScale)
+    return lerp(bathGrade(x,z),lower(x,z),clamp(t/1.8))
+  }
   return lower(x,z)
 }
 const planes=[],bounds=[]
 export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:cos(angle),s:sin(angle),shade})
 export const disc=(x,z,r)=>planes.push({x,z,r})
+// Keep a fallback outside the scene. The visible objects should stop
+// every approach before the camera can make contact with these lines.
+const outside=[[-86,-15],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[54,26],[86,32],[106,22],[111,15],[93,-11.85],[67,-16],[-86,-15]]
+const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
+export const perimeters=[outside,island]
 export function polygonBounds(){
-  // Close the ends of the model at the streets, keeping the internal passages open.
-  const outside=[[-86,-15],[-86,48],[-46,50],[-46,70],[-32,75],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[54,26],[86,32],[106,22],[111,15],[93,-11],[67,-16],[-86,-15]]
-  const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
-  for(const line of [outside,island])for(let i=1;i<line.length;i++){
+  for(const line of perimeters)for(let i=1;i<line.length;i++){
     const [x,z]=line[i-1], [X,Z]=line[i]
     const len=Math.hypot(X-x,Z-z)
     hit((x+X)/2,(z+Z)/2,len+.45,.45,-Math.atan2(Z-z,X-x),false)
@@ -117,9 +129,24 @@ export function terrain(){
   patch(-10.95,.45,72.14,83,lower,yard,2.06)
   patch(.45,11.2,73.4,83,lower,bricks,2.06)
   patch(11.2,42,62,83,lower,bricks,2.06)
-  patch(71,72.8,-18,edge,lower,red,3.9)
-  patch(72.8,76,-18,edge,lower,red,3.9)
-  patch(76,119,-18,35,lower,red,3.9)
+  patch(71,76,-18,edge,lower,red,3.9)
+  // The paving follows the inside corner and rises gently up Flat House Passage.
+  {
+    const v=[],u=[],i=[],c=[]
+    for(let j=0;j<=24;j++)for(let k=0;k<=19;k++){
+      const x=lerp(71,bathEnd,k/19),z=lerp(-18,bathEdge(x),j/24),n=v.length/3
+      v.push(x,bathGrade(x,z),z)
+      u.push(x/3.75,-z/3.75)
+      const a=.91+.06*cos(x*.72+z)
+      c.push(a,a,a)
+      if(j&&k)i.push(n-1,n,n-21,n,n-20,n-21)
+    }
+    mesh(g,buffers(v,i,u,null,c),flags)
+  }
+  patch(76,bathEnd,-18,-3.1,lower,red,3.9)
+  patch(bathEnd,89.7,-13.73,-3.1,woodsGrade,flags,3.75,true)
+  patch(89.7,119,-18,-3.1,lower,red,3.9)
+  patch(76,119,-3.1,35,lower,red,3.9)
   const sandstone=pbr('sandstone_blocks_05',0xc7c0ba,.84)
   sandstone.vertexColors=true
   function wall(x,z,X,Z,f,h=0,mat=sandstone){
@@ -137,7 +164,7 @@ export function terrain(){
     mat.side=T.DoubleSide
     mesh(g,buffers(v,i,u,null,c),mat)
   }
-  wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper);wall(-91,-18,-91,10.5,upper)
+  wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper)
   wall(-12,10.5,-12,edge,upper)
   wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)
   const curb=pavement(pbr("stone_pavers",0xffffff,.3),"stone_pavers",.66),iron=paint(0x232426,.38,.56)
@@ -214,31 +241,61 @@ export function terrain(){
       wall(b,edge+.15,b,edge,upper)
     }
   }
-  for(let i=0;i<5;i++){
-    const x=71+.36*(i+.5)
-    const y=lerp(upper(71),lower(72.8,edge),i/5)
-    for(let j=0;j<12;j++){
-      const z=edge-1.3*(j+.5)
-      block(x,y,z,1.298,.362,max(.48,y-lower(x,z)+.04),0,PI/2)
-      block(x+.18,y+.001,z,1.298,.04,.046,0,PI/2)
+  // Each step is continuous around the corner. Trim both flights
+  // against their shared diagonal at the top and the nosing.
+  function stepBand(t0,t1,k,nose){
+    const turnX=t=>71+t
+    const turnZ=t=>bathEdge(turnX(t))+lineScale*t
+    const level=x=>lerp(upper(x),lower(x,edge),k/5)+(nose?.005:0)
+    function slab(a,b,isSide){
+      const geometry=new T.BoxGeometry(),p=geometry.attributes.position,u=geometry.attributes.uv
+      for(let i=0;i<p.count;i++){
+        const s=p.getX(i),h=p.getY(i),d=p.getZ(i)
+        const t=lerp(t0,t1,.5+(isSide?s:d))
+        const along=lerp(a,b,.5+(isSide?d:s))
+        const x=isSide?turnX(t):lerp(turnX(t),bathEnd,along)
+        const z=isSide?lerp(turnZ(t),edge,along):bathEdge(x)+lineScale*t
+        const y=h>0?level(x):nose?level(x)-.046:lower(x,z)-.075
+        p.setXYZ(i,x,y,z)
+        u.setXY(i,(i<8?z:x)/2.7,(i>=8&&i<16?-z:y)/2.7)
+      }
+      geometry.computeVertexNormals()
+      mesh(g,geometry,treadMat)
     }
-    const corner=mesh(g,new T.CylinderGeometry((i+1)*.36,(i+1)*.36,.66,9,1,false,0,PI/2),treadMat,71,y-.33,edge)
+    const m=round((edge-turnZ(t0))/1.25)
+    for(let j=0;j<m;j++)slab(j/m,(j+1)/m,true)
+    for(let j=0;j<10;j++)slab(j/10,(j+1)/10,false)
+  }
+  for(let i=0;i<5;i++){
+    const t=.36*(i+1),y=lerp(upper(71),lower(71,edge),i/5)
+    stepBand(t-.36,t,i,false)
+    stepBand(t-.032,t+.019,i,true)
+    const corner=mesh(g,new T.CylinderGeometry(t,t,.904,11,1,false,0,PI/2),treadMat,71,y-.452,edge)
     const uv=corner.geometry.attributes.uv,p=corner.geometry.attributes.position
     for(let j=0;j<p.count;j++)uv.setXY(j,p.getX(j)/2.7,(p.getY(j)-p.getZ(j))/2.7)
   }
-  // Return of the iron handrail at Bath Square
-  for(let j=0;j<=15;j++){
-    const t=j/15,x=71+t*1.45,z=edge+t*1.45,y=upper(71)-t*.83
-    bar(g,iron,[x,y-.12,z],[x,y+.91,z],j%5===0?.024:.011)
+  // Outside return beside Woods Passage.
+  wall(bathEnd,-8,bathEnd,bathEdge(bathEnd),upper)
+  hit(bathEnd,-2.62,.16,7.93)
+  const returnLength=3.356
+  place(g,railing(returnLength),bathEnd-.029,upper(bathEnd),bathEdge(bathEnd)-returnLength/2,PI/2)
+  const metalRail=(x,z,X,Z)=>{
+    const y=ground(x,z),Y=ground(X,Z)
+    for(let i=0;i<=13;i++){
+      const t=i/13,a=lerp(x,X,t),b=lerp(z,Z,t),h=lerp(y,Y,t)
+      bar(g,iron,[a,h-.11,b],[a,h+.9,b],i%13===0?.026:.012)
+    }
+    for(const h of [.181,.82,.92])bar(g,iron,[x,y+h,z],[X,Y+h,Z],h===.92?.032:.017)
+    hit((x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.057,-Math.atan2(Z-z,X-x))
   }
-  bar(g,iron,[71,upper(71)+.91,edge],[72.45,upper(71)+.08,edge+1.45],.035)
-  hit(71.725,edge+.725,2.06,.05,-PI/4)
+  metalRail(74.365,bathEdge(74.365)-.063,73.79,bathEdge(73.79)+1.977)
+  metalRail(bathEnd-.033,bathEdge(bathEnd),bathEnd-.033,bathEdge(bathEnd)+1.91)
   for(const x of [21,44,59]){
     handrail(x,edge,1.53,upper(x),lower(x,1.53))
   
   }
   for(const x of [-80,-69,-56,-43,-29,-17,17,31,51,68,82]){
-    const z=x< -12? -.58:-2.7
+    const z=x< -12? -.58:x===82?-2.32:-2.7
     const m=paint(0x3d3b37,.71,.48)
     box(g,m,x,ground(x,z)+.008,z,.58,.018,.36)
     for(let i=0;i<15;i++)box(g,0x17181a,x-.245+i*.035,ground(x,z)+.02,z,.016,.006,.3)
@@ -273,8 +330,17 @@ export function contacts(){
     }
     ctx.restore()
   }
-  const map=new T.CanvasTexture(canvas)
-  map.flipY=false
+  // Only the red channel is sampled. Release the full RGBA canvas after
+  // packing, including on mobile where the mip chain counts against RAM.
+  const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data
+  const shade=new Uint8Array(rgba.length/4)
+  for(let i=0;i<shade.length;i++)shade[i]=rgba[4*i]
+  const map=new T.DataTexture(shade,canvas.width,canvas.height,T.RedFormat)
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  canvas.width=canvas.height=1
   pavingUniforms.shadeMap.value=map
 }
 

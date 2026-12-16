@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pavement} from './paving.js'
 import {group,box,cyl,mesh,bar,place,PI,pbr,random,lerp} from './core.js'
 import {hit,disc,ground,lower} from './ground.js'
 import {railing,planter} from './furniture.js'
@@ -10,7 +11,7 @@ import {lampBracket,downlight} from './mewsDetails.js'
 // out of Coach and Horses Passage sees the opposite high wall and railing.
 // Separate stair flights serve the raised landing and the sunken terrace.
 const worn=pbr('brick_wall_07',0xc5b7a9,.81)
-const setts=pbr('brick_pavement_04',0xcfc7bc,.63)
+const setts=pavement(pbr('brick_pavement_04',0xcfc7bc,.63),'brick_pavement_04')
 setts.color.multiplyScalar(1.74)
 function rail(g,x,z,X,Z,y,wall=false){
   const l=Math.hypot(X-x,Z-z),a=-Math.atan2(Z-z,X-x)

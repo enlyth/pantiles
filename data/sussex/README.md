@@ -4,7 +4,7 @@ The [Three.js model](../../src/sussex.js) shows the pub from the covered terrace
 
 ## Photographs and building record
 
-[Historic England’s Grade II entry, 1065868](https://historicengland.org.uk/listing/the-list/list-entry/1065868), describes the painted brick, two storeys, old hipped roof and later extension. The [pub’s photographs](https://thesussextw.co.uk/) show the [glass terrace](https://thesussextw.co.uk/app/uploads/2023/09/THERAGGEDTROUSERS_190623_54-Custom-1024x681-optimized.jpg), [ironwork, plants and kegs](https://thesussextw.co.uk/app/uploads/2023/09/THERAGGEDTROUSERS_190623_55-Custom-1024x683-optimized.jpg) and [bar](https://thesussextw.co.uk/app/uploads/2023/05/Sussex_170323_41-Custom-1024x683-optimized.jpg). The [reference list](sources.txt) records all 32 image URLs studied, including [Wikimedia Commons and Geograph](https://commons.wikimedia.org/wiki/Category:Sussex_Arms,_Royal_Tunbridge_Wells).
+[Historic England’s Grade II entry, 1065868](https://historicengland.org.uk/listing/the-list/list-entry/1065868), describes the painted brick, two storeys, old hipped roof and later extension. The [pub’s photographs](https://thesussextw.co.uk/) show the [glass terrace](https://thesussextw.co.uk/app/uploads/2023/09/THERAGGEDTROUSERS_190623_54-Custom-1024x681-optimized.jpg), [ironwork, plants and kegs](https://thesussextw.co.uk/app/uploads/2023/09/THERAGGEDTROUSERS_190623_55-Custom-1024x683-optimized.jpg) and [bar](https://thesussextw.co.uk/app/uploads/2023/05/Sussex_170323_41-Custom-1024x683-optimized.jpg). The [reference list](sources.txt) records the first 32 image URLs studied, including [Wikimedia Commons and Geograph](https://commons.wikimedia.org/wiki/Category:Sussex_Arms,_Royal_Tunbridge_Wells).
 
 | Subject | Study image | Photographer and licence |
 | --- | --- | --- |
@@ -15,6 +15,12 @@ The [Three.js model](../../src/sussex.js) shows the pub from the covered terrace
 | Two rear roof ridges and paired lower bays, photographed before the current signage | [![Rear elevation](annexe.jpg)](https://commons.wikimedia.org/wiki/File:Sussex_Arms,_Sussex_Mews_-_geograph.org.uk_-_1186682.jpg) | Nigel Chadwick, 28 February 2009, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 
 The five study images are Wikimedia-hosted previews or originals, saved without further edits. Their source pages link to the full-resolution files. The browser build uses the project’s existing materials and new procedural textures. The bird, lettering, ironwork and plants were drawn or modelled for this scene. The posters are illustrative, and the bar fit-out, planting, tables and roof details combine observations from several dates.
+
+## Rear seating and side passage
+
+The pub’s [rear photograph](https://thesussextw.co.uk/app/uploads/2023/12/sussex-arms-1600x1034-optimized.jpg) from its [venue gallery](https://thesussextw.co.uk/explore-the-sussex/) shows the picnic tables, parasol, festoon cable, cast post, brass lantern and the white chamfered wall behind the annexe. The rear view in the [CAMRA gallery](https://camra.org.uk/pubs/sussex-arms-tunbridge-wells-128426) shows the second row of picnic tables and casks. The August 2025 photo above shows the integrated timber seat and the separate grey bench turned across the entrance rail. It also shows the bay tree in a half barrel and the single dark concert flyer.
+
+The [garden model](../../src/pubGarden.js) combines these dates. The four tables and open parasol are an estimate of the arrangement. The casks sit against the hall to leave the newer bench clear. The boundary planter follows a cluster of 2018 laser returns near x = −38 m, z = 63–65 m. The dark gate and shrubs continue the edge seen at the far end of the lane photo. The passage around the pub and the aisle between tables are walkable. The side steps lead to a closed entrance.
 
 ## Position and surface checks
 

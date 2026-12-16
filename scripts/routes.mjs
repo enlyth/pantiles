@@ -55,12 +55,23 @@ try{
       ['Workshop',-27.45,73.71],['Rear',-37.91,69.834],['Behind the Exchange',-41.56,58.71],
       ['Rear steps',-33.282,47.87],['Old court',-41.02,45],['Car park',-53,44.98],
       ['Linden Park',-78.1,43.31],['Westerly',-79.88,30.305],['West junction',-79.764,15.38],
-      ['Frant Road',24.865,76.331],['Swan',-16.01,-12.86],['Stage',-32.5,6.5],['Spring',90,4],
+      ['Frant Road',24.865,76.331],['Swan',-20.65,-12.86],['Flat House',73,-13.2],['Woods',87.2,-11.7],
+      ['Duke of York',39.52,12.12],['Duke entrance',43.65,4.69],['Duke terrace',42.88,7.45],['Behind benches',42.76,10.41],
+      ['Auction steps',-41.4,72.3],['Upper deck',-48.4,76.25],['Old Auction House',-57,76.2],['High car park',-78,70.1],['Stage',-32.5,6.5],['Spring',90,4],
       ['Corner',-7.02,67.56],['First bend',9.11,34.92],['Brewery',6.412,18.62],
+      ['Beer garden aisle',-35.973,64.03],['Planter seating',-35.989,66.4],
+      ['Garden bench',-34.963,69.51],['Mews gate',-36.79,72.717],['Kegs',-34.676,62.398],
+      ['Bay tree',-33.347,70.48],['Rear tables',-36.235,65.38],['Auction door',-59.35,68.8],
     ])check(name,origin,[x,z])
+    check('Bench aisle',[43.03,5.71],[41.63,12.456])
     const around=[origin,[8.3,19.81],[10.12,43.24],[8.458,60.06],[-16.57,66.8],[-27.174,72.253],
       [-41.41,60.41],[-41.1,44.5],[-78.475,43],[-79.32,13.12],[-46,16.6],[-28,17.3],[-9.69,4.2],[-32.5,6.5],origin]
     for(let i=1;i<around.length;i++)check('Circuit '+i,around[i-1],around[i])
+    const terrace=[[-40.5,68.3],[-41.4,72.3],[-48.4,76.25],[-57,76.2],[-59.35,68.8],[-67.5,75.5],[-78,70.1],[-78.475,43]]
+    for(let i=1;i<terrace.length;i++){
+      check('Deck outward '+i,terrace[i-1],terrace[i])
+      check('Deck return '+i,terrace[i],terrace[i-1])
+    }
     const canvas=document.createElement('canvas')
     canvas.width=1006;canvas.height=506
     const ctx=canvas.getContext('2d')

@@ -99,12 +99,24 @@ function rearEntry(g){
 function hall(g){
   const pts=[[-35.5,53.3],[-31.4,49],[-14.5,48.6],[-8.8,49],[-8.8,61.6],[-12.6,63],[-30.8,62.8],[-35.5,59.4]]
   for(let i=0;i<pts.length;i++){
-    const front=i===7||i===0
+    const front=i>=6||i===0
     const q=wallFrame(g,...pts[(i+1)%pts.length],...pts[i],i>=3||i===0)
     const mat=front?render:honey
     const openings=[]
     if(front){
-      for(let j=0;j<3;j++)openings.push([1.1+j*(q.len-2.2)/2,.525,1.117,2.986,'sash'])
+      // The rendered facade wraps around the corner behind the beer garden.
+      // Two tall blind panels and shallow recessed vents face the rear tables.
+      const returns=i===6
+      const centres=returns?[1.436,3.984]:[1.1,q.len/2,q.len-1.1]
+      for(const x of centres){
+        const width=returns?1.532:1.117
+        const glazed=!returns||x===centres[0]
+        openings.push([x,.525,width,2.986,glazed?'sash':'void'],[x,3.961,width,.576,'void'])
+        masonry(q,render,x,4.249,-.194,width+.032,.609,.062)
+        box(q,0x726e64,x,4.431,-.141,.253,.055,.053)
+        for(let n=-3;n<=3;n++)box(q,0x332d29,x+n*.03,4.432,-.11,.012,.036,.014)
+        if(!glazed)masonry(q,render,x,2.019,-.194,width+.032,3.017,.062)
+      }
     }
     elevation(q,mat,-1.391,8.091,openings)
     if(front){
@@ -114,7 +126,7 @@ function hall(g){
       for(let j=.187;j<q.len;j+=7.44)pipe(q,j,-.71,8.15)
       box(q,lead,q.len/2,8.118,.011,q.len+.033,.168,.249)
     }
-    if(i===4||i===5||i===6){
+    if(i===4||i===5){
       // Infilled arched windows, air bricks and weather-darkened sills on
       // the formerly open exchange hall side above the pub terrace.
       for(let j=1;j<q.len-.6;j+=2.833){

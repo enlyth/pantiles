@@ -30,6 +30,7 @@ try{
   writeFileSync(join(out,'clearance.png'),Buffer.from(image.split(',')[1],'base64'))
   writeFileSync(join(out,'clearance.json'),JSON.stringify(report,null,2)+'\n')
   console.log(report.stats)
+  if(report.gaps.length)console.table(report.gaps.map(g=>({from:g.from.join(' '),to:g.to.join(' ')})))
   const rows=report.issues.filter(i=>i.direct||process.argv.includes('--all'))
   if(rows.length)console.table(rows.slice(0,+opt('limit',20)).map(i=>({
     test:(i.severe?'! ':'')+i.kind,x:i.x,z:i.z,strikes:i.direct,eye:i.eye,auto:i.auto,manual:i.manual,
@@ -44,7 +45,7 @@ try{
 
 async function scan({step,probe,eye,radius}){
   const {world}=await import('/src/world.js')
-  const {navigation,ground}=await import('/src/ground.js')
+  const {navigation,ground,perimeters}=await import('/src/ground.js')
   const {clearance}=await import('/src/navigation.js')
   const {min,max,ceil,floor,round,abs,sqrt}=Math
   const started=performance.now()
@@ -88,6 +89,29 @@ async function scan({step,probe,eye,radius}){
     let reached=0
     for(let j=0;j<h;j+=stride)for(let i=0;i<w;i+=stride)if(open[i+w*j]===3)reached++
     unreached=round(route.area*25)-reached
+  }
+  // Look for areas where a walk can reach the invisible safety net
+  // before a physical obstruction. Scan just inside both polygons, grouping
+  // contiguous samples so a small gap in a party wall is easy to locate.
+  const gaps=[]
+  for(const line of perimeters)for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],[c,d]=line[i],len=Math.hypot(c-a,d-b)
+    const ux=(c-a)/len,uz=(d-b)/len,m=ceil(len/step)
+    let gap
+    for(let j=0;j<=m;j++){
+      const t=j*len/m
+      const x=a+ux*t,z=b+uz*t
+      let found
+      for(const s of [-1,1]){
+        const reach=s*(radius+.225+step*.73)
+        const col=round((x-uz*reach-x0)/step),row=round((z+ux*reach-z0)/step)
+        const k=row*w+col
+        if(open[k]>=2){found=[round2(X(k)),round2(Z(k))];break}
+      }
+      if(!found){gap=null;continue}
+      if(!gap){gap={from:found};gaps.push(gap)}
+      gap.to=found
+    }
   }
   const indexed=performance.now()
   const objects=[null],r2=probe*probe
@@ -372,5 +396,5 @@ async function scan({step,probe,eye,radius}){
     cells:Object.fromEntries(names.map((v,i)=>[v,counts[i]])),nearMisses,clusters:issues.length,unsupported,
     severe:issues.filter(i=>i.severe).length,eyeStrikes,
     worldMs:round(built-started),gridMs:round(indexed-built),meshMs:round(measured-indexed)},
-    sample:{x0,z0,w,h,step,probe,radius,eye},issues,image:canvas.toDataURL()}
+    sample:{x0,z0,w,h,step,probe,radius,eye},gaps,issues,image:canvas.toDataURL()}
 }

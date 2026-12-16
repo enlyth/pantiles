@@ -1,3 +1,4 @@
+import {dukeTerrace} from './duke.js'
 import {treeGround} from './treeGround.js'
 import {tapTerrace} from './tap.js'
 import {passage} from './passage.js'
@@ -32,7 +33,13 @@ export function world(){
     // Include projecting oriel windows and pilasters at both pubs.
     const bay=name==='Sankey’s',portico=name==='The Duke of York'
     const half=d/2-(bay?.17:.12)
-    hit(a-sin(rot)*half,b-cos(rot)*half,width+(bay?.33:portico?.22:0),d+(bay?.52:.32),rot)
+    if(portico){
+      const cut=1.16
+      const span=(u,v,w,d,r=0)=>hit(a+u*cos(rot)+v*sin(rot),b-u*sin(rot)+v*cos(rot),w,d,rot+r)
+      span(0,-(d+cut)/2,width+.22,d-cut+.04)
+      span(-cut/2,-cut/2,width-cut+.18,cut+.27)
+      span((width-cut)/2,-cut/2,cut*Math.SQRT2+.17,.38,PI/4)
+    }else hit(a-sin(rot)*half,b-cos(rot)*half,width+(bay?.33:0),d+(bay?.52:.32),rot)
     if(name==='Corn Exchange'||name==='Royal Victoria House'){
       const manor=name==='Royal Victoria House'
       for(const s of [-1,1]){
@@ -58,18 +65,16 @@ export function world(){
     [-47,'Essence',0x333632,3,plaster,{bay:true}],[-40,'Kirthon',wine,3,plaster]
   ],col)
   arcade(g,-84,-6.1,-40,-7.1,15)
-  row(-40,-7.1,-17,-8.45,14,[
-    [-33,'The Tunbridge Wells Hotel',white,4,timber,{number:58,projection:3.3}],
-    [-17,'The Tunbridge Wells Hotel',0x343530,4,plaster,{projection:3.3,number:56}]
-  ],col)
+  unit(-40,-7.1,-33,-7.51,14,'The Tunbridge Wells Hotel',white,4,timber,{...col,number:58,projection:3.3})
+  unit(-33,-7.51,-21.75,-8.33,6.81,'The Tunbridge Wells Hotel',0x343530,4,plaster,{...col,projection:3.3,number:56})
   arcade(g,-40,-7.1,-33,-7.51,2,0,true)
-  arcade(g,-33,-7.51,-17,-8.45,5,1,true)
-  // Swan Passage
-  row(-15.3,-8.55,7.7,-10.25,13,[
+  arcade(g,-33,-7.51,-21.75,-8.33,4,1,true)
+  // Swan Passage opens onto steps behind the hotel.
+  row(-18.85,-8.55,7.7,-10.25,16.94,[
     [-9.6,'Natasha Hodges',white,4,timber,{number:52}],[-3,'Beumée',0x363d3c,3,timber,{number:50}],
     [7.7,'Oliver Greens',ink,3,timber,{number:48}]
   ],col)
-  arcade(g,-15.3,-8.55,7.7,-10.25,8,2)
+  arcade(g,-18.85,-8.55,7.7,-10.25,9,2)
   row(7.7,-10.25,41.4,-10.55,14,[
     [14.2,'The Ragged Trousers',blue,4,plaster,{number:46,bay:true}],
     [20,'The Pantiles Café',ink,4,plaster,{number:44,bay:true}],
@@ -88,8 +93,12 @@ export function world(){
   const clock=arcade(g,53.6,-9,63.2,-7.79,4,0,true)
   place(clock,F.streetClock(),0,0,3.52)
   arcade(g,63.2,-7.79,71,-6.8,3,2)
-  unit(72.3,-6.6,84.4,-3,12,'The Buzz',green,2,timber,{number:10,arcade:true,bay:true})
-    .position.y=ground(78,-4)
+  unit(72.94,-6.41,83.64,-3.227,12,'The Buzz',green,2,timber,{...col,number:12,bays:3})
+  const veranda=arcade(g,71,-6.987,83.64,-3.227,4,1,false,2.24)
+  for(const [u,color,n] of [[-3.14,0x365941,11],[.12,0x738451,13],[3.39,0x365941,17]]){
+    const table=place(veranda,F.cafe({seed:n,color}),u,3.978,1.168,.08*n)
+    table.scale.set(.765,.86,.765)
+  }
   unit(85.4,-3.1,96.6,.3,9,'Futon Company',white,2,timber,{number:8})
   // Cast iron posts under the curved balcony beside Bath House.
   for(const [x,z] of [[85.241,-1.617],[88.708,-.565],[92.441,.568],[95.439,1.479]])disc(x,z,.102)
@@ -146,9 +155,10 @@ export function world(){
   function plant(x,z,scale=1){
     const t=place(g,tree(seed++,true),x,ground(x,z),z,rng()*6)
     t.scale.set(scale,scale*(.95+rng()*.15),scale)
+    return t
   }
   seed=148
-  for(const [x,z] of [[-98,2],[-97,-10],[-93,21],[-95,31],[-103,9],[120,9],[120,-7],[110,-16],[57,38],[65,40],[92,-24],[-77,-31],[-65,-32],[87,43]])plant(x,z,1.38,true)
+  for(const [x,z] of [[-102,3.1],[-97,-10],[-93,21],[-95,31],[-99.6,-14.92],[120,9],[120,-7],[110,-16],[57,38],[65,40],[92,-24],[-77,-31],[-65,-32],[87,43]])plant(x,z,1.38,true)
   const prop=(o,x,z,r=0,angle=0)=>{
     if(r)disc(x,z,r)
     return place(g,o,x,ground(x,z),z,angle)
@@ -171,26 +181,27 @@ export function world(){
     disc(-32.52+s*2.136,9.198,.151)
   }
   for(const [x,z] of [[-84,4.4],[-69.1,.22],[-54.25,6.83],[-41,.26],[-23,.5],[-12.7,-.88],[2,-.99],[16,-1.24],[29,-1.38],[44,-1.4],[59.1,-1.15],[70.65,-.88],[83,3.1],[87,11.3],[39.8,19.8],[20.9,21],[-11,21.7],[-32,12],[-54,12],[-75,12]])prop(F.lamp(),x,z,.14)
-  for(const [x,z,r] of [[-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],[38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4,0],[-10,12,PI]]){
+  for(const [x,z,r] of [[-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],[38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4.29,0],[-10,12,PI]]){
     prop(F.bench(),x,z,0,r);hit(x,z,1.86,.69,r)
   }
   prop(F.postbox(),8.8,1.5,.32,2.13)
   const parasols=[0xe7d6b1,0x2c393b,0xded3b3,0xf2ead6,0x343d50,0xcbb399]
   for(const [x,z,n,step,color,covered] of [
     [-81,-1.75,3,2.6,1,2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,2],
-    [-28,-2.62,4,2.85,4,3],[-4,-4.27,3,2.55,2,2],[9,-4.6,5,2.54,4,2],
+    [-30.94,-2.62,4,2.789,4,3],[-4,-4.27,3,2.55,2,2],[9,-4.6,5,2.54,4,2],
     [22.2,-4.85,3,2.7,3,2],[37.7,-4.86,4,2.55,1,3],[51.7,-3.91,3,2.65,0,2],
-    [64.3,-2.95,2,2.33,3,2],[75,-.93,3,2.79,3,2],[79.3,6.82,3,2.6,1,3],
-    [47.5,3.09,3,2.52,3,2],[27.4,8.36,2,2.5,1,2],[30.3,6.37,4,2.66,2,2],
+    [64.3,-2.95,2,2.33,3,2],[74.48,1.38,3,2.69,3,2],[79.3,6.82,3,2.6,1,3],
+    [51.412,3.231,2,2.52,3,2],[27.4,8.36,2,2.5,1,2],[30.3,6.37,4,2.66,2,2],
     [86,1,2,2.7,0,2],[-65,4.92,3,2.6,3,3]
   ]){
     for(let i=0;i<n;i++)prop(F.cafe({umbrella:i%covered===0,color:parasols[color],seed:seed++}),x+i*step,z+rng()*.28,.84,rng()*1.3)
   }
-  for(const [x,z] of [[-76,-1.9],[-60,-2],[-42,-2.6],[-29,-3.23],[-16,-2.9],[4,-5.4],[20.3,-5.5],[34,-6],[47.1,-5.4],[59.7,-4.2],[72.4,-1.8],[45,3.18],[29.1,11.7],[90,10.8]])prop(F.menu({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
-  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39,-2.7],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[19.95,-4.35],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[76,3],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31,5.3],[41.1,7],[42.6,4],[-17.2,23.1],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
+  for(const [x,z] of [[-76,-1.9],[-60,-2],[-42,-2.6],[-29,-3.23],[-16,-2.9],[4,-5.4],[20.3,-5.5],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[90,10.8]])prop(F.menu({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
+  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39,-2.7],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[3,-4.7],[7.4,-4.6],[19.95,-4.35],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31,5.3],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
   for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
   for(let x=-61;x<=-19;x+=5.5)prop(F.bollard(),x,19.2+(x+61)*.076,.12)
   for(let i=0;i<6;i++)prop(F.bollard(),99+i*1.37,17+i*.84,.12)
+  dukeTerrace(g)
   treeGround(g,streetTrees)
   streets(g,plant)
   passage(g,footprints)

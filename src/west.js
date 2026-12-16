@@ -4,6 +4,7 @@ import * as T from 'three'
 import {textureFile,group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
 import {ground,hit,disc} from './ground.js'
 import {bench,lamp} from './furniture.js'
+import {auctionFront,auctionYard,auctionSigns,westEdge} from './auction.js'
 
 const ink=0x20292b,trim=0xe5e3d8,lead=0x434944
 const metal=paint(0x3b4141,.57,.47),steel=paint(0x747975,.47,.53)
@@ -108,7 +109,8 @@ function signs(){
   }
 }
 
-function auctionHouse(g,footprints,{brick,slate,sign}){
+function auctionHouse(g,footprints,kit){
+  const {brick,slate}=kit
   // OSM way 1113444047. The intermediate point in the east wall is a door.
   const ring=[[-50.05,55.47],[-50.30,63.01],[-55.52,67.97],[-63.1,67.71],
     [-68.08,62.38],[-68.34,54.71],[-63.19,50.13],[-54.77,50.41]]
@@ -125,7 +127,8 @@ function auctionHouse(g,footprints,{brick,slate,sign}){
     const len=hypot(b[0]-a[0],b[1]-a[1])
     const rot=PI-Math.atan2(b[1]-a[1],b[0]-a[0])
     const side=place(hall,group(),(a[0]+b[0])/2,0,(a[1]+b[1])/2,rot)
-    slab(side,brick,0,1.12,-.185,len+.09,6.24,.37)
+    slab(side,brick,0,1,-.185,len+.09,6.48,.37)
+    barrier(...a,...b,.41)
     box(side,lead,0,4.18,.012,len+.17,.19,.32)
     box(side,0x4c4034,0,4.05,.05,len+.1,.108,.16)
     // Brick pilasters recessed below the small dentils, and cast rainwater pipes.
@@ -134,29 +137,8 @@ function auctionHouse(g,footprints,{brick,slate,sign}){
       box(side,0x704e3d,x,3.72,.10,.45,.14,.21)
     }
     for(let j=-6;j<=6;j++)box(side,0x815c48,j*len/16,3.88,.052,.17,.2,.124)
-    cyl(side,ink,-len*.42,1.38,.19,.064,.064,5.61,8)
-    if(i===0||i===5||i===7){
-      const base=i===0?-.97:-.88
-      box(side,ink,0,base+1.35,.023,2.42,2.75,.062)
-      for(const s of [-1,1]){
-        box(side,windowGlass,s*.57,base+1.5,.065,1.02,1.91,.047)
-        box(side,metal,s*.16,base+1.11,.118,.035,.55,.045)
-        for(let j=0;j<4;j++)box(side,ink,s*.57,base+.85+j*.44,.105,1.06,.028,.023)
-      }
-      for(const s of [-1,1])slab(side,brick,s*1.35,base+1.36,.118,.3,2.83,.25)
-      box(side,0x958172,0,base+2.78,.16,3.17,.19,.42)
-      sign(side,2,0,base+3.25,.11,2.84)
-    } else if(i===6||i===4){
-      for(const x of [-1.62,1.62]){
-        box(side,0xede9d8,x,1.7,.023,1.68,1.89,.086)
-        box(side,windowGlass,x,1.7,.075,1.49,1.73,.055)
-        for(let j=-1;j<=1;j++){
-          box(side,trim,x+.37*j,1.7,.12,.035,1.76,.04)
-          box(side,trim,x,1.7+.425*j,.12,1.54,.039,.04)
-        }
-        box(side,0xafa698,x,.715,.106,1.94,.132,.34)
-      }
-    }
+    cyl(side,ink,-len*.46,1.72,.19,.056,.056,4.79,8)
+    auctionFront(side,i,kit)
     // Octagonal tiled roof, a raised white clerestory and its glazed pyramid.
     const v=roof.length/3
     roof.push(...point(a,1.035,4.26),...point(b,1.035,4.26),...point(b,.448,6.43),...point(a,.448,6.43))
@@ -190,7 +172,8 @@ function hedgeBuilder(g,rng,leaf,core){
     const pos=[],norm=[],uv=[],ix=[],col=[]
     const stems=[],ind=[],c=[],u=[]
     const n=Math.ceil(length/.41),loop=9
-    const at=(s,h,o)=>[x+s*a-b*o,ground(x+s*a,z+s*b)+h,z+s*b+a*o]
+    const level=s=>typeof base==='function'?base(x+s*a,z+s*b):ground(x+s*a,z+s*b)+base
+    const at=(s,h,o)=>[x+s*a-b*o,level(s)+h,z+s*b+a*o]
     const top=s=>height*(.90+.065*sin(s*2)+.04*cos(4.5*s)-.16*Math.exp(-Math.min(s,length-s)*2))
     for(let j=0;j<=n;j++){
       const s=j*length/n
@@ -199,7 +182,7 @@ function hedgeBuilder(g,rng,leaf,core){
         const y=top(s)*(.49+.51*cos(t))
         const end=j===0||j===n
         const r=width*(.31+.06*rng())*(end?.01:1)
-        stems.push(...at(s,base+(end?.4*height:y),r*sin(t)))
+        stems.push(...at(s,end?.4*height:y,r*sin(t)))
         const shade=(.8+.6*rng())*(.48+.72*y/height)
         c.push(.54*shade,.72*shade,.39*shade);u.push(s/1.45,2*i/loop)
         const k=stems.length/3-1
@@ -209,12 +192,12 @@ function hedgeBuilder(g,rng,leaf,core){
     mesh(g,buffers(stems,ind,u,null,c),core)
     for(let j=0;j<length*76;j++){
       const s=rng()*length,t=(rng()-.5)*4.7,h=top(s)
-      const y=base+h*(.51+.50*cos(t))+.105*rng()
+      const y=h*(.51+.50*cos(t))+.105*rng()
       const r=width*(.34+.16*rng())*sin(t)
       const p=at(s,y,r),yaw=Math.atan2(b,a)+(rng()-.5)*1.2
       const turn=(rng()-.5)*1.7+t*.56
       const dx=-b*sin(turn),dz=a*sin(turn),dy=cos(turn)
-      const m=.34+rng()*.35,shade=(.68+rng()*.47)*(.53+.43*(y-base)/height)
+      const m=.34+rng()*.35,shade=(.68+rng()*.47)*(.53+.43*y/height)
       const u0=Math.floor(rng()*4)*.25,v0=rng()<.5?.5:.75
       const k=pos.length/3
       for(let row=0;row<2;row++)for(const e of [-1,1]){
@@ -289,7 +272,7 @@ function cycleStand(g,x,z){
 }
 
 function streetFixtures(g,sign){
-  cycleStand(g,-43.13,64.27)
+  cycleStand(g,-42.97,64.27)
   function post(x,z,h,r=.047){
     const y=ground(x,z)
     cyl(g,metal,x,y+h*.5,z,r,r*.78,h,9)
@@ -297,7 +280,7 @@ function streetFixtures(g,sign){
     disc(x,z,r*1.4)
     return y
   }
-  for(const [x,z,rot] of [[-83.3,20.6,1.64],[-75.1,34.7,-1.58],[-71.4,48.2,-1.99],[-43.3,53.45,1.6]]){
+  for(const [x,z,rot] of [[-83.3,20.6,1.64],[-75.1,34.7,-1.58],[-71.4,48.2,-1.99],[-43.17,53.45,1.6]]){
     const y=post(x,z,5.62,.073)
     const head=place(g,group(),x,y+5.65,z,rot)
     box(head,metal,0,0,.21,.24,.12,.67)
@@ -305,11 +288,11 @@ function streetFixtures(g,sign){
     opal.userData.light='street'
     box(head,opal,0,-.058,.275,.174,.052,.43)
   }
-  for(const [x,z,rot] of [[-74.6,41.1,-1.94],[-43.22,47.4,-.38],[-44,57.4,1.38]]){
+  for(const [x,z,rot] of [[-74.6,41.1,-1.94],[-43.22,47.4,-.38],[-42.9,57.4,1.38]]){
     const y=post(x,z,2.68)
     sign(g,3,x+sin(rot)*.057,y+2.32,z+cos(rot)*.057,.63,rot)
   }
-  for(const [x,z,rot] of [[-69.5,48.05,PI],[-44.4,55.2,PI/2]]){
+  for(const [x,z,rot] of [[-69.5,48.05,PI],[-46.34,71.05,-1.081]]){
     const y=ground(x,z)
     const machine=place(g,group(),x,y,z,rot)
     box(machine,lead,0,.09,0,.64,.18,.58)
@@ -376,24 +359,12 @@ function approaches(g,{brick,stone,sign,hedge}){
   }
   for(const h of [.21,1.06])box(g,metal,-44.88,ground(-45,35.2)+h,35.2,6.5,.065,.049)
   barrier(-48.16,35.2,-41.6,35.2,.11)
-  lowWall(-73.1,47.1,-52.3,48.35,.58)
-  lowWall(-52.3,48.35,-48,49.6,.58)
-  lowWall(-48,49.6,-44.15,51.15,.58)
-  lowWall(-44.15,51.15,-44.18,56.55,.61)
-  lowWall(-44.24,61.95,-44.6,68.9,.66)
-  hedge(-66.3,48.08,-54,48.82,1.18,.95,.51)
-  hedge(-53.5,49,-45.12,51.7,1.14,.81,.48)
-  hedge(-44.9,51.8,-44.98,55,1.03,1.04,.44)
-  hedge(-44.91,62.7,-45.2,68.3,1.14,1.16,.53)
-  hedge(-43.9,71.22,-35.1,73.1,1.35,1.63,.01)
-  hedge(-39,73.75,-32.1,75.9,1.6,1.49,.05)
-  lowWall(-44.38,69.4,-35.2,72.54,.54)
   sign(g,0,-70.53,ground(-70.53,38.04)+.31,38.04,1.36,-.84)
   sign(g,1,-72.29,ground(-72.29,23.1)+.25,23.1,1.77,-PI/2-.02)
   const lindenLeft=[[-82.65,11.4],[-83.26,19.8],[-84.13,29.1],[-84,32.3],[-84.9,34.1],[-86.3,35]]
   const lindenRight=[[-68.9,15.85],[-71.4,15.9],[-73.4,16.5],[-74.2,18.2],[-75.8,28.1],[-75.7,36.9],[-74.3,39.25],[-71.6,40.9],[-67.3,41.44]]
-  const mewsSouth=[[-75.25,50.9],[-75.29,47.64],[-74.6,46.49],[-73.2,46.04],[-43,47.58],[-42.51,48.15],[-42.83,56.75]]
-  const lindenFar=[[-86.8,42],[-84.8,43.1],[-83.3,45.3],[-82.6,50.8],[-84.4,60]]
+  const mewsSouth=[[-74.94,71.2],[-74.22,68.2],[-73.44,55.6],[-74.68,47.64],[-74.6,46.49],[-73.2,46.04],[-43,47.58],[-42.51,48.15],[-42.83,56.75]]
+  const lindenFar=[[-85.45,42],[-83.85,43.1],[-82.77,45.3],[-81.4,50.8],[-80.81,55.5],[-81.63,64],[-82.4,69.1],[-83.4,73.73],[-84.4,76.8]]
   for(const [path,dir] of [[lindenLeft,1],[lindenRight,-1],[mewsSouth,1],[lindenFar,1]]){
     course(g,curb,path,0,.165,.083,.127)
     course(g,stone,path,dir*.78,1.38,.067,.095)
@@ -401,33 +372,16 @@ function approaches(g,{brick,stone,sign,hedge}){
   }
   doubleYellow([[-74.92,36.6],[-74.07,38.9],[-71.55,40.42],[-67,40.92],[-48.15,42.3],[-46.3,42.05]])
   doubleYellow([[-72.6,45.76],[-43.36,47.18],[-42.2,47.9],[-42.46,56.8]])
-  doubleYellow([[-42.37,61.35],[-42.43,67.29],[-41.77,68.79],[-40.46,69.46],[-34.71,71.1]])
+  doubleYellow([[-42.37,61.35],[-42.43,67.29],[-41.77,68.79],[-40.46,69.46],[-38.56,69.68]])
   doubleYellow([[-38.42,66.97],[-39.54,66.09],[-39.86,63.78],[-39.53,51.16]])
+  const centre=z=>z<55.5?lerp(-79.4,-77.22,(z-43)/12.5):lerp(-77.22,-79.81,(z-55.5)/19.65)
   for(let j=0;j<9;j++){
     const z=43+j*3.6
-    course(g,chalk,[[-79.4,z],[-79.3,z+1.74]],0,.103,.02)
+    course(g,chalk,[[centre(z),z],[centre(z+1.74),z+1.74]],0,.103,.021)
   }
   for(let j=0;j<7;j++){
     const z=41.2+j*.65
     for(const x of [-74.4,-74.16])course(g,chalk,[[x,z],[x,z+.44]],0,.094,.023)
-  }
-  // Spaces behind the retaining wall on the two sides of the hall.
-  for(let j=0;j<7;j++){
-    const z=51.18+j*2.47
-    course(g,chalk,[[-70.41,z],[-74.52,z]],0,.079,.012)
-    if(j<3||j>4)course(g,chalk,[[-44.81,z],[-49.48,z]],0,.073,.016)
-  }
-  for(let j=0;j<11;j++){
-    const x=-70+j*2.38
-    course(g,chalk,[[x,69.2],[x,74.8]],0,.078,.013)
-  }
-  // Reflective bollards mark the edge of the traversable section.
-  for(let j=0;j<6;j++){
-    const x=-83+j*1.32,z=47.93+.049*j
-    const y=ground(x,z)
-    cyl(g,ink,x,y+.355,z,.089,.069,.73,7)
-    cyl(g,0xd2d0b9,x,y+.57,z,.083,.081,.059,7)
-    disc(x,z,.095)
   }
 }
 
@@ -458,7 +412,7 @@ function woodedRise(g,rng,leaf,core){
   // profile and tree line are sampled from the same flight as the passage.
   const positions=[],uv=[],colors=[],index=[]
   for(let j=0;j<=14;j++)for(let i=0;i<=22;i++){
-    const x=-123+4*i,z=72+4*j
+    const x=-123+4*i,z=79+4*j
     const h=-1.77+Math.max(0,z-73)*.204+Math.max(0,z-98)*.057+Math.sin(x*.46+z*.22)*.68
     positions.push(x,h,z);uv.push(i*.4,j*.4)
     colors.push(.62,.72,.54)
@@ -500,7 +454,7 @@ function woodedRise(g,rng,leaf,core){
     }
   }
   for(let x=-108;x< -33;x+=4.4){
-    const z=84+4*cos(x*.25)
+    const z=89+3*cos(x*.25)
     crown(x,3.2+rng()*1.9,z,4.6+rng(),4.3+rng()*1.6)
     crown(x,9+3*cos(x*.14)+3*rng(),z+13,6+rng()*2,6+rng()*3)
   }
@@ -620,10 +574,6 @@ function potteries(g,{stone,brick,sign,hedge}){
   slab(g,brick,-94.4,-.88,37.55,13.2,2.04,.39,-.32)
   slab(g,stone,-94.4,.17,37.55,13.3,.093,.45,-.32)
   hedge(-99.38,35.3,-88.8,38.6,1.11,1.38,1.07)
-  slab(g,brick,-86.91,-.95,57.61,.39,1.94,24.23)
-  slab(g,stone,-86.91,.05,57.61,.48,.081,24.3)
-  hedge(-87.48,46,-87.48,67,1.18,1.21,1)
-  sign(g,1,-86.69,-.27,47.18,1.9,PI/2)
 }
 
 export function west(g,footprints,plant){
@@ -638,15 +588,18 @@ export function west(g,footprints,plant){
     side:T.DoubleSide,roughness:.94,vertexColors:true})
   const core=leafLitter()
   const sign=signs(),hedge=hedgeBuilder(section,rng,leaf,core)
-  auctionHouse(section,footprints,{brick,slate,sign})
+  const kit={brick,slate,stone,core,sign,hedge,slab,barrier,course,metal,steel,brand:auctionSigns()}
+  auctionHouse(section,footprints,kit)
+  auctionYard(section,kit)
+  westEdge(section,kit)
   approaches(section,{brick,stone,sign,hedge})
   serviceYard(section,{brick,slate})
   potteries(section,{stone,brick,sign,hedge})
   streetFixtures(section,sign)
   woodedRise(section,rng,leaf,core)
-  for(const [x,z,s] of [[-66.7,35.3,.71],[-52.4,37,.64],[-66.6,49.7,.83],
-    [-88.8,36.6,.68],[-88.9,57,1.1],[-84.4,74,1.18],[-75.4,79,1.3],
-    [-67.2,81.5,1.4],[-45,77.3,1.09],[-39.5,78.4,1.34]]){
+  for(const [x,z,s] of [[-66.7,35.3,.71],[-52.4,37,.64],[-68.45,51.9,.74],
+    [-88.8,36.6,.68],[-88.9,57,1.1],[-88.9,73.17,1.18],[-90.83,84.61,1.3],
+    [-67.2,84.5,1.4],[-45.2,82.4,1.09],[-39.5,78.4,1.34]]){
     plant(x,z,s,true)
     if(z<48&&x>-86)disc(x,z,.24*s)
   }

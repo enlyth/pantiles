@@ -1,0 +1,381 @@
+// Linden Park Road beyond the west end of the Upper Walk.
+// Coordinates, survey and photographic references in data/geo/swan.md.
+import * as T from 'three'
+import {group,place,mesh,box,bar,cyl,paint,buffers,textureFile,pbr,PI,sin,cos,ramp,lerp,random} from './core.js'
+import {ground,upper,hit,disc} from './ground.js'
+import {artwork,caption,wallFrame,elevation,masonry,pipe,iron,lead,ivory,zinc,
+  render,brick,blockStone,roofTile} from './masonry.js'
+import {pavement} from './paving.js'
+import {planter,cafe,bollard,menu} from './furniture.js'
+
+const black=paint(0x1c2224,.49,.18),bronze=paint(0x675947,.37,.56)
+const tileRed=roofTile.clone()
+tileRed.color.setRGB(.89,.41,.253)
+const flags=pavement(blockStone.clone(),'stone_pavers',.75)
+const pavers=pavement(pbr('brick_pavement_04',0xffffff,.42),'brick_pavement_04')
+pavers.color.setRGB(1.74,2.28,2.58)
+const street=x=>-29.69-Math.abs(x+94.49)*.132
+const streetLevel=x=>3.345+(x+94.49)*.0305
+const kerb=x=>street(x)+5.65
+
+// The approach to the A26 climbs from the colonnade to around 84 m AOD.
+// Join the cut edges of the flags at x = −91 and the brick walk at x = −94.
+function plazaLevel(x,z){
+  if(z>=-.4)return lerp(ground(-94,z),.754,ramp(-x,98.31,106.7))
+  const base=upper(x)
+  const t=ramp(-z,.4,18)*ramp(-x,91,98)
+  const arrival=lerp(base,streetLevel(x)-.38,t)
+  return lerp(arrival,streetLevel(x)+.106,ramp(-z,18,-kerb(x)))
+    -1.106*ramp(-x,98.31,106.7)*ramp(z,-17,-.4)
+}
+function surface(g,x0,x1,start,end,mat,repeat){
+  const p=[],u=[],idx=[]
+  const n=Math.ceil(x1-x0),m=24
+  for(let j=0;j<=m;j++){
+    for(let i=0;i<=n;i++){
+      const x=lerp(x0,x1,i/n),z=lerp(start(x),end(x),j/m),k=p.length/3
+      p.push(x,plazaLevel(x,z),z);u.push(x/repeat,-z/repeat)
+      if(i&&j)idx.push(k-1,k,k-n-2,k,k-n-1,k-n-2)
+    }
+  }
+  mesh(g,buffers(p,idx,u),mat)
+}
+function approach(g,plant,road){
+  road(g,-148,-41.44,street,streetLevel,kerb)
+  surface(g,-113,-94,()=>-.4,()=>10.5,pavers,1.98)
+  surface(g,-113,-91,()=>-18,()=>-.4,pavers,2.63)
+  surface(g,-135,-61,kerb,()=>-18,pavers,2.63)
+  // A slotted surface drain follows the change from stone flags to setts.
+  const grate=artwork(256,64,(ctx,w,h)=>{
+    ctx.fillStyle='#62665f';ctx.fillRect(0,0,w,h)
+    ctx.fillStyle='#191b17'
+    for(let i=0;i<14;i++)ctx.fillRect(3+i*w/14,7,10,50)
+    ctx.fillRect(0,0,3,h)
+  })
+  grate.map.wrapS=T.RepeatWrapping;grate.metalness=.42
+  for(const [x,z,X,Z] of [[-91,-.4,-91,-18],[-91,-18,-84,-18]]){
+    const q=wallFrame(g,x,z,X,Z)
+    box(q,lead,q.len/2,x===X?1.829:1.899,0,q.len,.109,.202).rotation.z=x===X?0:.02
+    const geo=new T.PlaneGeometry(q.len,.166)
+    const m=mesh(q,geo,grate,q.len/2,x===X?1.889:1.959,0)
+    for(let i=0;i<4;i++)geo.attributes.uv.setX(i,geo.attributes.uv.getX(i)*q.len*1.78)
+    m.rotation.order='ZXY';m.rotation.x=-PI/2
+    if(x!==X)m.rotation.z=.02
+  }
+  for(const [x,z,s] of [[-122,-46,1.73],[-113,-43,1.46],[-106,-40,1.44],
+    [-101,-47,1.82],[-96.7,-39,1.17],[-91,-45,1.38],[-85.9,-41,1.31],[-74,-44,1.64]]){
+    plant(x,z,s,true).position.y=streetLevel(x)+1.21
+  }
+  // A band of bramble along the bank keeps the road in front of the trees.
+  const leaf=new T.MeshStandardMaterial({map:textureFile('trees/foliage.webp'),
+    vertexColors:true,side:T.DoubleSide,roughness:.89,alphaTest:.41})
+  const p=[],u=[],idx=[],c=[],r=random(5141)
+  for(let i=0;i<355;i++){
+    const far=i>=176
+    const x=-123+r()*50,z=street(x)-(far?15.72:7.05)-r()*2.87
+    const y=streetLevel(x)+(far?1.411:.45),h=far?4.16+r()*3.79:1.73+r()*2.31
+    for(let j=0;j<12;j++){
+      const a=r()*2*PI,X=cos(a),Z=sin(a),w=.25+r()*.536
+      const k=p.length/3,t=Math.floor(r()*8),v=.75-.25*Math.floor(t/4)
+      for(const b of [0,1])for(const s of [-1,1]){
+        p.push(x+s*w*X+b*Z*.72,y+b*h*(.44+r()*.56),z+s*w*Z-b*X*.72)
+        u.push(.25*(t%4)+.125+s*.121,v+.24*b)
+        const f=(.4+.46*b)*(.6+r()*.6)
+        c.push(.91*f,1.02*f,.74*f)
+      }
+      idx.push(k,k+1,k+2,k+1,k+3,k+2)
+    }
+  }
+  mesh(g,buffers(p,idx,u,null,c),leaf)
+}
+
+// Windows along the white return, and the three deeper sashes above the
+// side entrance. The rear turn faces the London Road junction.
+function sideElevation(g){
+  const a=wallFrame(g,-84.789,-19.02,-84.461,-6.116)
+  const end=a.len
+  elevation(a,render,1.85,7.986,[
+    [1.281,2.794,.771,1.066,'carpet'],[3.054,2.978,1.338,.996,'carpet'],
+    [5.017,2.816,.78,1.408,'carpet'],[7.35,2.776,1.063,1.666,'carpet'],
+    [8.791,2.002,.988,2.511,'solid'],[11.274,2.877,1.847,1.806,'carpet'],
+    [2.778,5.986,1.197,1.773,'carpet'],[5.705,6.553,.48,.613,'carpet'],
+    [6.922,5.984,.896,1.638,'carpet'],[7.881,5.984,.896,1.638,'carpet'],
+    [8.84,5.984,.896,1.638,'carpet'],[9.799,5.984,.896,1.638,'carpet'],
+    [11.71,5.932,1.432,1.716,'carpet']
+  ])
+  masonry(a,render,end/2,4.921,-.418,end,6.191,.339)
+  box(a,iron,end/2,2.056,.023,end,.188,.062)
+  for(const [u,y,l] of [[3.052,2.92,1.58],[7.352,2.728,1.18],[11.28,2.817,2.01],
+    [2.777,5.929,1.298],[8.363,5.931,3.991],[11.71,5.879,1.618]]){
+    box(a,black,u,y,.053,l,.077,.155)
+  }
+  for(const u of [4.63,6.341,10.373])pipe(a,u,1.998,7.995)
+  bar(a,iron,[4.629,5.875,.092],[6.342,5.216,.092],.04)
+  bar(a,iron,[6.342,5.216,.092],[6.342,2.517,.091],.041)
+  const roof=masonry(a,roofTile,end/2,8.114,-.282,end+.13,.11,1.181,2.65)
+  roof.rotation.x=.429
+  box(a,ivory,end/2,7.867,.053,end,.148,.21)
+  bar(a,black,[0,7.819,.188],[end,7.819,.188],.078)
+  const upperFloor=wallFrame(a,2.014,-.068,end-.035,-.068)
+  elevation(upperFloor,tileRed,8.301,10.716,[
+    [4.88,8.672,1.021,1.693],[7.291,8.683,1.037,1.69],[9.434,8.686,1.018,1.694]
+  ],{scale:2.766,jamb:render})
+  masonry(upperFloor,brick,upperFloor.len/2,9.51,-.47,upperFloor.len,2.425,.398)
+  for(const u of [0,upperFloor.len])masonry(upperFloor,tileRed,u,9.51,-.235,.094,2.453,.46)
+  const tiled=masonry(upperFloor,roofTile,upperFloor.len/2,10.74,-.318,upperFloor.len+.129,.145,1.191)
+  tiled.rotation.x=.337
+  bar(upperFloor,black,[0,10.548,.135],[upperFloor.len,10.548,.135],.079)
+  box(a,black,1.137,6.849,.042,1.952,1.21,.109)
+  caption(a,['The Grey Lady','~MUSIC LOUNGE'],1.137,6.85,.105,1.882,1.159,'#221e1c','#f1edd5',{style:'italic',size:.663})
+  const vent=place(a,group(),10.993,2.253,.039)
+  box(vent,black,0,0,0,.488,.194,.05)
+  for(let j=0;j<5;j++)box(vent,lead,0,-.073+j*.035,.029,.462,.016,.02)
+}
+// The café windbreaks follow the photographed charcoal fabric and a pair of
+// low gold rules. A double-sided sheet hangs a little lower between clips.
+function canvasPanels(g){
+  const fabric=artwork(768,308,(ctx,w,h)=>{
+    ctx.fillStyle='#252526';ctx.fillRect(0,0,w,h)
+    ctx.textAlign='center';ctx.fillStyle='#f3e9ce';ctx.font='italic 55px Georgia'
+    ctx.fillText('La Casa Vecchia & The Grey Lady',w/2,127,685)
+    ctx.fillStyle='#d5af6b'
+    for(const y of [151,157])ctx.fillRect(89,y,590,2)
+    ctx.font='23px Georgia';ctx.letterSpacing='3px'
+    ctx.fillText('R E S T A U R A N T    ·    M U S I C',w/2,212)
+    const r=random(611)
+    for(let i=0;i<29000;i++){
+      ctx.fillStyle=r()<.5?'#00000020':'#f9f1d40d'
+      ctx.fillRect(r()*w,r()*h,2+r()*4,1)
+    }
+    ctx.strokeStyle='#67625a';ctx.setLineDash([5,4]);ctx.strokeRect(11,11,w-22,h-22)
+  })
+  fabric.side=T.DoubleSide
+  const orb=new T.SphereGeometry(.059,12,8)
+  const x=-85.224,origin=-.484,spacing=1.844
+  const y=ground(x,origin)
+  for(let i=0;i<=3;i++){
+    const z=origin-i*spacing
+    const post=place(g,group(),x,y,z)
+    disc(x,z,.155)
+    cyl(post,iron,0,.01,0,.168,.167,.036,22)
+    cyl(post,zinc,0,.042,0,.167,.031,.046,22)
+    cyl(post,zinc,0,.55,0,.026,.026,1.009,12)
+    for(const h of [.103,.927,.997])cyl(post,bronze,0,h,0,.039,.039,.038,12)
+    mesh(post,orb,zinc,0,1.059,0)
+    if(i===3)break
+    const q=place(g,group(),x,y,z,PI/2)
+    const geom=new T.PlaneGeometry(1,1,36,12),pos=geom.attributes.position,uv=geom.attributes.uv
+    for(let j=0;j<pos.count;j++){
+      const u=uv.getX(j),v=uv.getY(j),edge=sin(PI*u)
+      const height=.186+.774*v-.064*edge+.013*edge*cos(v*2.5+u*14+i)
+      const ripple=edge*(.037*sin(19*u+v*3+i)+.017*cos(32*u-v*4)+.069)
+      pos.setXYZ(j,.079+u*(spacing-.158),height,ripple)
+    }
+    geom.computeVertexNormals()
+    mesh(q,geom,fabric)
+    for(const d of [.217,.926]){
+      for(const s of [0,1]){
+        const t=s?spacing-.104:.104
+        bar(q,bronze,[s*spacing,d,0],[t,d,0],.0087)
+        cyl(q,zinc,t,d,.012,.018,.018,.017,9).rotation.x=PI/2
+        cyl(q,black,t,d,.024,.008,.008,.009,9).rotation.x=PI/2
+      }
+    }
+  }
+  hit(x,origin-spacing*1.5,.227,spacing*3.013)
+  // The last tub and the menu on the short return close the gap beside
+  // the end column. A second pair of tables is set on the far side.
+  for(const [X,Z,n] of [[-84.789,-5.957,42],[-84.303,-5.802,173]]){
+    place(g,planter({seed:n}),X,ground(X,Z)-.021,Z).scale.setScalar(.768)
+    disc(X,Z,.294)
+  }
+  place(g,menu({seed:71}),-84.622,ground(-84.622,-5.374),-5.374,.49)
+  disc(-84.622,-5.374,.405)
+  for(const [z,n] of [[-1.996,14],[-4.628,21]]){
+    const t=place(g,cafe({seed:n,umbrella:n===14,color:0x2b3838}),-86.423,upper(-86.423),z,n*.107)
+    t.scale.setScalar(.893)
+    t.rotation.order='ZYX';t.rotation.z=.02
+  }
+}
+
+function garden(g){
+  // The clipped hedge continues into the neighbouring Linden Park section.
+  const x=-85.098
+  for(let i=0;i<5;i++){
+    const z=-.364+.873*(i+.5),level=ground(x,z)
+    masonry(g,brick,x,level+.15,z,.493,.692,.87)
+    masonry(g,flags,x,level+.48,z,.552,.079,.869)
+    hit(x,z,.535,.875)
+  }
+}
+
+// Fit the return shopfronts to the four surveyed wall segments around the
+// piazza. Only model the faces visible from the colonnade.
+function courtyard(g){
+  const views=['art_studio','comfy_cafe','decor_shop'].map(file=>{
+    const map=textureFile('architecture/'+file+'.webp')
+    return new T.MeshStandardMaterial({map,roughness:.21,metalness:.27,color:0x776f63,
+      emissive:0xf8c596,emissiveMap:map,emissiveIntensity:.15})
+  })
+  const walls=[
+    [-102.24,-6.65,-101.98,-20.62,5,4.582],
+    [-109.84,-5.81,-102.24,-6.65,3,3.855],
+    [-108.85,4.43,-109.84,-5.81,3,3.451],
+    [-85.08,11.52,-108.85,4.43,8,3.152]
+  ]
+  for(const [i,[x,z,X,Z,n,top]] of walls.entries()){
+    const q=wallFrame(g,x,z,X,Z),l=q.len,t=l/n
+    for(let j=0;j<n;j++){
+      const f=(j+.5)/n,u=f*l
+      const a=lerp(x,X,f),b=lerp(z,Z,f)
+      const base=a>=-94?ground(a,b):plazaLevel(a,b)
+      const h=top-base,w=t-.383
+      const frame=new T.PlaneGeometry(w,h)
+      const uv=frame.attributes.uv
+      for(let k=0;k<uv.count;k++)uv.setXY(k,.378+(j+uv.getX(k))*.114,.289+uv.getY(k)*.372)
+      const op=place(q,group(),u,base,.296)
+      mesh(op,frame,views[(i+Math.floor(j/3))%3],0,h/2,.036)
+      masonry(op,render,0,-.224,.055,t,.629,.155)
+      for(const s of [-1,1]){
+        box(op,bronze,s*w/2,h/2,.045,.103,h+.484,.116)
+        masonry(op,render,s*(t/2-.076),h/2-.211,.084,.152,h+.548,.209)
+      }
+      box(op,bronze,0,h*.493,.086,.066,h+.168,.114)
+      for(const y of [.114,h-.398,h-.02])box(op,bronze,0,y,.081,w,.067,.109)
+      if((j+1)%4===2){
+        for(const s of [-1,1]){
+          const b=.161*s
+          bar(op,zinc,[b,.752,.194],[b,1.475,.194],.019)
+          for(const y of [.782,1.425])bar(op,zinc,[b,y,.061],[b,y,.192],.018)
+        }
+      }
+      // Juliet balconies match the projecting dark edges of the upper windows.
+      const balcony=Math.min(2.23,.7*t)
+      for(const y of [3.255,6.855,10.455]){
+        if(y<top||j%3===1)continue
+        box(q,black,u,y+1.027,.257,balcony+.106,.054,.078)
+        box(q,black,u,y+.112,.257,balcony+.106,.052,.075)
+        for(let k=0;k<=13;k++)box(q,black,u+balcony*(k/13-.5),y+.578,.251,.024,.908,.024)
+      }
+    }
+    masonry(q,render,l/2,top+.202,.193,l+.079,.418,.67)
+    box(q,bronze,l/2,top+.434,.314,l+.091,.079,.491)
+    if(i===0)caption(q,'1887  ·  THE PANTILES',l*.48,top+.204,.544,4.021,.313,'#eee8dc','#594a38',{border:false,track:.14})
+  }
+}
+
+function fountain(g){
+  const x=-98.68,z=1.98
+  const p=place(g,group(),x,plazaLevel(x,z),z,PI/2)
+  const pale=paint(0xe8e8e3,.32)
+  const water=paint(0x748d91,.127,.72)
+  for(const [i,radius] of [2.362,2.042,1.741].entries()){
+    cyl(p,flags,0,i*.149-.046,0,radius,radius,.362,8)
+    cyl(p,pale,0,i*.149+.138,0,radius+.025,radius+.025,.043,8)
+  }
+  cyl(p,water,0,.471,0,1.53,1.53,.043,8)
+  cyl(p,lead,0,.501,0,.922,.922,.047,8)
+  // An interpretation of the water feature. Three folded, brushed steel
+  // faces rise above the tiled basin with different heights at the edges.
+  const steel=artwork(256,704,(ctx,w,h)=>{
+    const r=random(284)
+    ctx.fillStyle='#d6d7d3';ctx.fillRect(0,0,w,h)
+    for(let i=0;i<2400;i++){
+      ctx.fillStyle=r()>.5?'#eae7de4f':'#675f5623'
+      ctx.fillRect(r()*w,r()*h,.7,32*r())
+    }
+    for(let i=0;i<32;i++){
+      ctx.strokeStyle='#696e7094';ctx.lineWidth=2.5
+      ctx.beginPath();ctx.arc(27,40,151+i*12.1,0,2*PI);ctx.stroke()
+    }
+  })
+  steel.color.set(0xb8b8b7);steel.metalness=.66;steel.roughness=.237;steel.side=T.DoubleSide
+  for(let i=0;i<3;i++){
+    const q=place(p,group(),0,.523,0,2*PI*i/3+.911)
+    const h=[4.612,3.715,4.286][i]
+    const panel=buffers([-.741,.185,.43,.741,.573,.43,-.741,h,.43,.741,h-.579,.43],
+      [0,1,2,1,3,2],[0,0,1,0,0,1,1,1])
+    mesh(q,panel,steel)
+    box(q,zinc,0,.652,.359,.756,1.304,.097)
+    bar(q,zinc,[-.741,.178,.43],[-.741,h,.43],.021)
+    bar(q,zinc,[-.741,h,.43],[.741,h-.579,.43],.023)
+  }
+  for(const s of [-1,1]){
+    const y=s>0?.163:-.22
+    const q=place(p,group(),s*3.89,y,-.674)
+    box(q,black,0,.165,0,3.21,.467,.739)
+    for(let i=-1;i<=1;i++){
+      const tree=place(q,planter({seed:42+6*i}),i*1.074,-.108,0)
+      tree.scale.setScalar(1.261)
+    }
+  }
+}
+
+function furniture(g){
+  const lit=new T.MeshStandardMaterial({color:0xfff1d8,emissive:0xffdfab})
+  lit.userData.light='sconce'
+  const parking=artwork(192,292,(ctx,w,h)=>{
+    ctx.fillStyle='#eeeeda';ctx.fillRect(0,0,w,h)
+    ctx.strokeStyle='#343837';ctx.lineWidth=5
+    ctx.beginPath();ctx.roundRect(5,5,w-10,h-10,11);ctx.stroke()
+    ctx.fillStyle='#333532';ctx.font='bold 30px Arial';ctx.textAlign='center'
+    ctx.fillText('Restricted',96,44);ctx.fillText('parking',96,78);ctx.fillText('ZONE',96,269)
+    ctx.strokeStyle='#a13035';ctx.fillStyle='#203976'
+    ctx.lineWidth=13
+    ctx.beginPath();ctx.arc(96,157,58,0,2*PI);ctx.fill();ctx.stroke()
+    ctx.beginPath();ctx.moveTo(55,116);ctx.lineTo(137,198);ctx.stroke()
+  })
+  const sign=place(g,group(),-91.264,plazaLevel(-91.264,-18.62),-18.62,.21)
+  cyl(sign,zinc,0,1.493,0,.044,.044,3.062)
+  box(sign,lead,0,2.579,.052,.648,.964,.046)
+  mesh(sign,new T.PlaneGeometry(.621,.941),parking,0,2.579,.078)
+
+  for(const [x,z] of [[-89.1,-12.97],[-98.9,-19.617],[-91.8,-22.061]]){
+    const y=plazaLevel(x,z)
+    const p=place(g,group(),x,y,z,.352)
+    cyl(p,lead,0,2.831,0,.062,.038,5.763,10)
+    cyl(p,iron,0,.411,0,.082,.08,.879,10)
+    bar(p,lead,[0,5.69,0],[-.524,5.968,0],.037)
+    box(p,lead,-.674,5.986,0,.512,.118,.231)
+    box(p,lit,-.674,5.913,0,.461,.051,.21)
+  }
+  for(let j=0;j<8;j++){
+    const x=-89.664-j*.368,z=-6.211-j*2.123
+    place(g,bollard(),x,plazaLevel(x,z)-.059,z)
+  }
+  for(const [x,z] of [[-92,-3],[-97,-10],[-99.6,-14.92],[-102,3.1]]){
+    const q=place(g,group(),x,plazaLevel(x,z)-.051,z)
+    cyl(q,bronze,0,.074,0,.821,.811,.351,16)
+    cyl(q,black,0,.245,0,.766,.766,.046,16)
+    for(let i=0;i<18;i++){
+      const a=2*PI*i/18
+      bar(q,lead,[.33*cos(a),.271,.33*sin(a)],[.737*cos(a),.271,.737*sin(a)],.017,5)
+    }
+  }
+  for(const [x,z] of [[-100.86,-7.45],[-100.93,-16.41],[-88.46,-8.32],[-88.46,-10.087]]){
+    const p=place(g,planter({seed:144}),x,plazaLevel(x,z)-.039,z)
+    p.scale.setScalar(1.31)
+  }
+  // Sheffield stands beside the kerb.
+  for(let j=0;j<4;j++){
+    const x=-88.06-.223*j,z=-14.737-j*.89
+    const p=place(g,group(),x,plazaLevel(x,z),z,.34)
+    for(const s of [-1,1]){
+      cyl(p,zinc,s*.361,.327,0,.027,.027,.746,8)
+      bar(p,zinc,[s*.361,.697,0],[s*.312,.764,0],.026)
+    }
+    bar(p,zinc,[-.323,.764,0],[.323,.764,0],.027)
+  }
+}
+
+export function greyLady(g,plant,road){
+  const west=place(g,group(),0,0,0)
+  west.name='Linden Park Road at the Grey Lady'
+  approach(west,plant,road)
+  sideElevation(west)
+  canvasPanels(west)
+  garden(west)
+  courtyard(west)
+  fountain(west)
+  furniture(west)
+}

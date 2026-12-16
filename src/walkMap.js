@@ -9,31 +9,35 @@ export const places=[
   ['Pantiles Clock',61.24,-2.32,2.72,.25],
   ['Lower Walk',-2.6,15.2,3.78,.21],
   ['Fish Market',28.3,2.6,-.92,.13],
+  ['Duke of York',39.51,1.83,-.86,.202],
   ['Coach & Horses Passage',7.35,19.16,-1.537,.071],
   ['Sussex Mews',6.292,66.132,-2.36,.162],
   ['Sussex Arms',-4.566,66.96,3.126,.14],
   ['Corn Exchange',-43.01,47.06,-.066,.208],
+  ['Old Auction House',-57,76.2,1.85,.106],
   ['Bath Square',83.85,4.02,-.015,.2]
 ]
 export function locationName(x,z){
-  if(x>85&&z>12)return 'Nevill Street'
+  if(x>90.2&&z>12)return 'Nevill Street'
+  if(x>49&&z>19||x>80.5&&x<90.3&&z>12.4)return 'Pink Alley'
   if(z< -6.65&&x>70.5&&x<75.2)return 'Flat House Passage'
   if(z< -3.1&&x>84&&x<88.8)return 'Woods Passage'
   if(x>87)return 'Chalybeate Spring'
   if(x>71)return 'Bath Square'
+  if(x< -41.3&&x> -73&&z>49)return 'Old Auction House'
   if(x< -74&&z>2)return 'Linden Park Road'
   if(z>10.53&&z<18.7&&x> -2.05&&x<4.94)return 'Taproom terrace'
   if(z>22.88&&x>4.85&&x<13&&z<62.3)return 'Coach & Horses Passage'
   if(z>=62&&x>12.9)return 'Frant Road'
-  if(z>=62&&z<71.3&&x< -9.87&&x>=-34.1)return 'The Sussex Arms'
+  if(z>=62&&z<71.3&&x< -9.87&&x>=-37.68)return 'The Sussex Arms'
   if(z>38&&z<51&&x< -31&&x>=-42.3)return 'Corn Exchange'
   if(z>28&&x<27)return 'Sussex Mews'
   if(z>12&&x< -14)return 'Lower Walk'
   if(z>13&&x<1)return 'Corn Exchange'
-  if(z>20&&x>45)return 'Pink Alley'
+  if(x>38.2&&x<50.3&&z>1.5&&z<19)return 'Duke of York'
   if(x>24&&x<44&&z>1.5&&z<19)return 'Fish Market'
   if(x< -12&&x> -44&&z>-.6)return 'Bandstand'
-  if(x< -15&&x> -18&&z< -8)return 'Swan Passage'
+  if(x< -18.5&&x> -22.5&&z< -8)return 'Swan Passage'
   if(x> -3&&z>1.1)return 'Lower Walk'
   return 'Upper Walk'
 }
@@ -49,14 +53,14 @@ function planSVG(){
     <pattern id="watermark" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#e3decf" stroke-width=".36"/></pattern>
   </defs>
   <path fill="url(#watermark)" stroke="none" d="M-94-22h215V90H-94Z"/>
-  <path fill="#fbf9f1" stroke="#d2cbb9" stroke-width=".4" d="M-87 -15 H93L112 16 106 23 88 34 51 26 10 24 14 45 11 61 20 72 28 75V79L-31 78 -46 70 -46 50 -87 49Z M-72 19L4 24 7 47 6 61 -30 69 -37 56 -39 41 -68 33Z"/>
+  <path fill="#fbf9f1" stroke="#d2cbb9" stroke-width=".4" d="M-87 -15 H93L112 16 106 23 88 34 51 26 10 24 14 45 11 61 20 72 28 75V79L-31 78 -38.2 75.4 -38.2 80 -87 80Z M-72 19L4 24 7 47 6 61 -30 69 -37 56 -39 41 -68 33Z"/>
   <path stroke="#dbd6c3" stroke-width="2" d="M-82 2L-81 29 -81 45 -40 45 -41 67 -28 73 -11 73 -6 71 8 69 11 76 27 76M7 19L8 33 10 39 8.5 63 8 69"/>
   <path stroke="#dbc9a2" stroke-width=".4" d="M-82-2L-40-3 6-5 43-5 70-3M-68 10L-12 10 -12-.5 71-.5 M-72 12L-12 19 -4 20 49 20"/>
   <g fill="#dfd9cb" stroke="#fffdf7" stroke-width=".55" stroke-linejoin="round">${blocks}</g>
   <g fill="#a4b099" stroke="#f2f3e9" stroke-width=".3">${leaf}</g>
   <g stroke="#b19f7a" stroke-width=".64">
     <path d="M-36 5l1 -1h6l1 1v3l-1 1h-6l-1-1Z" fill="#c1ac81"/>
-    <path stroke-dasharray="1.4 1.32" d="M-81 3L-80 31 -78 43 -40 45 -41 67 -30 72 -16 73 -8 70 8 68 9 49 10 44 7 19 -8 20 -64 14 -79 12M-8 20L-9-3 -43-1 -81-1M-9-3L49-3 70 2 94 6M28-4V18L9 20"/>
+    <path stroke-dasharray="1.4 1.32" d="M-79 42L-79 64 -75 72 -72 76 -42 76 -41 68M-81 3L-80 31 -78 43 -40 45 -41 67 -30 72 -16 73 -8 70 8 68 9 49 10 44 7 19 -8 20 -64 14 -79 12M-8 20L-9-3 -43-1 -81-1M-9-3L49-3 70 2 94 6M28-4V18L9 20M89 8L85 14 82 27 54 22 28 19M39 2L40 15 38 20M-20 -4L-20.6 -14M71 -4L73 -14M85 -1L87 -11"/>
   </g>
   <g class="map-text">
     <text x="-54" y="5.6">UPPER WALK</text>
