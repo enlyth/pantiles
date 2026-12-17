@@ -44,6 +44,11 @@ Distant traffic by nickmaysoundmusic — https://freesound.org/people/nickmaysou
 Fountain by jhumbucker — https://freesound.org/people/jhumbucker/sounds/193784/
 Fireplace by RyanKingArt — https://freesound.org/people/RyanKingArt/sounds/717579/
 
+City Pigeon by Mint (AI-generated, CC0 1.0)
+https://mint.gg/free-3d-models/city-pigeon
+https://creativecommons.org/publicdomain/zero/1.0/
+Rescaled, retextured and rigged with new articulated flight feathers.
+
 Vehicle models adapted from Mint (AI-generated, CC0 1.0)
 https://creativecommons.org/publicdomain/zero/1.0/
 https://mint.gg/free-3d-models/burgundy-hatchback-car

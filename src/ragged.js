@@ -10,18 +10,20 @@ import {raggedX,raggedZ,raggedWidth,raggedLevel,raggedDepth,raggedPoint,raggedYa
 import {premises,envelope,cream,green,jade,windowGlass,doorHandle,mat,radiator,exitPanel} from './raggedFit.js'
 import {raggedRoom} from './raggedRoom.js'
 import {raggedBar} from './raggedBar.js'
+import {suspend} from './gust.js'
 
 const wall=paint(0xede5d3,.784),pearl=paint(0xf6eddb,.423)
 const dark=paint(0x172b27,.421)
 function sign(g){
   // The hanging board faces pedestrians walking along the arcade.
   const q=part(g,-.084,3.655,4.116,PI/2)
-  box(q,dark,0,0,0,.735,.981,.055)
+  const panel=new T.Group()
+  box(panel,dark,0,0,0,.735,.981,.055)
   for(const e of [-1,1]){
     bar(q,ink,[.714,.731,e*.036],[-.41,.731,e*.036],.017,7)
     bar(q,ink,[.714,.505,e*.036],[.111,.731,e*.036],.017,7)
-    pin(q,ink,e*.223,.603,0,.012,.257)
-    const s=part(q,0,0,.029*e,e>0?0:PI)
+    pin(panel,ink,e*.223,.603,0,.012,.257)
+    const s=part(panel,0,0,.029*e,e>0?0:PI)
     print(s,'ragged sign',0,0,0,.7,.947,279,372,(c,w,h)=>{
       c.fillStyle='#263f3d';c.fillRect(0,0,w,h)
       c.strokeStyle='#dbc69e';c.lineWidth=2;c.strokeRect(11,11,w-22,h-22)
@@ -37,6 +39,7 @@ function sign(g){
       }
     })
   }
+  suspend(q,panel,.731,PI/2)
 }
 function lantern(g,x){
   const q=part(g,x,2.139,.131)

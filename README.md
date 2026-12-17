@@ -25,6 +25,12 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 
 ## Explore
 
+Look down the Lower Walk and approach the pigeons on the brick paving. Listen for the flutter as they scatter, then watch where they land. Up by the clock, a gust moves the lime trees and hanging signs together. Follow a falling leaf down to the paving. **Reduce motion** keeps the birds still and pauses the wind.
+
+Listen near the outdoor tables or inside the Sussex Arms. The pub and café each have their own continuous conversations over a quieter background of voices. Try walking into Pantiles Cameras or Trevor Mottram in daylight to hear the door chime. These [street recordings](public/sounds/CREDITS.txt) follow the sound volume control and remain audible with music turned down.
+
+The [pigeon rig](src/pigeonRig.js) adds a skeleton and articulated flight feathers to [Mint’s City Pigeon](https://mint.gg/free-3d-models/city-pigeon) (CC0). The packed mesh and texture are included. To regenerate them, download the original GLB and run `node scripts/pigeon.mjs path/to/city-pigeon.glb`.
+
 - **Click once** in the scene for first-person mouse look. Move the mouse freely to turn. **Esc** releases the cursor and stops any guided walk. **Space** toggles mouse capture.
 - Walk with **W A S D** and hold **Shift** to sprint. The arrow keys also move and turn.
 - Aim the central dot at the paving and press **E** or click to walk there. With the cursor free, use **Shift + click** on the ground.
@@ -103,7 +109,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/interior.mjs` | Walk 7,560 combinations of shop and pub routes, frame rates and speeds, checking body and head clearance |
 | `node scripts/collision.mjs` | Sprint at walls and around furniture at varying frame rates |
 | `node scripts/reload.mjs` | Verify that a dev server update rebuilds collision shapes and pathfinding together |
-| `node scripts/audio.mjs` | Check audio output, muting, footfalls, the Sussex stairwell and the upstairs music in Chromium. Repeat with `ENGINE=firefox` and `ENGINE=webkit` |
+| `node scripts/audio.mjs` | Check audio output, muting, footfalls, chatter, wingbeats, the Sussex stairwell and the upstairs music in Chromium. Repeat with `ENGINE=firefox` and `ENGINE=webkit` |
 | `node scripts/walkthrough.mjs` | With Vite running, walk into the Sussex Arms on screen. Use `FROM="Inside Sussex Arms" TO="Beer garden"` for the exit |
 | `node scripts/engines.mjs` | Check walking and lighting changes in Firefox and WebKit |
 | `python3 scripts/references.py` | Recreate missing local study copies from Wikimedia Commons and rebuild the gallery |

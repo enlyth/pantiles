@@ -78,7 +78,7 @@ async function buildScene(ready){
   reflect=reflections(renderer,scene,staticScene,filterScene)
   return route
 }
-export async function prepare(ready,initial='day'){
+export async function prepare(ready,initial='day',populate){
   enablePredecode(!economy()&&!window.pantilesCapture)
   // Percentages weight completed work, not elapsed time or network bytes.
   // Lighting downloads run concurrently with geometry and image decoding.
@@ -121,7 +121,10 @@ export async function prepare(ready,initial='day'){
   }
   lighting=await illumination
   waiting=false
-  lighting.attach(staticScene)
+  // Moving meshes stay out of static batches but share the town's
+  // indirect lighting and the initial shader compilation pass.
+  populate?.(scene,route)
+  lighting.attach(scene)
   if(!window.pantilesCapture){
     ready('Preparing the first walk',71,'Drawing shadows across the promenade')
     await paint()

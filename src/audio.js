@@ -5,6 +5,9 @@ import {enclosure,venueAt,venues} from './venues.js'
 import {pubInterior,onWcStair,wcFlight} from './pubFloor.js'
 import {streetTrees} from './trees.js'
 import {instruments,trio} from './music.js'
+import {hattonsInterior} from './hattonsFloor.js'
+import {cameraInterior} from './camerasFloor.js'
+import {mottramInterior} from './mottramFloor.js'
 
 const $=id=>document.getElementById(id)
 const randomBetween=(a,b)=>lerp(a,b,Math.random())
@@ -47,7 +50,7 @@ function stereo(ctx,to,level=0){
   const pan=ctx.createStereoPanner()
   pan.connect(to)
   const input=gain(ctx,pan,level)
-  return {input,set(volume,balance,t,fade=.087){
+  return {input,disconnect(){input.disconnect();pan.disconnect()},set(volume,balance,t,fade=.087){
     input.gain.setTargetAtTime(volume,t,fade)
     pan.pan.setTargetAtTime(balance,t,fade)
   }}
@@ -75,20 +78,111 @@ function reflections(ctx,to){
 
 // Decode once in mono at the recording rate, independently of the device's
 // output rate. The portable build resolves the same URL to an embedded blob.
-async function loadBank(){
-  const file=await fetch(DefaultLoadingManager.resolveURL('./sounds/pantiles.mp3'))
+async function loadBank(street=false){
+  const file=await fetch(DefaultLoadingManager.resolveURL(street?'./sounds/street.mp3':'./sounds/pantiles.mp3'))
   if(!file.ok)throw Error('Sound bank unavailable')
   const decoder=new OfflineAudioContext(1,1,24000)
   const buffer=await decoder.decodeAudioData(await file.arrayBuffer())
   const marker=buffer.getChannelData(0).findIndex(v=>v>.26)
-  if(marker<0||marker>4800||buffer.duration<81.5)throw Error('Incomplete sound bank')
-  return {buffer,offset:marker/buffer.sampleRate-.0496,notes:instruments(decoder)}
+  if(marker<0||marker>4800||buffer.duration<(street?144.6:81.5))throw Error('Incomplete sound bank')
+  return {buffer,offset:marker/buffer.sampleRate-.0496,notes:street?null:instruments(decoder)}
 }
 
-function mix(ctx,master,bank,camera,prefs){
+// Independent conversations continue as the listener turns, changes rooms
+// or walks away. The third layer sits across the room from the nearest table.
+function streetSounds(ctx,master,send,bank,camera){
+  const tables=[
+    {x:61.38,z:-3.47,cafe:true},{x:55.45,z:-4.24},{x:46.26,z:-5.22,cafe:true},
+    {x:41.8,z:12.8},{x:23.2,z:-10.4,cafe:true},{x:10.1,z:-9.9},
+    {x:-17.2,z:66.8},{x:-31.5,z:69.3}
+  ]
+  const doors=new Map([[cameraInterior,[67.28,-8.7]],[mottramInterior,[8.55,4.1]]])
+  const live=new Set()
+  function cue(site,start,length,level,rate,spread){
+    const channel=stereo(ctx,master)
+    const source=ctx.createBufferSource()
+    source.buffer=bank.buffer
+    source.playbackRate.value=rate
+    source.connect(channel.input)
+    channel.input.connect(send)
+    const event={site,channel,level,spread}
+    live.add(event)
+    source.onended=()=>{live.delete(event);channel.disconnect()}
+    source.start(0,start+bank.offset,length)
+  }
+  let previousX,previousZ,previousRoom,doorAt=0,wingsAt=0
+  const roomTone=filter(ctx,master,2800)
+  function voices(start,length){
+    const channel=stereo(ctx,roomTone)
+    const source=ctx.createBufferSource()
+    source.buffer=bank.buffer
+    source.loop=true
+    source.loopStart=start+bank.offset
+    source.loopEnd=source.loopStart+length
+    source.playbackRate.value=randomBetween(.985,1.015)
+    source.connect(channel.input)
+    source.start(0,source.loopStart+Math.random()*length)
+    return channel
+  }
+  const pub=voices(1,51.13),cafe=voices(54,43.57),background=voices(99,37.89)
+  function update(t,pan,inside,downstairs,weather){
+    const {x,z}=camera.position,room=inside>.48?venueAt(x,z):null
+    const day=weather!=='night'&&weather!=='dusk'
+    const door=doors.get(room?.inside)
+    // A single chime when walking across a threshold, never on map jumps.
+    if(door&&day&&t>doorAt&&room!==previousRoom&&Math.hypot(x-previousX,z-previousZ)<1.2){
+      cue({x:door[0],z:door[1],door:true},138+2*Math.floor(Math.random()*2),1.9,.12,randomBetween(.84,.95),.6)
+      doorAt=t+6
+    }
+    previousRoom=room;previousX=x;previousZ=z
+    // Blend nearby terraces, with the strongest table in each group
+    // setting the bearing. Indoors the room takes over as we cross the door.
+    let bar=0,coffee=0,barPan=0,coffeePan=0
+    const outside=(1-inside)*(weather==='overcast'?.43:.8)
+    for(const table of tables){
+      if(table.cafe&&!day)continue
+      const d=Math.hypot(x-table.x,z-table.z)
+      const amount=.085*outside*ramp(d,13,2)
+      if(table.cafe){
+        if(amount>coffee){coffee=amount;coffeePan=pan(table.x,table.z)}
+      }else if(amount>bar){bar=amount;barPan=pan(table.x,table.z)}
+    }
+    let roomPan=0
+    // Test presence before sampling transmission. Some floor heights
+    // are undefined outside the venue, especially after map jumps.
+    const near=inside>0?venueAt(x,z,0):null
+    if(near&&(near.group==='pub'||near.inside===hattonsInterior&&day)){
+      const [,u,v]=near.place
+      const level=.15*inside*(near.transmission?.(x,z)??1)*(1-.91*downstairs)
+      roomPan=pan(u-2,v+1)
+      if(near.group==='pub'){bar+=level;barPan=pan(u+2,v-1)}
+      else{coffee+=level;coffeePan=pan(u+2,v-1)}
+    }
+    roomTone.frequency.setTargetAtTime(1950+inside*2300,t,.22)
+    pub.set(bar,.63*barPan,t,.23)
+    cafe.set(coffee,.63*coffeePan,t,.23)
+    background.set(.77*Math.max(bar,coffee),.47*(inside?roomPan:bar>coffee?barPan:coffeePan),t,.29)
+    for(const {site,channel,level,spread} of live){
+      const {x:u,z:v}=site,d=Math.hypot(x-u,z-v)
+      const amount=site.door?ramp(d,7,1):ramp(d,18,2)*(1-.95*inside)
+      channel.set(amount*level,spread*pan(u,v),t,site.wings?.018:.065)
+    }
+  }
+  update.flutter=(x,z)=>{
+    if(ctx.currentTime<wingsAt||Math.hypot(camera.position.x-x,camera.position.z-z)>13)return false
+    cue({x,z,wings:true},142,2.55,.29,randomBetween(.95,1.12),.8)
+    wingsAt=ctx.currentTime+.7
+    return true
+  }
+  return update
+}
+
+function mix(ctx,master,bank,camera,prefs,streetBank){
   const exterior=gain(ctx,master,1),outside=filter(ctx,exterior,11500)
   const reverb=reflections(ctx,master)
   const send=gain(ctx,reverb,.11)
+  let street
+  streetBank.then(data=>{if(data)street=streetSounds(ctx,master,send,data,camera)})
   const shoes=gain(ctx,master,1)
   shoes.connect(send)
   const feet=[-.095,.095].map(p=>{
@@ -133,6 +227,7 @@ function mix(ctx,master,bank,camera,prefs){
     outside.frequency.setTargetAtTime(11800*.049**inside,t,.09)
     const covered=x>4.5&&x<13&&z>23&&z<62||z< -4||x>81&&z>13&&x<88
     send.gain.setTargetAtTime(inside>.3?.24+.14*downstairs:covered?.37:.12,t,.09)
+    street?.(t,pan,inside,downstairs,weather)
     const breeze=.91+.21*Math.sin(.39*t)+.15*Math.cos(.63*t)
     const canopy=ramp(Math.abs(z-2),26,3)
     leaves.set((.028+.056*canopy)*breeze*(weather==='night'?.49:weather==='dusk'?.63:1),.23*pan(x,1)+.15*Math.cos(.173*t),t)
@@ -197,17 +292,20 @@ function mix(ctx,master,bank,camera,prefs){
       step(4,level*randomBetween(.066,.273),randomBetween(.82,1.03))
     }
   }
-  return (contact,mode,force=false)=>{
+  const update=(contact,mode,force=false)=>{
     const t=ctx.currentTime
     weather=mode||weather
     if(t-lastUpdate>.055||force){lastUpdate=t;spatial(t)}
     if(contact)footfall(contact)
   }
+  // Set the gain immediately so the initial wingbeat survives slow frames.
+  update.flutter=(x,z)=>{if(street?.flutter(x,z))update(0,null,true)}
+  return update
 }
 
 export function soundscape(camera,prefs,notice){
   const button=$('sound'),volume=$('volume')
-  let context,master,bank,update,pauseTimer,previous=prefs.volume||65
+  let context,master,bank,streetBank,update,pauseTimer,previous=prefs.volume||65
   let blurred=false,offline=false
   const silent=()=>!prefs.volume||blurred||document.hidden||offline
   function unavailable(error){
@@ -222,6 +320,7 @@ export function soundscape(camera,prefs,notice){
   }
   function prepare(){
     bank??=loadBank().catch(unavailable)
+    streetBank??=loadBank(true).catch(error=>console.warn('Street ambience unavailable',error))
   }
   function apply(){
     clearTimeout(pauseTimer)
@@ -241,7 +340,7 @@ export function soundscape(camera,prefs,notice){
         prepare()
         bank.then(data=>{
           if(!data||offline)return
-          update=mix(context,master,data,camera,prefs)
+          update=mix(context,master,data,camera,prefs,streetBank)
           apply()
         }).catch(unavailable)
       }catch(error){unavailable(error)}
@@ -276,7 +375,11 @@ export function soundscape(camera,prefs,notice){
   document.addEventListener('visibilitychange',apply)
   if(prefs.volume)prepare()
   levels()
-  return (contact,mode)=>{
+  const tick=(contact,mode)=>{
     if(!silent()&&context?.state==='running')update?.(contact,mode)
   }
+  tick.flutter=(x,z)=>{
+    if(!silent()&&context?.state==='running')update?.flutter(x,z)
+  }
+  return tick
 }

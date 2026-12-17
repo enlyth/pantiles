@@ -1,7 +1,6 @@
 import * as T from 'three'
 
-// Accumulate subpixel coverage without jittering the camera. The scene is
-// static apart from wind, water and the hearth. Reproject into the previous
+// Accumulate subpixel coverage without jittering the camera. Reproject into the previous
 // eye, reject disocclusions and clip to a cross of current colour samples.
 // Store view distance in history alpha. Scene alpha still masks wet paving.
 const resolve=`

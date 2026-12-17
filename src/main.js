@@ -2,7 +2,8 @@ import {prepare,renderer,camera,draw,needsRedraw,resize,setTime as changeTime,ge
 import {belowReturn} from './pubFloor.js'
 import {ground} from './ground.js'
 import {updateSpring} from './furniture.js'
-import {updateTrees} from './trees.js'
+import {wind} from './wind.js'
+import {pigeons} from './pigeons.js'
 import {home,places,makePlan,locationName} from './walkMap.js'
 import {soundscape} from './audio.js'
 import {walker} from './walking.js'
@@ -14,7 +15,7 @@ import {PI} from './core.js'
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
-let walk,pointer,refreshMap,prefs,sound
+let walk,pointer,refreshMap,prefs,sound,flocks,breeze
 let dirty=true,suspended=false,noticeTimer,requested='day',lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
@@ -169,29 +170,32 @@ function controls(){
   })
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else refresh()})
 }
-let last=0,lastWind=0,settled=0
+let last=0,lastAnimation=0,settled=0
 const drawWalk=()=>draw(true,true)
 function tick(t){
   const span=(t-last)*.001
   last=t
   if(document.hidden||suspended)return
-  if(panel.open){sound(0,getTime());return}
+  if(panel.open){lastAnimation=t;sound(0,getTime());return}
   const active=walk.step(Math.min(.083,span))
-  sound(walk.head.footfall,getTime())
+  const time=getTime()
+  sound(walk.head.footfall,time)
   adapt(span,active||dirty)
   const {x,z}=camera.position
   const nearFire=x> -39&&x< -12&&z>59&&z<75&&!belowReturn(x,z)
-  // Let temporal filtering and exposure settle before parking an idle
-  // camera. Outside leaves, spring water, fire and mirrors keep moving.
-  if(active||dirty)settled=0
-  else{
-    if(prefs.reduce||t-lastWind<65)return
-    if(settled>=6&&!nearFire&&!needsRedraw())return
-    settled++
-  }
-  lastWind=t
+  // Keep nearby birds on the display clock even with a stationary eye.
+  const idle=!active&&!dirty
+  if(idle&&(prefs.reduce||!flocks.near&&t-lastAnimation<65))return
+  const dt=Math.min(.1,(t-lastAnimation)*.001)
+  lastAnimation=t
+  const birds=flocks(dt,camera,time,prefs.reduce)
+  const leaves=breeze(dt,camera,time,prefs.reduce)
+  // Draw the first empty frame too, clearing the last bird or leaf
+  // before parking a view with no further motion.
+  if(!idle||birds||leaves)settled=0
+  else if(settled<6)settled++
+  else if(!nearFire&&!needsRedraw())return
   if(!prefs.reduce){
-    updateTrees(t*.001)
     if(x>71&&z<14)updateSpring(t*.001)
     if(nearFire){
       tickHearth(t*.001)
@@ -218,7 +222,10 @@ async function start(){
   sound=soundscape(camera,prefs,ui.notice)
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
-  const route=await prepare(loading)
+  const route=await prepare(loading,'day',(town,paths)=>{
+    breeze=wind(town)
+    flocks=pigeons(town,paths,(x,z)=>sound.flutter?.(x,z))
+  })
   walk=walker(camera,route,prefs,ui)
   pointer=gestures(walk,prefs,ui)
   refreshMap=makePlan(camera,route,travel)

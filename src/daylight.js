@@ -477,7 +477,7 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
       return s.scatter
     },
     attach(world){
-      for(const mesh of world.children)materials.add(mesh.material)
+      world.traverse(o=>{if(o.isMesh)materials.add(o.material)})
       for(const m of materials)if(m.userData.paving)surfaceShader(m)
       if(field)for(const m of materials){
         if(m.isMeshStandardMaterial)applyField(m,glass)

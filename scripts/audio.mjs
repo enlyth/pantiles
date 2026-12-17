@@ -14,7 +14,7 @@ const browser=await ({chromium,firefox,webkit})[engine].launch(engine==='chromiu
   {channel:'chromium',args:['--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']}:{})
 
 function listen(){
-  const probe=window.probe={events:[],samples:[],peak:0,total:0,n:0}
+  const probe=window.probe={events:[],voices:[],samples:[],peak:0,total:0,n:0}
   const sound=OscillatorNode.prototype.start
   OscillatorNode.prototype.start=function(){
     if(this.type==='custom')probe.events.push({kind:'reed',frequency:this.frequency.value})
@@ -22,12 +22,27 @@ function listen(){
   }
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(time,begin,length){
-    const kind=this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
+    const street=this.buffer?.duration>140
+    const kind=street?(this.loop?'voices':'street'):this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
+    if(kind==='voices'){
+      // Check every 125 ms of each decoded layer, including the loop seam.
+      const samples=this.buffer.getChannelData(0),rate=this.buffer.sampleRate
+      const first=Math.round(rate*this.loopStart),end=Math.round(rate*this.loopEnd)
+      let min=Infinity
+      for(let i=first;i<end;i+=rate/8){
+        let energy=0
+        for(let j=0;j<rate/8;j++)energy+=samples[first+(i+j-first)%(end-first)]**2
+        min=Math.min(min,Math.sqrt(energy*8/rate))
+      }
+      probe.voices.push({gain:this.channel.gain,start:this.loopStart,end:this.loopEnd,begin,min,
+        seam:Math.abs(samples[first]-samples[end-1])})
+    }
     probe.events.push({kind,begin,duration:this.buffer?.duration,rate:this.playbackRate.value,time:this.context.currentTime})
     return start.apply(this,arguments)
   }
   const connect=AudioNode.prototype.connect
   AudioNode.prototype.connect=function(target){
+    if(this instanceof AudioBufferSourceNode&&this.loop&&this.buffer?.duration>140)this.channel=target
     if(target!==this.context.destination)return connect.apply(this,arguments)
     const ctx=probe.ctx=this.context
     const recorder=ctx.createScriptProcessor(2048,2,2)
@@ -49,11 +64,11 @@ function listen(){
 }
 
 try{
-  const pg=await browser.newPage({viewport:{width:896,height:574}})
+  const pg=await browser.newPage({viewport:{width:896,height:574},reducedMotion:'no-preference'})
   const errors=[]
   pg.on('pageerror',e=>errors.push(e.message))
   pg.on('console',m=>{
-    if(m.type()==='error'||/Sound unavailable/.test(m.text())){console.log(m.text());errors.push(m.text())}
+    if(m.type()==='error'||/(Sound|Street ambience) unavailable/.test(m.text())){console.log(m.text());errors.push(m.text())}
   })
   await pg.addInitScript(listen)
   await pg.goto(url)
@@ -99,11 +114,24 @@ try{
   }
   await pose(18,-8.5,-.19)
   await move(4.1)
+  await until(()=>probe.voices.length===3)
+  const layers=await pg.evaluate(()=>probe.voices.map(({gain,...rest})=>rest))
+  assert.equal(new Set(layers.map(v=>Math.round(v.end-v.start))).size,3)
+  for(const layer of layers){
+    assert(layer.end-layer.start>35&&layer.begin>=layer.start&&layer.begin<layer.end)
+    assert(layer.min>.008&&layer.seam<.16,JSON.stringify(layer))
+  }
   const stone=await capture('stone')
   assert.equal(stone.state,'running')
   assert.equal(stone.groups('bed').length,4)
   assert(stone.rms>.001&&stone.steps.length>=2)
   assert(stone.steps.every(n=>n>=.45&&n<3.65))
+  // Approach from the east. A flock shares a single wingbeat recording.
+  await pose(63.25,3.6,Math.PI)
+  await until(()=>probe.events.some(e=>e.kind==='street'&&e.begin>141))
+  await wait(400)
+  const flock=await capture('flock')
+  assert.equal(flock.groups('street').filter(e=>e.begin>141).length,1)
   await pose(14.52,-8.5,Math.PI/2)
   await pg.keyboard.down('w')
   await until(()=>pantiles.camera.position.z< -9.72);await wait(350)
@@ -152,7 +180,13 @@ try{
   assert(stage.groups('note').some(e=>Math.abs(e.duration-.56)<.001),'Brushes should play at the bandstand')
   assert(stage.groups('reed').length>0,'Tenor sax should play at the bandstand')
   await pose(-27.1,68.1)
-  await wait(record?6500:1100)
+  const levels=()=>pg.evaluate(()=>probe.voices.map(v=>v.gain.value))
+  await wait(850)
+  for(let i=0;i<(record?36:6);i++){
+    const [pub,cafe,room]=await levels()
+    assert(pub>.08&&cafe<.01&&room>.06,'Unbroken pub conversation and room tone')
+    await wait(500)
+  }
   const pub=await capture('pub')
   assert(pub.groups('note').length>0)
   // Allow the hearth and music filters to settle after the turn under
@@ -179,6 +213,15 @@ try{
   await wait(3800)
   assert.equal((await capture('quiet')).groups('note').length,0)
   await pg.click('#close')
+  // Leave while voices are still playing on the Grey Lady's upper floor.
+  await pose(23.20,-15.46)
+  await wait(1250)
+  const [bar,cafe,background]=await levels()
+  assert(bar<.01&&cafe>.08&&background>.06)
+  await pose(90,4)
+  // Wait on the actual envelope, since software audio can run slower
+  // than wall time during a map jump on the software renderer.
+  await until(()=>probe.voices.every(v=>v.gain.value<.003))
   await pose(68.95,2.87,2.83)
   await pg.evaluate(()=>pantiles.travel([-26.43,.1,4.02,.15],'Bandstand',true))
   await until(()=>probe.events.filter(e=>e.kind==='step').length>=2)

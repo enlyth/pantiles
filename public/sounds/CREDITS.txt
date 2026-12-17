@@ -1,0 +1,11 @@
+The Pantiles · Street ambience and pigeon flight
+
+Excerpts from Freesound field recordings, all CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Trimmed, filtered, layered, levelled and re-encoded in scripts/streetSounds.py.
+The recordings stand in for the venues and outdoor tables in the walk.
+
+The Counting House, Dundee by SignatureSoundsOrg — https://freesound.org/people/SignatureSoundsOrg/sounds/872737/
+Busy Cafe by Walter_Odington — https://freesound.org/people/Walter_Odington/sounds/32375/
+Shop door bell by 775noise — https://freesound.org/people/775noise/sounds/494565/
+Pigeons by 5ro4 — https://freesound.org/people/5ro4/sounds/701283/

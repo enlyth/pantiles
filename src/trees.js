@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {textureFile,group,random,mesh,buffers,PI,sin,cos,clamp,lerp} from './core.js'
+import {windTime,breeze} from './gust.js'
 
 // Tilia and the car park ginkgo. Locations from the 2025 survey corrected to
 // the modelled kerb, OSM tree positions and bandstand. Dimensions are estimates
@@ -56,14 +57,12 @@ const foliage=new T.MeshLambertMaterial({
 })
 foliage.userData.wind=true
 foliage.map.anisotropy=2
-const windTime={value:0}
-export function updateTrees(elapsedSeconds){windTime.value=elapsedSeconds}
 
 // Each spray starts at the base of its cell. Vary the wave along the twig
 // so its petiole stays attached. Neighbours respond to the same travelling gust.
 foliage.onBeforeCompile=shader=>{
   shader.uniforms.windTime=windTime
-  shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=breeze+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     #ifndef USE_INSTANCING
       vColor*=3.0;
@@ -77,7 +76,8 @@ foliage.onBeforeCompile=shader=>{
     float gust=sin(dot(w,vec3(.61,.78,.87))-windTime*1.35);
     float ripple=sin(dot(w,vec3(5.2,6.3,4.1))-windTime*3.4);
     float wave=sin(dot(w,vec3(1.2,2.6,1.3))-windTime*2.23);
-    float motion=s*(.019*gust+.009*wave+.006*ripple);
+    float surge=pressure(w.xz);
+    float motion=s*((.54+surge)*(.019*gust+.009*wave+.006*ripple)+.026*surge);
     #ifdef USE_INSTANCING
       transformed.xy+=vec2(motion*1.9, motion*3.8+s*.024*ripple);
     #else
@@ -222,6 +222,17 @@ function bladeGeometry(tile){
   return buffers(positions,indices,uv,normals,new Array(positions.length).fill(1))
 }
 const limeBlades=[9,10,11].map(bladeGeometry),ginkgoBlade=bladeGeometry(15)
+export function looseLeaves(count){
+  const material=new T.MeshLambertMaterial({
+    map:foliage.map,side:T.DoubleSide,alphaTest:foliage.alphaTest
+  })
+  const blade=limeBlades[1].clone().translate(0,0,-.5)
+  const leaves=new T.InstancedMesh(blade,material,count)
+  leaves.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  leaves.receiveShadow=true
+  leaves.frustumCulled=false
+  return leaves
+}
 
 function canopy(rand,fan,height,radius,background){
   const points=[],indices=[],uv=[],normals=[],colors=[]

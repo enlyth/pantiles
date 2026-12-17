@@ -13,6 +13,18 @@ try{
   await pg.goto(process.env.URL||server.resolvedUrls.local[0])
   await pg.waitForFunction(()=>window.pantiles&&!document.querySelector('#loading'),null,{timeout:150000})
   const frame=()=>pg.evaluate(()=>pantiles.renderer.info.render.frame)
+  // A stationary walker used to see the flock at ~15 Hz. Compare against
+  // actual animation callbacks so this also works on slow software GPUs.
+  const updates=await pg.evaluate(async()=>{
+    const frames=new Set()
+    for(let i=0;i<24;i++){
+      await new Promise(requestAnimationFrame)
+      frames.add(pantiles.renderer.info.render.frame)
+    }
+    return frames.size
+  })
+  console.log('Opening flock',updates,'distinct frames over 24 animation callbacks')
+  assert(updates>=23,'Nearby birds should follow the display clock')
   for(const [label,pose,animated] of [
     ['Upper Walk trees',[68.95,2.87,2.83,.145],true],
     ['The Grey Lady stage',[-80.4244,-12.4929,1.76,-.086],false],
@@ -34,5 +46,13 @@ try{
     await pg.keyboard.up('ArrowRight')
     assert(await frame()>first+draws)
   }
+  await pg.keyboard.press('h')
+  await pg.check('#reduce')
+  await pg.click('#close')
+  await pg.evaluate(()=>pantiles.view(68.95,2.87,2.83,.145))
+  await pg.waitForTimeout(700)
+  const still=await frame()
+  await pg.waitForTimeout(740)
+  assert.equal(await frame(),still,'Reduce motion should park the opening flock and trees')
   assert.deepEqual(errors,[])
 }finally{await browser.close();server?.httpServer.close()}

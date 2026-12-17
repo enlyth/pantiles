@@ -8,6 +8,7 @@ import {shopRoom} from './shopRooms.js'
 import {textureFile} from './core.js'
 import {victoriaFront,victoriaLevel,cornFront,terraceDoor} from './lowerHouses.js'
 import {hangingBasket} from './furniture.js'
+import {suspend} from './gust.js'
 
 // All dimensions in metres. Street is +Z. The upper walk arcade is built
 // separately so its cornice, deck and railings can bridge adjoining premises.
@@ -869,9 +870,11 @@ export function building({
       add(scroll,iron,0,0,0,.94,1.26,1,p).rotation.z=-.39
       add(bead,brass,-.091,.049,0,.026,.03,.019,p)
     }
-    for(const z of [.498,1.005])rod(0,3.269,z,.023,.319,iron,g)
-    box(0,2.808,.743,.062,.64,.756,iron,g)
-    for(const s of [-1,1])decal(plate,.035*s,2.811,.744,.738,.614,g).rotation.y=s*Math.PI/2
+    const panel=new T.Group()
+    for(const z of [.498,1.005])rod(0,3.269,z,.023,.319,iron,panel)
+    box(0,2.808,.743,.062,.64,.756,iron,panel)
+    for(const s of [-1,1])decal(plate,.035*s,2.811,.744,.738,.614,panel).rotation.y=s*Math.PI/2
+    suspend(g,panel,3.427)
     const letters=print('Bespoke and collections',602,92,(c,w,h)=>{
       c.fillStyle='#f1d9a4'
       type(c,'Bespoke & Collections',w*.5,h*.521,h*.44,w*.981,serif,.034)
@@ -885,12 +888,14 @@ export function building({
     box(0,3.36,.644,.048,.049,1.359,iron,g)
     box(0,3.147,.293,.042,.039,.641,iron,g).rotation.x=-.698
     rod(0,3.362,1.327,.081,.101,brass,g)
-    for(const z of [.555,1.133])rod(0,3.261,z,.021,.185,iron,g)
-    box(0,2.864,.844,.071,.688,.826,iron,g)
+    const panel=new T.Group()
+    for(const z of [.555,1.133])rod(0,3.261,z,.021,.185,iron,panel)
+    box(0,2.864,.844,.071,.688,.826,iron,panel)
     for(const s of [-1,1]){
-      face(s*.037,2.864,.844,.797,.664,plate,g).rotation.y=s*Math.PI/2
-      box(0,2.864+s*.343,.844,.085,.035,.862,brass,g)
+      face(s*.037,2.864,.844,.797,.664,plate,panel).rotation.y=s*Math.PI/2
+      box(0,2.864+s*.343,.844,.085,.035,.862,brass,panel)
     }
+    suspend(g,panel,3.36)
   }
 
   function tavernSign(){
@@ -1472,11 +1477,12 @@ export function building({
         c.fillStyle='#e6e8e4'
         for(const [i,line] of ['PANTILES','CAMERA  &','BINOCULAR','CENTRE'].entries())type(c,line,w/2,38+34*i,30,w-26,serif,.035)
       })
-      const shield=pivot(.947,3.108,1.242,Math.PI/2)
+      const shield=new T.Group()
       for(const s of [-1,1]){
         rod(s*.291,.351,0,.012,.266,iron,shield)
         decal(panel,0,0,s*.002,.858,.683,shield).rotation.y=s>0?0:Math.PI
       }
+      suspend(pivot(.947,3.108,1.242,Math.PI/2),shield,.484,Math.PI/2)
     }
     if(!camera&&!/kumquat|cakeshed/i.test(name))return
     const x=camera?-2.821:/kumquat/i.test(name)?1.127:1.669
@@ -1507,9 +1513,11 @@ export function building({
     })
     box(0,.326,.59,.041,.043,1.214,iron,g)
     box(0,.485,.264,.034,.038,.64,iron,g).rotation.x=.57
-    for(const z of [.474,1.089])rod(0,.225,z,.024,.19,iron,g)
-    box(0,-.22,.782,.058,.715,.883,bg,g)
-    for(const s of [-1,1])decal(plate,s*.031,-.22,.782,.879,.71,g).rotation.y=s*Math.PI/2
+    const panel=new T.Group()
+    for(const z of [.474,1.089])rod(0,.225,z,.024,.19,iron,panel)
+    box(0,-.22,.782,.058,.715,.883,bg,panel)
+    for(const s of [-1,1])decal(plate,s*.031,-.22,.782,.879,.71,panel).rotation.y=s*Math.PI/2
+    suspend(g,panel,.326)
   }
 
   function shopfront(){
