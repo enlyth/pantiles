@@ -10,7 +10,7 @@ const errors=[]
 async function setup(mobile=false){
   const pg=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1380,height:804},isMobile:mobile,hasTouch:mobile})
   pg.on('pageerror',e=>errors.push(e.message))
-  pg.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  pg.on('console',m=>{if(m.type()==='error'||/^Regenerating (skyline|avenue|terraces)/.test(m.text()))errors.push(m.text())})
   pg.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push([r.status(),r.url()])})
   await pg.addInitScript(()=>{
     const steps=window.loadSteps=[]
@@ -126,6 +126,10 @@ try{
   await pg.keyboard.press('h')
   await pg.waitForFunction(()=>!pantiles.captured&&document.querySelector('#panel').open)
   await snap(pg,'settings')
+  await pg.selectOption('#quality','low')
+  assert(await pg.locator('#quality-note').isVisible())
+  await pg.selectOption('#quality','auto')
+  assert(await pg.locator('#quality-note').isHidden())
   await pg.locator('#reset').click()
   assert(delta(start,await pos(pg))<.02)
   await pg.mouse.wheel(0,-120)

@@ -136,21 +136,31 @@ export function batch(root){
       const count=idx?idx.count:position.count,neg=mat.determinant()<0
       for(let j=0;j<count;j++){
         const q=neg?j-j%3+2-j%3:j
-        ix[k++]=i+(idx?idx.getX(q):q)
+        ix[k++]=i+(idx?idx.array[q]:q)
       }
+      // Bulk-copy UVs and read ordinary float attributes directly. Packed
+      // colour and normal streams still need Three's normalization.
+      const fastUV=t&&!t.normalized&&!t.isInterleavedBufferAttribute&&!t.isFloat16BufferAttribute
+      if(fastUV)uv.set(t.array,2*i)
+      const xyz=!position.normalized&&!position.isInterleavedBufferAttribute&&!position.isFloat16BufferAttribute&&position.array
+      const normals=normal&&!normal.normalized&&!normal.isInterleavedBufferAttribute&&!normal.isFloat16BufferAttribute&&normal.array
       for(let j=0;j<position.count;j++,i++){
         // Keep writes into these packed Float32 arrays local. Vector3's
         // generic toArray also receives normal JS arrays during the build.
         const a=i*3
-        p.fromBufferAttribute(position,j).applyMatrix4(mat)
+        if(xyz)p.fromArray(xyz,3*j)
+        else p.fromBufferAttribute(position,j)
+        p.applyMatrix4(mat)
         v[a]=p.x;v[a+1]=p.y;v[a+2]=p.z
         if(normal){
-          n.fromBufferAttribute(normal,j).applyNormalMatrix(nm)
+          if(normals)n.fromArray(normals,3*j)
+          else n.fromBufferAttribute(normal,j)
+          n.applyNormalMatrix(nm)
           if(mobile){
             norm[a]=Math.round(n.x*127);norm[a+1]=Math.round(n.y*127);norm[a+2]=Math.round(n.z*127)
           }else{norm[a]=n.x;norm[a+1]=n.y;norm[a+2]=n.z}
         }
-        if(t){uv[i*2]=t.getX(j);uv[i*2+1]=t.getY(j)}
+        if(t&&!fastUV){uv[i*2]=t.getX(j);uv[i*2+1]=t.getY(j)}
         colors.setXYZ(i,rgb.r*(color?color.getX(j):1),rgb.g*(color?color.getY(j):1),rgb.b*(color?color.getZ(j):1))
       }
     }

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {smallScene} from './mobile.js'
+import {loadTreeBank} from './treeBank.js'
 import {textureFile,group,random,mesh,buffers,PI,sin,cos,clamp,lerp} from './core.js'
 import {windTime,breeze} from './gust.js'
 
@@ -282,6 +284,7 @@ function canopy(rand,fan,height,radius,background){
         blades.setMatrixAt(i,matrix)
         blades.setColorAt(i,color)
       })
+      blades.userData.outerLeaves=true
       blades.castShadow=blades.receiveShadow=true
       blades.computeBoundingSphere()
       g.add(blades)
@@ -294,8 +297,15 @@ function canopy(rand,fan,height,radius,background){
     geo.setAttribute('normal',new T.Int8BufferAttribute(normals,3,true))
     geo.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true))
     geo.setAttribute('uv',new T.Uint16BufferAttribute(uv,2,true))
+    // Append one flat quad per curved spray in matching order. A sliding
+    // index range replaces a few sprays at a time without changing the
+    // canopy outline, material or vertex buffers.
+    const count=indices.length
+    if(!background&&live)for(let i=0;i<points.length/3;i+=6)indices.push(i,i+1,i+4,i+1,i+5,i+4)
     geo.setIndex(indices)
+    geo.setDrawRange(0,count)
     const leaves=mesh(g,geo,foliage)
+    if(!background&&live)leaves.userData.sprays=count/12
     leaves.castShadow=leaves.receiveShadow=true
   }
   function blade(origin,heading,pitch,size){
@@ -315,7 +325,13 @@ function canopy(rand,fan,height,radius,background){
 
 // A trunk can divide into two leaders, and each leader carries staggered
 // scaffolds. These fork into branchlets, side shoots and leafy terminal twigs.
+export const treeStage='Lime trees and the ginkgo'
 export function tree(seed,background=false,treeId=null){
+  if(background&&distant.length)return distant[Math.abs(seed)%distant.length].clone()
+  if(treeId&&avenue.has(treeId))return avenue.get(treeId).clone()
+  return grow(seed,background||smallScene&&!!treeId,treeId)
+}
+export function grow(seed,background=false,treeId=null){
   const groupTree=group()
   const rand=random(Math.imul(treeId??seed,0x9e3779b1)),j=()=>rand()-.5
   const row=streetTrees.find(([id])=>treeId===id)
@@ -440,4 +456,20 @@ export function tree(seed,background=false,treeId=null){
   wood(groupTree)
   leaves(groupTree)
   return groupTree
+}
+
+// Load only the static meshes used in this session. Nearby surveyed trees
+// keep their unique branches on Adaptive and High detail.
+let live=false
+const distant=[],avenue=new Map()
+export async function prepareTrees(){
+  if(window.pantilesCapture)return
+  live=true
+  const materials=[smooth,furrowed,foliage]
+  await Promise.all([
+    loadTreeBank('skyline',materials).then(trees=>distant.push(...trees.values())),
+    smallScene&&loadTreeBank('avenue',materials).then(trees=>{
+      for(const [id,g] of trees)avenue.set(id,g)
+    })
+  ])
 }

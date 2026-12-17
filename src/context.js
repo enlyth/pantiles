@@ -63,7 +63,9 @@ function sash(style, variant) {
       for(let i=0;i<13;i++) rect('#343435',2+i*10,121,2,71)
     }
     rect('#1f21224a',4,6,121,14)
-    return new T.CanvasTexture(canvas)
+    const texture=new T.CanvasTexture(canvas)
+    texture.name=`window/${style}/${variant}`
+    return texture
   }, .36)
 }
 
@@ -169,7 +171,7 @@ function terrace(parent, {id,name,points,lidar}) {
   }
 }
 
-export function context() {
+export function context({details=true,terraces=true}={}) {
   const g=group()
   g.name='Surrounding streets'
   // The Corn Exchange block and adjacent coach houses use the detailed
@@ -183,17 +185,61 @@ export function context() {
   detailed.add(639972230)
   for (const building of surroundings) {
     if (detailed.has(building.id)) continue
-    if (building.id===162961896) church(g)
-    else if (building.id===1553638822||building.id===1553646750) nearbyCorner(g,building)
-    else terrace(g,building)
+    if (building.id===162961896) {if(details)church(g)}
+    else if (building.id===1553638822||building.id===1553646750) {if(details)nearbyCorner(g,building)}
+    else if(terraces)terrace(g,building)
   }
   // At the mouth of The Pantiles the northward view extends beyond the
   // original crop. Keep the openings at the High Street junction.
-  for(const row of [
+  if(terraces)for(const row of [
     {id:1553646747,points:[[195.4,27.4],[208.2,27],[210.3,28.2],[211.6,39.8],[195.5,36.4]],lidar:[83.5,96.2,97.9,99.1]},
     {id:1553664201,points:[[220.8,26.6],[236.8,25.4],[237.9,40.8],[222,42]],lidar:[84.2,97,97.4,98]},
     {id:1553664202,points:[[236.8,25.4],[245.3,24.8],[246.7,43.7],[238.1,44.3]],lidar:[84.6,94,96,97.6]}
   ]) terrace(g,row)
   g.traverse(o=>{ if(o.isMesh) o.castShadow=o.receiveShadow=true })
   return g
+}
+
+// Restore the shared batches directly. Detailed corners and the church
+// still use their interactive scene builders. Retain the procedural path
+// for the offline survey, the lighting baker and a missing or stale pack.
+export async function loadTerraces(){
+  const response=await fetch(T.DefaultLoadingManager.resolveURL('./architecture/terraces.bin'))
+  if(!response.ok)throw Error('Missing terrace pack')
+  const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const [size]=new Uint32Array(bytes,0,1)
+  const {version,materials,parts}=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
+  if(version!==1)throw Error('Unknown terrace format')
+  const base=4+Math.ceil(size/4)*4
+  const palette=materials.map(({map,roughness,vertexColors})=>{
+    let texture=null
+    if(map){
+      const [folder,style,variant]=map.split('/')
+      texture=folder==='window'?sash(style,+variant).map:textureFile(map)
+    }
+    return new T.MeshStandardMaterial({map:texture,vertexColors,roughness})
+  })
+  function attribute([offset,count,itemSize,type]){
+    const ArrayType=type==='Float32Array'?Float32Array:type==='Uint16Array'?Uint16Array:Uint32Array
+    return new T.BufferAttribute(new ArrayType(bytes,base+offset,count),itemSize)
+  }
+  return parts.map(({material,attributes,index,matrices,colors,detail,sections})=>{
+    const geometry=new T.BufferGeometry()
+    for(const [name,attr] of Object.entries(attributes))geometry.setAttribute(name,attribute(attr))
+    geometry.setIndex(attribute(index))
+    const m=palette[material]
+    let mesh
+    if(matrices){
+      const matrix=attribute(matrices)
+      mesh=new T.InstancedMesh(geometry,m,matrix.count)
+      mesh.instanceMatrix.array.set(matrix.array)
+      mesh.instanceColor=new T.InstancedBufferAttribute(attribute(colors).array,3)
+    }else mesh=new T.Mesh(geometry,m)
+    mesh.userData.detail=detail
+    if(sections)mesh.userData.sections=sections.map(([count,min,max])=>({
+      count,box:new T.Box3(new T.Vector3(...min),new T.Vector3(...max))
+    }))
+    mesh.castShadow=mesh.receiveShadow=true
+    return mesh
+  })
 }

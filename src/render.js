@@ -10,6 +10,8 @@ import {brickwork} from './brickwork.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
 import {reflections} from './pubMirror.js'
+import {prepareTrees,treeStage} from './trees.js'
+import {context,loadTerraces} from './context.js'
 import {worldSteps} from './world.js'
 import {navigation} from './ground.js'
 
@@ -54,11 +56,18 @@ export const getTime=()=>lighting.current
 // town. Timers also let preparation finish in an inactive tab.
 const paint=()=>new Promise(resolve=>setTimeout(resolve,16))
 async function buildScene(ready){
-  const steps=worldSteps()
+  const trees=prepareTrees()
+  const bake=!!window.pantilesCapture
+  const terraces=bake?null:loadTerraces().catch(error=>{
+    console.warn('Regenerating terraces locally',error)
+    return null
+  })
+  const steps=worldSteps({terraces:bake})
   let step=steps.next(),percent=5
   while(!step.done){
     ready('Building the promenade',percent,step.value)
     await paint()
+    if(step.value===treeStage)await trees
     step=steps.next()
     percent+=4
   }
@@ -67,13 +76,16 @@ async function buildScene(ready){
   const model=step.value,route=navigation()
   ready('Preparing the buildings',41,'Grouping surfaces for drawing')
   await paint()
+  const outer=await terraces
+  if(!bake&&!outer)model.add(context({details:false}))
   staticScene=batch(model)
+  if(outer)staticScene.add(...outer)
   for(const {material} of staticScene.children){
     brickwork(material)
     if(material.userData.sash)upperRoom(material)
   }
   scene.add(staticScene)
-  filterScene=visibility(staticScene,{trim:!window.pantilesCapture,
+  filterScene=visibility(staticScene,{economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
     multi:!mobile&&!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
   reflect=reflections(renderer,scene,staticScene,filterScene)
   return route
@@ -170,7 +182,7 @@ async function warmScene(ready){
     // Keep parallel shader compilation, but don't force all the hidden
     // shop interiors and their artwork onto a phone's GPU at startup.
     if(mobile)return
-    ready('Preparing the first walk',95,'Sending textures to the graphics card')
+    ready('Preparing the first walk',95,'Preparing materials and textures')
     await paint()
     // Include the moving cast in this tiny colour pass. Cars, pigeons and
     // drifting leaves may otherwise need their first upload during a turn.

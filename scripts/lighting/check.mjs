@@ -5,6 +5,9 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {decodeVolume,encodeVolume} from '../../src/lightCodec.js'
 import {rooms,street,atlasSize,mobileAtlasSize,length,placeVolume} from '../../src/lightVolumes.js'
+import {roomZones} from '../../src/roomZones.js'
+import {probeGrid,columnFloats} from '../../src/probeGrid.js'
+import {bake} from './districts.mjs'
 import {mobileAtlas} from '../mobile.mjs'
 function read(name){
   const compressed=readFileSync('public/lighting/'+name+'.bin')
@@ -61,3 +64,33 @@ for(const [name,{slot:[u,v,t],size:[w,h,d]}] of fields){
   }
 }
 console.log('Mobile lighting checked at '+[mw,mh,2*md].join(' × ')+'.')
+
+// Verify the packaged map, including the vertically stacked Sussex rooms,
+// the upstairs jazz stage, and an indoor/outdoor transition in the arcade.
+const districts=gunzipSync(readFileSync('public/lighting/districts.bin'))
+assert.ok(districts.equals(bake()),'Run node scripts/lighting/districts.mjs to refresh the reflection grid')
+function probe(x,y,z){
+  const {left,back,width,scale,depth}=probeGrid
+  const i=Math.floor((x-left)*scale)+Math.floor((z-back)*scale)*width
+  const start=width*depth+districts[i]*columnFloats*4
+  const at=n=>districts.readFloatLE(start+n*4)
+  let n=0
+  while(n<3&&y>=at(n))n++
+  return at(4+n)
+}
+assert.equal(probe(-23,-1,63.7),81)
+assert.equal(probe(-23,1.4,63.7),82)
+assert.equal(probe(-81,7.7,-14.75),77)
+assert.equal(probe(-81,4,-14.75),35)
+assert.equal(probe(9.9,3.7,-13.15),61)
+assert.equal(probe(9.9,6,-13.15),3)
+assert.equal(probe(9.9,3.7,-8.15),57)
+
+const {roomMap,roomTable}=roomZones()
+const ids=roomMap.value.image,table=roomTable.value.image
+assert.ok(ids.data.every(id=>id<table.height))
+const rows=Array.from(new Set(ids.data)).filter(id=>id>0).map(id=>table.data.subarray(32*id,32*id+12))
+for(const [name,{origin,size,slot}] of fields){
+  assert.ok(rows.some(row=>[origin,size,slot].every((vec,i)=>vec.every((n,k)=>row[i*4+k]===n))),name)
+}
+console.log('Room lookups and reflection floors passed.')

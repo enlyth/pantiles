@@ -105,9 +105,10 @@
     <label for="music">Bandstand &amp; pub music<output id="music-val">40%</output></label>
     <input type="range" min="0" max="100" step="5" id="music" value="40">
     <label for="quality">Rendering</label>
-    <select id="quality">
+    <select id="quality" aria-describedby="quality-note">
      <option value="auto">Adaptive</option><option value="high">High detail</option><option value="low">Performance</option>
     </select>
+    <small id="quality-note" hidden>Reload to update tree and texture detail.</small>
     <label class="check"><input type="checkbox" id="invert">Reverse look direction</label>
     <label class="check"><input type="checkbox" id="reduce">Reduce motion</label>
     <label class="check"><input type="checkbox" id="people">Customers and pedestrians</label>

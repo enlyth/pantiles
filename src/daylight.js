@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {roomZones,zoneShader} from './roomZones.js'
 import {loadFields} from './loadLighting.js'
-import {street,atlasSize,mobileAtlasSize,roomUV} from './lightVolumes.js'
-import {mobileAssets,mobile} from './mobile.js'
+import {street,atlasSize,mobileAtlasSize} from './lightVolumes.js'
+import {smallLighting,mobile} from './mobile.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
@@ -45,7 +46,7 @@ export function hearthLight(seconds){
   hearthPulse.value=.073*Math.sin(t*3.19+.21)+.053*Math.sin(t*5.71+2.15)+.036*Math.sin(t*9.13+.68)
 }
 const fieldUniforms={
-  ...beamUniforms,
+  ...beamUniforms,...roomZones(),
   hearthPulse,
   lightField:{value:null},roomField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
@@ -59,7 +60,7 @@ function lightTexture(data,x,y,z){
 }
 async function loadField(){
   if(!('DecompressionStream' in window))return false
-  const [w,h,d]=mobileAssets?mobileAtlasSize:atlasSize
+  const [w,h,d]=smallLighting?mobileAtlasSize:atlasSize
   const {outside,atlas}=await loadFields()
   fieldUniforms.lightField.value=lightTexture(outside,...street.size)
   fieldUniforms.roomField.value=lightTexture(atlas,w,h,2*d)
@@ -73,27 +74,13 @@ ${beamDeclarations}
 uniform highp sampler3D lightField,roomField;
 vec3 roomCoord(vec3 p,vec3 origin,vec3 size,vec3 corner){
   // The smaller atlas averages pairs of samples centred at 0.5, 2.5, ...
-  float stride=${mobileAssets?'2.':'1.'};
+  float stride=${smallLighting?'2.':'1.'};
   vec3 texel=clamp((p-origin)*8.+.5,vec3(.5*stride),size-.5*stride);
   return (texel+corner)/(stride*vec3(textureSize(roomField,0)));
 }
 uniform vec3 skyFactor,solarFactor;
 uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse,moon;
-// Signed inset from the two connected rooms. Keep exterior paving and
-// the upper floors on the larger grid. Blend across both door reveals.
-float pubInset(vec3 p){
-  vec2 mainRoom=vec2(6.09,3.948)-abs(p.xz-vec2(-24.4,66.80));
-  vec2 snug=vec2(1.95,3.16)-abs(p.xz-vec2(-31.903,65.17));
-  float body=max(min(mainRoom.x,mainRoom.y),min(snug.x,snug.y));
-  return min(body,3.59-p.y);
-}
-// Rotate a fragment into the survey frame at each threshold. Leave the
-// upper storeys and pavement on the street volume.
-float shopInset(vec3 p,vec2 axis,vec2 extent,float top){
-  vec2 local=vec2(dot(p.xz,axis),dot(p.xz,vec2(-axis.y,axis.x)));
-  vec2 d=extent-abs(local);
-  return min(min(d.x,d.y),top-p.y);
-}
+${zoneShader}
 vec4 readField(vec3 p) {
   vec3 grid=2.*(p-vec3(${street.origin}));
   vec4 field=texture(lightField,(grid+.5)/vec3(${street.size}));
@@ -107,21 +94,19 @@ const indirect=`
   vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
   vec4 field=readField(wp+wn*.305);
   vec3 testPoint=wp+wn*.114;
-  // Rotate each point into the local room frame to test its distance
-  // past the reveal. Read the baked grid in world coordinates.
-  vec3 roomSample=wp+wn*.084;
-  float inset=-1.;
-  vec3 uvw=vec3(0.);
+  int zone=roomIndex(testPoint);
+  float indoor=0.;
   vec3 tint=vec3(1.,.607,.328);
-  if(testPoint.x<-76.8&&testPoint.x>-84.6&&testPoint.z<-5.91&&testPoint.z>-19.52&&testPoint.y<9.){
-    float hall=min(testPoint.y-6.012,shopInset(testPoint-vec3(-80.6477,0.,-12.6779),vec2(.999742,-.022721),vec2(3.505,6.498),8.864));
-    float stair=shopInset(testPoint-vec3(-78.029,0.,-10.347),vec2(.999742,-.022721),vec2(.928,4.141),8.864);
-    inset=max(hall,stair);
-    uvw=${roomUV('lounge')};
-    tint=vec3(1.,.665,.419);
+  vec3 arrival=vec3(0.);
+  float roomAO=1.;
+  if(zone>0)indoor=smoothstep(-.055,.235,roomInset(testPoint,zone));
+  if(indoor>0.){
+    vec4 origin=roomRow(zone,0),dims=roomRow(zone,1);
+    vec3 uvw=roomCoord(wp+wn*.084,origin.xyz,dims.xyz,roomRow(zone,2).xyz);
+    tint=vec3(1.,origin.w,dims.w);
     // Fixed gel washes above the low stage at No. 72. The room bake
     // supplies the intensity and occlusion, these only colour the lamps.
-    if(wp.y>6.06&&wp.z<-13.4){
+    if(wp.x< -76.8&&wp.y>6.06&&wp.z<-13.4){
       vec2 rig=wp.xz-vec2(-81.555,-16.59);
       vec2 key=(rig-vec2(-1.57,.028))*vec2(.527,.595);
       vec2 fill=(rig-vec2(1.64,-.253))*vec2(.573,.594);
@@ -132,73 +117,6 @@ const indirect=`
       tint=mix(tint,vec3(1.173,.222,1.085),violet*(.516+.376*high));
       tint=mix(tint,vec3(.185,.735,1.691),high*.744*(1.-smoothstep(.13,2.246,length(rig-vec2(-.12,.421)))));
     }
-  }else if(testPoint.y<5.65||(testPoint.x>99.2&&testPoint.z>4.5&&testPoint.y<6.15)){
-    if(testPoint.x>99.2&&testPoint.z>4.5){
-      inset=shopInset(testPoint-vec3(106.932,0.,12.032),vec2(.84847,.52926),vec2(5.951,4.5),3.06);
-      inset=min(inset,dot(testPoint.xz-vec2(109.35,17.923),vec2(-.2257,-.9742)));
-      inset=max(inset,shopInset(testPoint-vec3(105.384,0.,7.740),vec2(.84847,.52926),vec2(2.1065,1.433),6.01));
-      uvw=${roomUV('bank')};
-      tint=vec3(1.,.691,.408);
-    }else if(testPoint.z>61.&&testPoint.x< -17.){
-      inset=pubInset(testPoint);
-      uvw=${roomUV('taproom')};
-    }else if(testPoint.z<-6.){
-      // The camera shop and the cocktail bar share a diagonal party wall.
-      if(testPoint.x>53.12&&testPoint.x<65.1&&dot(testPoint.xz-vec2(63.2,-7.79),vec2(.99207,.12568))<0.){
-        inset=shopInset(testPoint-vec3(59.207,0.,-14.766),vec2(.99207,.12568),vec2(4.838,6.42),5.34);
-        uvw=${roomUV('clock')};
-        tint=vec3(1.,.691,.408);
-      }else if(testPoint.x>61.){
-        inset=shopInset(testPoint-vec3(67.862,0.,-13.3),vec2(.99207,.12568),vec2(3.923,6.065),4.73);
-        uvw=${roomUV('cameras')};
-        tint=vec3(1.,.91,.81);
-      }else if(testPoint.x> -1.93&&testPoint.x<=7.43){
-        inset=shopInset(testPoint-vec3(3.0132,0.,-12.8789),vec2(.997956,-.063899),vec2(4.509,2.923),5.41);
-        uvw=${roomUV('odey')};
-        tint=vec3(1.,.765,.569);
-      }else if(testPoint.x>7.43&&testPoint.x<19.86){
-        inset=max(shopInset(testPoint-vec3(9.943,0.,-17.249),vec2(.99996,-.008902),vec2(2.303,6.98),5.38),
-                  shopInset(testPoint-vec3(18.366,0.,-18.066),vec2(.99996,-.008902),vec2(1.565,7.72),5.36));
-        uvw=${roomUV('north')};
-        tint=testPoint.x<13.?vec3(1.,.754,.52):vec3(1.,.81,.592);
-      }else if(testPoint.x>=19.86&&testPoint.x<26.55){
-        inset=shopInset(testPoint-vec3(23.0966,0.,-16.3873),vec2(.99996,-.008902),vec2(3.15,6.),5.34);
-        uvw=${roomUV('hattons')};
-        tint=vec3(1.,.718,.465);
-      }
-    }else if(testPoint.z>6.88&&testPoint.z<10.875&&testPoint.x>.38&&testPoint.x<4.47&&testPoint.y<2.07){
-      inset=shopInset(testPoint-vec3(2.435,0.,8.67),vec2(1.,0.),vec2(1.976,1.703),1.985);
-      inset=max(inset,shopInset(testPoint-vec3(3.615,0.,10.42),vec2(1.,0.),vec2(.785,.86),1.985));
-      uvw=${roomUV('snug')};
-    }else if(testPoint.z>=10.875&&testPoint.z<16.66&&testPoint.x>2.45&&testPoint.x<14.&&testPoint.y<2.07){
-      // At the old Gloster the top of the cellar and the back of the
-      // cookware shop nearly meet. Clip the terrace at its diagonal door.
-      vec2 d=testPoint.xz;
-      float side=shopInset(testPoint-vec3(8.228,0.,13.915),vec2(1.,0.),vec2(5.51,2.58),1.99);
-      float lobby=shopInset(testPoint-vec3(3.615,0.,11.34),vec2(1.,0.),vec2(.785,.86),1.985);
-      inset=min(max(lobby,side),(d.x-d.y+12.019)*.7071);
-      uvw=${roomUV('cellar')};
-    }else if(testPoint.x>30.7&&testPoint.x<50.7&&testPoint.z<18.35){
-      if(testPoint.x>40.){
-        vec3 local=testPoint-vec3(46.653,0.,11.326);
-        inset=shopInset(local,vec2(.9986,.05296),vec2(3.305,6.55),3.99);
-        // The entrance is chamfered across the corner.
-        inset=min(inset,dot(testPoint.xz-vec2(44.248,5.22),vec2(.669,.744)));
-      }else{
-        inset=shopInset(testPoint-vec3(34.597,0.,12.472),vec2(.9993,.03729),vec2(3.352,4.1),4.09);
-        tint=vec3(1.,.74,.52);
-      }
-      uvw=${roomUV('market')};
-    }else if(testPoint.x>4.2&&testPoint.x<24.5){
-      inset=shopInset(testPoint-vec3(14.274,0.,7.61),vec2(.99873,.050394),vec2(9.66,3.5),4.38);
-      uvw=${roomUV('mottram')};
-      tint=vec3(1.,.81,.61);
-    }
-  }
-  float indoor=smoothstep(-.055,.235,inset);
-  vec3 arrival=vec3(0.);
-  float roomAO=1.;
-  if(indoor>.0){
     vec4 room=texture(roomField,uvw);
     vec4 detail=texture(roomField,uvw+vec3(0.,0.,.5));
     field=mix(field,room*room*vec4(1.6,.6,.6,7.),indoor);

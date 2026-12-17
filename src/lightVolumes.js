@@ -35,9 +35,3 @@ export function placeVolume(atlas,data,{size:[w,h,d],slot:[u,v,t]},[W,H,D]=atlas
     }
   }
 }
-
-// A half-texel clamp isolates adjoining regions with trilinear filtering.
-export function roomUV(name){
-  const {origin,size,slot}=rooms[name]
-  return 'roomCoord(roomSample,vec3('+origin+'),vec3('+size+'),vec3('+slot+'))'
-}

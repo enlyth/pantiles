@@ -1,3 +1,4 @@
+import {smallScene} from './mobile.js'
 import {originalImage} from './images.js'
 
 // Keep the full source for switching back to the high-detail setting. For
@@ -10,7 +11,7 @@ export function graphicsBudget(world){
       const map=o.material[key],image=map?.image
       if(!image||map.isDataTexture||targets.has(map))continue
       const size=image.width*image.height
-      if(size<(map.isCanvasTexture?1280*1024:768*512))continue
+      if(map.isCanvasTexture?smallScene||size<=64*1024:size<768*512)continue
       targets.set(map,originalImage(image))
     }
   }

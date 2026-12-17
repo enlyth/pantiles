@@ -1,5 +1,6 @@
 import {loadTiles} from './loadLighting.js'
 import * as T from 'three'
+import {probeGrid,columnFloats,columnsLimit} from './probeGrid.js'
 
 // One local environment for each stretch of street, in metres. Each row
 // holds a capture position, then the half extents of its parallax box.
@@ -108,20 +109,37 @@ export const probes=[
 export const columns=4
 // One row per capture. Keep the list out of the fragment uniform budget
 // on mobile GPUs as the number of rooms grows.
-const rows=new Float32Array(probes.length*8)
-probes.forEach(([x,y,z,u,v,w],i)=>rows.set([x,y,z,0,u,v,w,0],8*i))
-const frames=new T.DataTexture(rows,2,probes.length,T.RGBAFormat,T.FloatType)
-frames.needsUpdate=true
 export const reflectionUniforms={
   streetViews:{value:null},
-  reflectionBoxes:{value:frames}
+  reflectionBoxes:{value:null},
+  reflectionDistricts:{value:null}
+}
+
+async function loadDistricts(){
+  if(reflectionUniforms.reflectionBoxes.value)return
+  const response=await fetch(T.DefaultLoadingManager.resolveURL('./lighting/districts.bin'))
+  if(!response.ok)throw Error('Missing reflection districts')
+  const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const {width,depth}=probeGrid,size=width*depth
+  if(data.byteLength!==size+4*columnFloats*columnsLimit)throw Error('Invalid reflection grid')
+  const map=new T.DataTexture(new Uint8Array(data,0,size),width,depth,T.RedFormat)
+  // Columns 0 and 1 hold the parallax boxes, 2 and 3 the vertical
+  // thresholds and probe IDs. Share the sampler across all time presets.
+  const rows=new Float32Array(columnsLimit*16)
+  probes.forEach(([x,y,z,u,v,w],i)=>rows.set([x,y,z,0,u,v,w,0],16*i))
+  const profiles=new Float32Array(data,size)
+  for(let i=0;i<columnsLimit;i++)rows.set(profiles.subarray(i*columnFloats,(i+1)*columnFloats),16*i+8)
+  const boxes=new T.DataTexture(rows,4,columnsLimit,T.RGBAFormat,T.FloatType)
+  map.needsUpdate=boxes.needsUpdate=true
+  reflectionUniforms.reflectionDistricts.value=map
+  reflectionUniforms.reflectionBoxes.value=boxes
 }
 
 // Store differently lit sets of panoramic captures on disk. Only
 // the current set is resident on the GPU. Mip levels stay inside each view.
 export async function loadGlass(mode,signal){
   if(window.pantilesCapture)return null
-  const data=await loadTiles(mode,columns,probes.length,signal)
+  const [data]=await Promise.all([loadTiles(mode,columns,probes.length,signal),loadDistricts()])
   if(!data||signal?.aborted)return null
   const {pixels,w,h}=data
   const tex=new T.DataArrayTexture(pixels,w,h,probes.length)
@@ -134,105 +152,13 @@ export async function loadGlass(mode,signal){
 export const reflectShader=`
 uniform highp sampler2DArray streetViews;
 uniform highp sampler2D reflectionBoxes;
+uniform highp sampler2D reflectionDistricts;
 int district(vec3 p){
-  float x=p.x,z=p.z;
-  if(x>.42&&x<4.44&&z>6.9&&z<10.49&&p.y<1.98)return 58;
-  if(x>2.8&&x<13.8&&z>10.49&&z<16.46&&x-z> -11.88&&p.y<1.98)
-    return x<9.48?59:60;
-  if(x>20.12&&x<26.1&&z<-10.51&&z>-22.3&&p.y<5.32)return z<-15.62?53:52;
-  if(x>42.91&&x<50.3&&z>4.61&&z<18.05&&p.y<3.99){
-    vec2 d=p.xz-vec2(46.653,11.326);
-    if(abs(dot(d,vec2(.9986,.05296)))<3.13&&abs(dot(d,vec2(-.05296,.9986)))<6.36)
-      return z>13.25?55:54;
-  }
-  if(x>31.09&&x<38.10&&z>8.25&&z<16.7&&p.y<4.09){
-    vec2 d=p.xz-vec2(34.597,12.472);
-    if(abs(dot(d,vec2(.9993,.03729)))<3.17&&abs(dot(d,vec2(-.03729,.9993)))<3.91)return 56;
-  }
-  if(x>7.56&&x<12.3&&p.y<5.38&&z<-10.41&&z>-24.25)return z<-19.66?63:(z<-15.41?62:61);
-  if(x>16.75&&x<19.94&&p.y<5.35&&z<-10.47&&z>-25.76)return z<-20.37?66:(z<-15.41?65:64);
-  if(x>8.1&&x<29.61&&p.y<5.22&&z<-6.911)return 57;
-  if(x>4.35&&x<24.23&&p.y<4.38&&z>3.7&&z<11.74){
-    vec2 d=p.xz-vec2(8.55,3.8154);
-    float u=dot(d,vec2(.99873,.050394)),v=dot(d,vec2(-.050394,.99873));
-    if(u>-3.75&&u<15.57&&v>.075&&v<7.)
-      return u<1.57?44:(u<5.26?45:(u<9.16?46:(u<12.26?47:48)));
-  }
-  if(x> -1.86&&x<7.48&&z< -9.42&&z> -16.42&&p.y<5.46){
-    vec2 d=p.xz-vec2(3.2,-9.962);
-    float u=dot(d,vec2(.997956,-.063899)),v=dot(d,vec2(.063899,.997956));
-    if(abs(u)<4.503&&v<-.074&&v> -5.83)return v<-3.45?87:(u<-1.39?86:85);
-  }
-  if(x>99.1&&z>4.7&&z<19.04&&p.y<6.04){
-    vec2 d=p.xz-vec2(104.55,15.85);
-    float u=dot(d,vec2(.84847,.52926)),v=dot(d,vec2(-.52926,.84847));
-    if(u> -5.72&&u< -1.43&&v< -5.87&&v> -8.72&&p.y>1.14)return v< -7.44&&u< -3.01?83:84;
-    if(p.y<3.03&&abs(u)<5.97&&v<-.055&&v>-9.03&&u+v<4.353)
-      return u< -2.1?74:(u>2.96?75:(v< -4.43?76:73));
-  }
-  if(x>53.45&&x<64.93&&p.y<5.31&&z<-7.72&&z>-21.96){
-    vec2 d=p.xz-vec2(58.4,-8.396);
-    float u=dot(d,vec2(.99207,.12568)),v=dot(d,vec2(-.12568,.99207));
-    if(abs(u)<4.8&&v<-.1&&v>-12.83){
-      if(u>1.14)return v<-8.94?71:(v<-5.31?70:69);
-      return v<-7.42?72:(v<-3.49?68:67);
-    }
-  }
-  if(x>63.1&&x<72.94&&p.y<4.75&&z<-6.92&&z>-20.23){
-    vec2 d=p.xz-vec2(67.1,-7.294);
-    float u=dot(d,vec2(.99207,.12568)),v=dot(d,vec2(.12568,-.99207));
-    if(abs(u)<3.86&&v>.085&&v<12.35)return v<4.73?49:(v<8.65?50:51);
-  }
-  if(x<-17.95&&x>-33.76&&z>62.08&&z<70.678&&p.y<3.61){
-    if(x<-30.36&&z<68.391)return 38;
-    if(x>=-30.36&&z>62.87){
-      if(z<64.277&&x> -27.49&&x< -22.601)return p.y<-.14?81:82;
-      if(x> -21.08&&z<66.61)return 80;
-      if(x<-25.61)return 37;
-      return z<66.735&&x<-21.627?39:36;
-    }
-  }
-  if(x<-33.46&&x>-42.&&z>60.85&&z<71.48)return 33;
-  if(x<-41.01&&x>-73.6&&z>60.1)return 34;
-  if(x<-77.&&x>-84.3&&z<-6.2&&z>-19.3&&p.y<8.83){
-    if(x>-79.&&z>-13.32)return 79;
-    if(p.y>6.07)return z<-13.7?77:78;
-  }
-  if(x<-74.&&z<=7.)return 35;
-  if(x>18.46&&z>53.)return 43;
-  if(x>46.&&x<64.&&z>25.8&&z<51.)return 40;
-  if(x>36.66&&x<46.41&&z>4.2&&z<18.88)return 31;
-  if(x>81.13&&x<90.477&&z>12.55&&z<23.92)return 32;
-  if(x>80.768&&x<95.&&z>=23.92)return 42;
-  if(x>65.451&&x<=81.13&&z>17.)return 41;
-  if(z<-6.517&&x>-23.261&&x<-17.761)return 28;
-  if(z<-5.341&&x>68.21&&x<78.57)return 29;
-  if(z<-3.45&&x>81.34&&x<91.16)return 30;
-  if(x<-73.&&z>7.)return 26;
-  if(z>33.&&x<-32.)return x<-50.?25:(z>51.?23:24);
-  if(z>61.5){
-    if(x<-18.16)return 22;
-    if(x<-10.5&&z>70.75)return 22;
-    if(x<-11.)return 21;
-    return x<-1.?20:19;
-  }
-  if(z>24.5&&x<14.5&&x>3.1)return z>48.?18:(z>33.2?17:16);
-  if(z>10.55&&x<72.){
-    if(x>50.)return 10;
-    if(x>26.5)return 11;
-    if(x>13.7)return 12;
-    if(x> -5.)return 13;
-    return x> -38.?14:15;
-  }
-  if(x>73.5)return z>10.4?9:(z>4.3?27:8);
-  if(x>55.5)return 0;
-  if(x>40.)return 1;
-  if(x>25.2)return 2;
-  if(x>7.5)return 3;
-  if(x> -14.)return 4;
-  if(x> -36.)return 5;
-  if(x> -57.)return 6;
-  return 7;
+  vec2 grid=(p.xz-vec2(${probeGrid.left},${probeGrid.back}))*${probeGrid.scale}.;
+  int column=int(textureLod(reflectionDistricts,grid/vec2(textureSize(reflectionDistricts,0)),0.).r*255.+.5);
+  vec3 heights=texelFetch(reflectionBoxes,ivec2(2,column),0).xyz;
+  vec4 ids=texelFetch(reflectionBoxes,ivec2(3,column),0);
+  return int(ids[int(dot(step(heights,vec3(p.y)),vec3(1.)))]);
 }
 vec3 streetReflection(vec3 p,vec3 n,float roughness){
   int id=district(p);

@@ -2,7 +2,7 @@ import {DefaultLoadingManager,ImageLoader} from 'three'
 import LightWorker from './lightWorker.js?worker&inline'
 import {fields,tiles} from './lightData.js'
 import {rooms} from './lightVolumes.js'
-import {mobileAssets} from './mobile.js'
+import {smallLighting} from './mobile.js'
 
 // Resolve against the page, including the portable file's blob table.
 // The worker itself may be running from a blob with no relative URLs.
@@ -34,13 +34,13 @@ async function background(request,signal){
 
 export async function loadFields(){
   const urls={irradiance:resolve('irradiance.bin')}
-  if(mobileAssets)urls.atlas=resolve('rooms.bin',true)
+  if(smallLighting)urls.atlas=resolve('rooms.bin',true)
   else for(const name of Object.keys(rooms))urls[name]=resolve(name+'.bin')
   return await background({urls})??fields(urls)
 }
 
 export async function loadTiles(mode,columns,count,signal){
-  const url=resolve('glass-'+mode+'.webp',mobileAssets)
+  const url=resolve('glass-'+mode+'.webp',smallLighting)
   if(window.OffscreenCanvas&&window.createImageBitmap){
     const data=await background({url,columns,count},signal)
     if(signal?.aborted)return

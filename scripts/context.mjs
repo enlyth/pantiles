@@ -23,17 +23,26 @@ try{
     if(!extension)throw Error('No context reset extension')
     if(light!==pantiles.getTime())await pantiles.setTime(light)
     Object.defineProperty(renderer,'toneMappingExposure',{get:()=>1,set:()=>{}})
+    // A reduced-motion band takes a still pose at the current beat when
+    // it enters the view. Compare the same beat on both sides of the reset.
+    const beatTime=performance.now()
+    performance.now=()=>beatTime
     const poses=[[18,-8.5,-.19,.06],[-20.55,67.93,2.85,-.085],[68.95,2.87,2.83,.145],
       [-26.43,.1,4.02,.15],[-28.146,63.724,0,-.51]]
-    function photograph(pose){
+    async function photograph(pose){
       view(...pose)
+      // Allow the real frame loop to update camera-dependent visibility
+      // (especially seated guests) before comparing the same two views.
+      await new Promise(resolve=>requestAnimationFrame(resolve))
       draw()
       const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,pixels=new Uint8Array(w*h*4)
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
       if(!pixels.length||gl.isContextLost())throw Error('Frame unavailable')
       return pixels
     }
-    const before=poses.map(photograph),position=camera.position.clone()
+    const before=[]
+    for(const pose of poses)before.push(await photograph(pose))
+    const position=camera.position.clone()
     const event=name=>new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(Error('Did not receive '+name)),25000)
       canvas.addEventListener(name,()=>{clearTimeout(timer);resolve()},{once:true})
@@ -47,14 +56,15 @@ try{
     await done
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
     const automatic=renderer.info.render.frame>0,drift=position.distanceTo(camera.position)
-    const mismatches=poses.map((pose,i)=>{
-      const a=before[i],b=photograph(pose)
+    const mismatches=[]
+    for(const [i,pose] of poses.entries()){
+      const a=before[i],b=await photograph(pose)
       let n=0
       for(let j=0;j<b.length;j+=4){
         if(Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2])>15)n++
       }
-      return n
-    })
+      mismatches.push(n)
+    }
     return {automatic,drift,mismatches}
   },LIGHT)
   console.log(ENGINE,QUALITY,LIGHT,results)

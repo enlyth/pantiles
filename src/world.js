@@ -25,7 +25,7 @@ import {box,bar,cyl,group,mesh,place,paint,pbr,PI,sin,cos,random,lerp,round,max,
 import {terrain,contacts,hit,disc,ground,upper,lower,polygonBounds,resetObstacles,navigation} from './ground.js'
 import {building} from './architecture.js'
 import {context} from './context.js'
-import {tree,streetTrees} from './trees.js'
+import {tree,streetTrees,treeStage} from './trees.js'
 import {arcade} from './arcade.js'
 import {caption} from './masonry.js'
 import * as F from './furniture.js'
@@ -66,13 +66,13 @@ export function world(){
   while(!step.done)step=steps.next()
   return step.value
 }
-export function* worldSteps(){
+export function* worldSteps({terraces=true}={}){
   yield 'Paving and surrounding streets'
   resetObstacles()
   footprints.length=0
   terraceTables.length=0
   const g=group(),rng=random(2496)
-  g.add(terrain(),context())
+  g.add(terrain(),context({terraces}))
   polygonBounds()
   const arcadeRooms=new Map([
     ['Odey’s',odey],['The Grey Lady',lounge],['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
@@ -215,7 +215,7 @@ export function* worldSteps(){
   seed++ // Former shop split, now part of the full Royal Victoria frontage.
   unit(-18.4,24.4,-46,21.6,11,'Royal Victoria House',ink,4,plaster,{pediment:true})
   row(-47.5,20.4,-69,17.7,11,[[-59,'Sussex House',white,3,plaster,{sideWindows:false}],[-69,'Tunbridge Wells Art Society',ink,3,plaster,{sideWindows:false}]])
-  yield 'Lime trees and the ginkgo'
+  yield treeStage
   // Lime trees and ginkgo from the 2025 tree survey. The diameter (in metres)
   // sets the clear soil around each trunk and the collision radius.
   for(const [id,x,z,d] of streetTrees){

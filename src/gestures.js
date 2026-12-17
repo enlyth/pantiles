@@ -1,4 +1,5 @@
 import {getZoom,setZoom,resize} from './render.js'
+import {mobile,smallScene} from './mobile.js'
 import {clamp,hypot} from './core.js'
 
 const $=id=>document.getElementById(id)
@@ -16,6 +17,10 @@ export function preferences(refresh){
       if(!['auto','high','low'].includes(prefs.quality))prefs.quality='auto'
     }
   }catch{}
+  function updateQuality(){
+    resize(prefs.quality)
+    $('quality-note').hidden=mobile||smallScene===(prefs.quality==='low')
+  }
   function sync(){
     for(const [id,value] of Object.entries(prefs)){
       if(typeof value==='boolean')$(id).checked=value
@@ -23,7 +28,7 @@ export function preferences(refresh){
       if(typeof value==='number')$(id+'-val').value=value+'%'
     }
     $('bob').disabled=prefs.reduce
-    resize(prefs.quality);refresh()
+    updateQuality();refresh()
   }
   function save(){
     try{localStorage.setItem('pantiles-prefs-v2',JSON.stringify(prefs))}catch{}
@@ -37,7 +42,7 @@ export function preferences(refresh){
       }else if(typeof value==='boolean')prefs[id]=el.checked
       else{
         prefs[id]=el.value
-        resize(el.value)
+        updateQuality()
       }
       $('bob').disabled=prefs.reduce
       save();refresh()

@@ -153,7 +153,7 @@ export function movingVisibility(){
   return camera=>{project(camera);return canSee}
 }
 
-export function visibility(world,{trim=true,multi=false}={}){
+export function visibility(world,{trim=true,multi=false,economy=()=>false,adaptive=()=>false}={}){
   const view=streetView(),{rooms}=view
   world.updateMatrixWorld(true)
   const holder=box=>rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
@@ -173,12 +173,16 @@ export function visibility(world,{trim=true,multi=false}={}){
       length+=child.count
     }
     const far=(o.userData.detail?40:162)+sphere.radius
+    const reduced=(o.userData.detail?22:112)+sphere.radius
     const range=o.matrixAutoUpdate?far*far:Infinity
+    const lowRange=o.matrixAutoUpdate?reduced*reduced:Infinity
+    const autoRange=o.userData.detail?(27+sphere.radius)**2:range
+    const blades=o.userData.outerLeaves?o.count:0
     // All transforms are in world space after batching. Animated leaves,
     // water, lights and fire are driven by shader uniforms.
     o.matrixAutoUpdate=false
     o.matrixWorldAutoUpdate=false
-    return {o,sphere,box,owner,range,length,children}
+    return {o,sphere,box,owner,range,lowRange,autoRange,length,children,blades}
   })
   if(multi)groupSurfaces(world,items)
   trackRooms(world)
@@ -197,12 +201,26 @@ export function visibility(world,{trim=true,multi=false}={}){
     function shown({box,owner}){
       return !enable||view.visible(box,owner)
     }
+    const low=trim&&economy(),auto=trim&&adaptive()
     for(const item of items){
-      const {o,sphere,range,children}=item
-      const visible=sphere.center.distanceToSquared(p)<range&&shown(item)
+      const {o,sphere,range,lowRange,autoRange,children,blades}=item
+      const distance2=sphere.center.distanceToSquared(p)
+      const visible=distance2<(low?lowRange:auto?autoRange:range)&&shown(item)
       if(!o){showSurface(item,visible,shown);continue}
       o.visible=visible
-      if(!o.visible||!children)continue
+      if(!visible)continue
+      const sprays=o.userData.sprays
+      if(trim&&(blades||sprays)){
+        const distance=Math.sqrt(distance2)*(low?1.65:1)
+        if(blades){
+          o.count=low||auto?Math.round(blades*(1-T.MathUtils.smoothstep(distance,11,29))):blades
+          o.visible=o.count>0
+        }else{
+          const flat=low||auto?Math.round(sprays*T.MathUtils.smoothstep(distance,15,36)):0
+          o.geometry.setDrawRange(flat*12,sprays*12-flat*6)
+        }
+      }
+      if(!children)continue
       if(!enable){span(item);continue}
       let last=children.length-1
       while(last>=0&&!shown(children[last]))last--
@@ -218,6 +236,8 @@ export function visibility(world,{trim=true,multi=false}={}){
     for(const item of items){
       if(!item.o){showSurface(item,true);continue}
       if(item.children)span(item)
+      if(item.blades)item.o.count=item.blades
+      if(item.o.userData.sprays)item.o.geometry.setDrawRange(0,item.o.userData.sprays*12)
       item.o.visible=true
     }
   }
