@@ -17,7 +17,8 @@ if [[ -n "$current" ]] && (( GITHUB_RUN_NUMBER < $(cat "$site/current/run") )); 
 fi
 
 test -s dist/index.html
-lighting=(dist/lighting/irradiance.bin dist/mobile/lighting/rooms.bin dist/mobile/lighting/glass-day.webp)
+lighting=(dist/assets/lighting/irradiance-*.bin dist/assets/mobile/lighting/rooms-*.bin
+          dist/assets/mobile/lighting/glass-day-*.webp dist/assets/textures/sky.hdr-*.bin)
 bundles=(dist/assets/*.js dist/assets/*.css)
 for file in "${bundles[@]}" "${lighting[@]}"; do test -s "$file"; done
 

@@ -16,6 +16,20 @@ The workflow runs the lighting and movement checks, builds the site and syncs
 compares the served page, scripts, styles and lighting grid with the build.
 If the check fails, it restores the previous link.
 
+## Caching
+
+The hosted build puts media under `/assets/` with a hash of each file's
+contents in its name. Nginx serves these URLs with a one-year immutable
+cache lifetime. The page revalidates so it can pick up new filenames.
+HDR skies use a binary extension for Cloudflare cache eligibility. Their
+contents are unchanged. Use the Three.js loading manager to resolve new
+media URLs so the hosted and standalone builds both find them.
+
+To verify a release, request the same hashed URL twice and look for
+`CF-Cache-Status: HIT` on the second response. The HTML can stay dynamic.
+
+## Host inspection and recovery
+
 Inspect the host with these commands.
 
 ```sh

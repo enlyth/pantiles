@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {loadTexture} from './images.js'
 import {mobileAssets} from './mobile.js'
+import assetUrls from 'virtual:site-assets'
 // Only the portable build supplies an in-memory asset table.
 if(window.pantilesAssets){
   T.DefaultLoadingManager.setURLModifier(url=>{
@@ -19,6 +20,8 @@ if(window.pantilesAssets){
     source.remove()
     return window.pantilesAssets[url]=URL.createObjectURL(new Blob([bytes],{type}))
   })
+}else{
+  T.DefaultLoadingManager.setURLModifier(url=>assetUrls[url]??url)
 }
 export const {PI,cos,sin,abs,max,min,round,hypot}=Math
 export const clamp=(x,a=0,b=1)=>max(a,min(x,b))

@@ -1,4 +1,5 @@
 import {readFileSync,readdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import sharp from 'sharp'
 import {rooms,mobileAtlasSize,length,placeVolume} from '../src/lightVolumes.js'
@@ -32,10 +33,13 @@ export function mobileAtlas(){
 
 // Serve only known inputs in development. Emit the same assets into dist
 // for static hosting, keeping generated copies out of the portable file.
-export function mobilePlugin(){
+export function siteAssets(hostedBuild){
+  const urls={}
   const files=new Map([['mobile/lighting/rooms.bin',mobileAtlas]])
-  for(const path of readdirSync('public',{recursive:true})){
-    const name=path.replaceAll('\\','/')
+  const paths=readdirSync('public',{recursive:true,withFileTypes:true})
+    .filter(entry=>entry.isFile())
+    .map(entry=>(entry.parentPath+'/'+entry.name).replaceAll('\\','/').slice('public/'.length))
+  for(const name of paths){
     if(!name.endsWith('.webp')||name.startsWith('guide/'))continue
     const glass=name.startsWith('lighting/glass-')
     files.set('mobile/'+name,()=>sharp('public/'+name)
@@ -43,11 +47,27 @@ export function mobilePlugin(){
       .webp({quality:90}).toBuffer())
   }
   return {
-    name:'mobile-assets',
-    async generateBundle(){
-      for(const [fileName,make] of files){
-        this.emitFile({type:'asset',fileName,source:await make()})
+    name:'site-assets',
+    resolveId(id){
+      if(id==='virtual:site-assets')return '\0'+id
+    },
+    load(id){
+      if(id==='\0virtual:site-assets')return 'export default '+JSON.stringify(urls)
+    },
+    async buildStart(){
+      if(!hostedBuild)return
+      const emit=(name,source)=>{
+        let fileName=name
+        if(/\.(webp|jpg|bin|hdr|mp3|png)$/.test(name)){
+          const hash=createHash('sha256').update(source).digest('hex').slice(0,16)
+          // Cloudflare caches .bin by default. HDRLoader reads the bytes directly.
+          fileName='assets/'+name.replace(/\.hdr$/,'.hdr.bin').replace(/(\.\w+)$/,'-'+hash+'$1')
+          urls['./'+name]='./'+fileName
+        }
+        this.emitFile({type:'asset',fileName,source})
       }
+      for(const name of paths)emit(name,readFileSync('public/'+name))
+      for(const [name,make] of files)emit(name,await make())
     },
     configureServer(server){
       server.middlewares.use(async(req,res,next)=>{
