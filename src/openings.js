@@ -89,5 +89,7 @@ export const interiors=[
     [-30.31,68.43],[-30.31,70.82]],-3.12,3.41,[[0,1],[2,3],[3,4],[4,5],[5,0]],false),
   // The standalone fish market is glazed on all four sides. Leave its
   // exterior view entirely to the main camera frustum.
-  room(tapInterior,[[2.7,10.77],[2.7,14.8],[4.35,16.42],[13.84,16.42],[13.84,11.22]],-.62,2.19,[[0,1],[1,2]])
+  // The snug turns behind No. 39 and shares the terrace windows and door.
+  room(tapInterior,[[2.7,10.4],[2.7,14.8],[4.35,16.42],[13.84,16.42],[13.84,11.22],
+    [4.49,11.22],[4.49,6.85],[.35,6.85],[.35,10.4]],-.62,2.19,[[0,1],[1,2]],false)
 ]

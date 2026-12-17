@@ -160,7 +160,7 @@ function canvasPanels(g){
     }
     ctx.strokeStyle='#67625a';ctx.setLineDash([5,4]);ctx.strokeRect(11,11,w-22,h-22)
   }))
-  for(const fabric of fabrics)fabric.side=T.DoubleSide
+  fabrics[2].side=T.DoubleSide // The red screens carry only a motif.
   const orb=new T.SphereGeometry(.059,12,8)
   function run(start,origin,dx,dz,count,design=0){
     const angle=Math.atan2(-dz,dx),spacing=Math.hypot(dx,dz)
@@ -185,6 +185,15 @@ function canvasPanels(g){
       }
       geom.computeVertexNormals()
       mesh(q,geom,fabrics[design])
+      if(fabrics[design].side!==T.DoubleSide){
+        // Print on both faces of the rippled canvas so the name reads
+        // correctly looking down the steps as well as up from the road.
+        const back=geom.clone()
+        back.index.array.reverse()
+        for(let j=0;j<uv.count;j++)back.attributes.uv.setX(j,1-uv.getX(j))
+        back.computeVertexNormals()
+        mesh(q,back,fabrics[design])
+      }
       for(const d of [.217,.926]){
         for(const s of [0,1]){
           const t=s?spacing-.104:.104

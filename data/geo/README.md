@@ -2,6 +2,12 @@
 
 The promenade runs from left (southwest, Linden Park Road) to right (northeast, the spring and Nevill Street) in [the plan](plan.png). Grid spacing is 5 m. The four-digit numbers identify the last four digits of OpenStreetMap way IDs. Green dots mark mapped trees, and red dots indicate named points of interest. Tenancy and tree data can be incomplete or out of date.
 
+## Where the walk ends
+
+Give each walking limit a visible reason. A wall, gate, planted bed or railing should stop the player where its collision geometry starts. An ordinary kerb beside open paving looks crossable. Where a real street continues beyond the model, use a plausible barrier that preserves the view and leaves the playable route clear. Record any added barrier in the local scene notes, as for [the Potteries](swan.md#the-grey-lady-and-the-view-towards-the-potteries).
+
+Check both approaches at walking height and run `node scripts/clearance.mjs --strict`. The check detects gaps that expose the hidden perimeter. A visual check also catches low objects that look easy to step over.
+
 ## Data and credits
 
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The [source extract](https://api.openstreetmap.org/api/0.6/map?bbox=0.252,51.123,0.265,51.131) supplies footprints, paths, addresses and points of interest. The derived geospatial databases [pantiles.json](../../public/geo/pantiles.json) and [context.json](context.json) are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

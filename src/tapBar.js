@@ -5,7 +5,7 @@ import {PI,bar,box,cyl,mesh,paint,pbr,random} from './core.js'
 import {masonry} from './masonry.js'
 import {part,timber,ink,brass,cast,steel,mahogany,lamp,art,label,text,ring,turned,light} from './pubJoinery.js'
 import {bottle} from './pubFurniture.js'
-import {pewter,wax,glass,froth,obstacle} from './tapSurface.js'
+import {pewter,wax,pine,glass,froth,obstacle} from './tapSurface.js'
 import {taps,menuBoard,emblem} from './tapGraphics.js'
 
 const stone=pbr('sandstone_blocks_05',0xffd6b9,.78)
@@ -35,9 +35,9 @@ const board=(()=>{
   gradient.addColorStop(0,'#b8b8b8');gradient.addColorStop(.045,'#4e4e4e')
   gradient.addColorStop(.19,'#111111');gradient.addColorStop(.45,'#010101');gradient.addColorStop(1,'#000')
   c.fillStyle=gradient;c.fillRect(0,0,32,128)
-  const m=wax.clone()
+  const m=pine.clone()
   m.emissiveMap=new T.CanvasTexture(canvas)
-  m.emissive.set(0x233fed);m.emissiveIntensity=.832;m.userData.indoorLamp=true
+  m.emissive.set(0x134aff);m.emissiveIntensity=1.43;m.userData.indoorLamp=true
   return m
 })()
 const glassDark=paint(0x7c896d,.15,.694)
@@ -167,7 +167,7 @@ function counter(p){
   box(p,mahogany,-.04,.138,1.728,3.139,.144,.052)
   for(let i=0;i<31;i++){
     const x=-1.553+.101*i
-    box(p,board,x,.583,1.714,.098,.814,.052)
+    box(p,board,x,.583,1.714,.092,.814,.052)
     box(p,led,x,.972,1.758,.094,.012,.008)
     if(i%2===0)box(p,cast,x,.913,1.742,.004,.063,.003)
   }
@@ -242,8 +242,8 @@ function can(g,x,y,z,i){
   mesh(p,geo,m,0,.079,0)
 }
 function cooler(g){
-  const p=part(g,5.254,0,11.434)
-  obstacle(p,0,.287,1.138,.593)
+  const p=part(g,5.174,0,11.414)
+  obstacle(p,0,.342,1.138,.709)
   box(p,cast,0,1.008,.279,1.123,2.016,.552)
   box(p,ink,0,1.944,.544,1.127,.163,.072)
   const brand=art('tap-fridge',451,51,(c,w,h)=>{
@@ -274,9 +274,42 @@ function cooler(g){
 }
 const pane=new T.PlaneGeometry(.511,1.685)
 export function servery(g){
-  const p=part(g,9.088,0,14.672,-PI/2)
-  obstacle(p,-.046,.929,3.221,1.85)
-  backbar(p)
+  // The taps stay flush with the masonry. Only the serving counter
+  // swings out, widening the staff aisle at the till by about 65 cm.
+  backbar(part(g,7.94,0,11.39))
+  const p=part(g,7.565,0,11.746,.205)
+  obstacle(p,-.058,1.533,3.265,.712)
   counter(p)
+  // Solid end returns meet the stone piers. The same limits keep the
+  // public out of the working space without blocking the bar stools.
+  obstacle(g,7.88,12.008,3.72,1.226)
+  for(const [x,z,d] of [[6.065,12.46,2.117],[9.427,12.081,1.353]]){
+    timber(g,mahogany,x,.492,z,.081,.984,d)
+    obstacle(g,x,z,.092,d)
+  }
+  timber(g,mahogany,6.146,.496,13.471,.172,.977,.09)
+  // A short clip strip under the steel beam and the black brewery
+  // shirt on the far pier are landmarks in the view along the bar.
+  const rail=part(g,9.494,0,11.946,-PI/2)
+  bar(rail,steel,[-.45,2.107,.059],[.402,2.107,.059],.01)
+  for(let i=0;i<5;i++){
+    const x=-.357+i*.165
+    const bag=part(rail,x,1.966,.082,.095*Math.sin(i*3))
+    bag.rotation.z=.046*Math.sin(i*7)
+    const color=[0xb93b24,0xdbc147,0x29739e,0xbd4973,0x56873c][i]
+    box(bag,steel,0,.126,0,.027,.059,.017)
+    box(bag,color,0,0,0,.148,.216,.061)
+    for(const y of [-.108,.108])box(bag,color,0,y,0,.152,.019,.023)
+    const badge=cyl(bag,0xf0d6ae,0,0,.032,.044,.044,.005,12)
+    badge.rotation.x=PI/2
+    box(bag,ink,0,0,.037,.065,.013,.004)
+  }
+  const shirt=part(g,9.73,0,12.551)
+  box(shirt,ink,0,1.675,0,.443,.626,.045)
+  for(const side of [-1,1]){
+    bar(shirt,mahogany,[0,2.097,0],[side*.217,1.946,0],.012)
+    box(shirt,ink,side*.251,1.856,0,.167,.196,.043).rotation.z=side*.451
+  }
+  emblem(shirt,0,1.789,.024,.088)
   cooler(g)
 }

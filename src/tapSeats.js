@@ -88,7 +88,7 @@ function sofa(g,x,z,w,rot,black){
 }
 const globe=new T.SphereGeometry(1,9,6)
 function clubChair(g){
-  const p=part(g,11.673,0,12.447,-.244)
+  const p=part(g,1.085,0,8.894,PI/2-.116)
   obstacle(p,0,0,.904,.796)
   for(const s of [-1,1])for(const a of [-1,1])turned(p,mahogany,s*.344,0,a*.309,
     [[.038,0],[.032,.038],[.057,.08],[.051,.116],[.062,.151]],8)
@@ -166,7 +166,7 @@ function paperbacks(p,x,w,seed){
   }
 }
 function games(g){
-  const p=part(g,13.694,0,15.427,-PI/2)
+  const p=part(g,3.866,0,7.022)
   let h=1.142
   for(const [i,v] of ['DRAUGHTS','CHESS','WORD PLAY','QUIZ NIGHT'].entries()){
     const width=.331+.043*Math.cos(i*3),depth=.179-i*.009,height=.056
@@ -181,7 +181,7 @@ function games(g){
   }
 }
 function backDoor(g){
-  const p=part(g,10.263,0,11.394)
+  const p=part(g,10.476,0,11.394)
   timber(p,enamel,0,1.011,.024,.863,2.028,.04)
   for(const k of [-1,1]){
     timber(p,fumed,k*.443,1.05,.053,.069,2.096,.097)
@@ -197,9 +197,9 @@ function backDoor(g){
   box(p,brass,.324,.954,.084,.055,.17,.024)
   bar(p,brass,[.323,.983,.091],[.323,.983,.157],.016)
   bar(p,brass,[.352,.984,.154],[.201,.984,.154],.011)
-  const a=art('tap-private',176,68,(c,w,h)=>{
+  const a=art('tap-toilets',176,68,(c,w,h)=>{
     c.fillStyle='#ddc48a';c.fillRect(0,0,w,h)
-    text(c,'PRIVATE',w/2,h/2,29,144,'#302c27')
+    text(c,'TOILETS',w/2,h/2,29,144,'#302c27')
   })
   label(p,a,0,1.566,.088,.225,.08)
   box(p,brass,0,1.566,.072,.226,.084,.023)
@@ -221,39 +221,38 @@ function table(p,w,d,h,rustic){
   }
 }
 export function snug(g){
-  const back=part(g,13.7,0,13.81,-PI/2),side=part(g,11.548,0,16.222,PI)
-  const returns=part(g,9.405,0,14.524,PI/2)
-  panelling(back,0,4.844)
-  panelling(side,.024,4.234)
-  panelling(returns,0,3.348)
-  panelling(part(g,12.26,0,11.394),0,2.743)
-  for(const [x,w,seed] of [[-2.19,.42,54],[-1.518,.85,3],[-.591,.476,65],[.301,.741,31]])
+  // The opening is off centre. The book shelf and the two end tables
+  // run across the red end wall opposite that opening (photo 5).
+  const back=part(g,2.44,0,7.022)
+  const left=part(g,.501,0,8.67,PI/2),right=part(g,4.377,0,8.67,-PI/2)
+  panelling(back,0,3.863)
+  for(const wall of [left,right])panelling(wall,0,3.265)
+  for(const [x,w,seed] of [[-1.72,.46,54],[-1.225,.88,3],[-.325,.55,65],[.281,.51,31]])
     paperbacks(back,x,w,seed)
   games(g)
-  for(const [x,n] of [[-.35,4],[1.156,3],[-1.023,2],[-1.848,4]])stack(side,x,1.142,.107,n)
-  for(const [x,n] of [[-.041,4],[2.052,3]])stack(back,x,1.142,.109,n)
+  paperbacks(left,-.18,1.57,77)
+  panel(left,flyer(3),.48,1.811,.003,.534,.598)
+  stack(back,.984,1.142,.109,3)
+  stack(right,-1.154,1.142,.102,4)
   for(let j=0;j<4;j++){
-    const x=-2.285+1.131*j
-    string(back,[x,2.366,.082],[x+1.13,2.366,.082],.067)
-    string(back,[x+.051,2.355,.119],[x+1.178,2.355,.111],.13)
-    light(back,x+.655,2.191,.144,.29)
+    const x=-1.91+.954*j
+    string(back,[x,2.366,.082],[x+.954,2.366,.082],.067)
+    string(back,[x,2.355,.119],[x+.954,2.355,.111],.117)
+    light(back,x+.48,2.191,.144,.264)
   }
-  // Low book shelf facing the entry, old enamel sign and brass accents.
-  paperbacks(returns,.163,.765,77)
-  paperbacks(returns,-1.342,.816,81)
-  panel(returns,flyer(3),-.31,1.792,.002,.52,.659)
-  backDoor(g)
-  sofa(g,13.196,13.817,2.151,-PI/2,false)
-  sofa(g,11.21,15.704,2.241,PI,true)
+  sofa(g,2.388,7.538,2.085,0,false)
+  sofa(g,3.87,8.841,1.60,-PI/2,true)
   clubChair(g)
-  sideTable(g,13.133,15.702)
-  sideTable(g,13.086,11.996,false)
-  const p=part(g,11.493,0,14.183,.037)
-  table(p,1.265,.707,.491,true)
-  flowers(p,.171,.491,-.024,161)
-  beerMat(p,-.371,.491,.122,-.45)
-  beerMat(p,.451,.491,.095,-.883,1)
-  pint(p,.462,.495,.108)
+  sideTable(g,3.829,7.534)
+  sideTable(g,1.018,7.541,false)
+  const p=part(g,2.408,0,8.889,PI/2)
+  table(p,1.164,.653,.473,true)
+  flowers(p,.171,.473,-.024,161)
+  beerMat(p,-.371,.473,.122,-.45)
+  beerMat(p,.411,.473,.095,-.883,1)
+  // Small black stove against the short white return.
+  stove(part(g,1.681,0,10.32,PI))
+  panel(part(g,2.882,0,10.68,PI/2),flyer(1),0,1.686,.012,.421,.32)
 }
 function stool(g,x,z,h=.465){
   const p=part(g,x,0,z,.448*z)
@@ -270,168 +269,143 @@ function stool(g,x,z,h=.465){
   ring(p,brown,0,h-.019,0,.175,.003,18)
   if(h>.6)ring(p,brass,0,.245,0,.165,.013,20)
 }
-function booth(g){
-  const p=part(g,6.427,0,15.932,PI)
-  obstacle(p,0,0,1.361,.509)
+// Tall upholstered, brass-studded seats at the brushed metal counter.
+function chair(g,x,z,yaw,h=.745){
+  const q=part(g,x,0,z,yaw)
+  obstacle(q,0,-.022,.509,.536)
   for(const s of [-1,1]){
-    timber(p,mahogany,s*.647,.348,0,.066,.696,.481)
-    timber(p,mahogany,s*.647,.732,-.202,.07,.472,.075)
-    timber(p,wax,s*.646,.706,0,.097,.048,.535)
-    timber(p,mahogany,0,.56+s*.365,-.179,1.323,.114,.089)
-  }
-  for(let i=0;i<17;i++)timber(p,wax,(i-8)*.072,.578,-.199,.069,.669,.057,0,i)
-  timber(p,mahogany,0,.982,-.185,1.401,.065,.115)
-  timber(p,wax,0,.38,.023,1.287,.072,.453)
-  pad(p,brown,0,.455,.016,1.209,.093,.416,.044)
-  const q=part(g,6.342,0,15.331,.016)
-  table(q,1.112,.482,.724,false)
-  beerMat(q,.319,.724,.083,.236,3)
-  beerMat(q,-.427,.724,-.106,.336)
-  pint(q,-.416,.729,-.098,true)
-  stool(g,5.998,14.832)
-  stool(g,6.65,14.846)
-}
-function keg(p,x,y,z,seed){
-  const a=part(p,x,y,z,seed)
-  turned(a,pewter,0,0,0,[[.177,.004],[.182,.088],[.173,.137],[.177,.459],
-    [.182,.488],[.177,.547],[.163,.548],[.157,.508],[.147,.495],[0,.494]],17)
-  for(const h of [.023,.128,.396,.539])ring(a,steel,0,h,0,.179,.009,17)
-  cyl(a,chromeValve,0,.508,0,.041,.041,.039,11)
-  for(const t of [-.489,1.082,2.65,4.224]){
-    const grip=part(a,0,0,0,t)
-    box(grip,ink,0,.519,.181,.095,.021,.003)
-  }
-  ring(a,seed>1?enamel:0xc18c37,0,.273,0,.179,.021,18)
-  emblem(a,0,.239,.185,.062)
-}
-const chromeValve=paint(0xbbc2c3,.18,.739)
-function windowLedge(g){
-  const p=part(g,2.891,0,12.477,PI/2)
-  obstacle(p,0,.162,2.765,.335)
-  timber(p,wax,0,1.017,.166,2.79,.057,.351)
-  timber(p,mahogany,0,.937,.302,2.775,.113,.061)
-  for(const x of [-1.298,-.234,.852,1.313]){
-    bar(p,cast,[x,.959,.309],[x,.638,.007],.013,8)
-    timber(p,mahogany,x,.806,.043,.054,.364,.08)
-  }
-  for(const z of [11.638,13.184])stool(g,3.456,z,.738)
-  const mirror=paint(0xe3e4e2,.087,.928)
-  box(p,mirror,.057,1.681,.024,.523,.782,.037)
-  for(const s of [-1,1]){
-    timber(p,mahogany,.057+s*.273,1.681,.035,.076,.864,.064)
-    timber(p,mahogany,.057,1.681+s*.415,.035,.599,.074,.064)
-    box(p,brass,.057+s*.233,1.681,.053,.006,.747,.015)
-    box(p,brass,.057,1.681+s*.376,.053,.474,.006,.015)
-  }
-  beerMat(p,-.871,1.046,.195,.217,9)
-  pint(p,-.879,1.051,.192)
-  for(const [i,x] of [[1,.372],[0,.791],[3,1.071]]){
-    const a=part(p,x,1.046,.169,.059*Math.cos(x*9))
-    box(a,0xc3b497,0,.017,0,.137,.034,.193)
-    for(const h of [.011,.025])box(a,0xeae3cc,0,h,0,.141,.003,.195)
-    label(a,flyer(i),0,.035,0,.136,.192).rotation.x=-PI/2
-  }
-  const q=part(g,4.114,0,11.224)
-  obstacle(q,.057,.049,.583,.686)
-  keg(q,-.089,0,-.072,.044)
-  keg(q,-.089,.544,-.072,.291)
-  keg(q,.177,0,.241,1.483)
-  const a=part(g,3.719,0,10.91)
-  panel(a,flyer(0),-.274,1.676,0,.439,.596)
-  panel(a,flyer(2),.295,1.686,0,.492,.665)
-}
-function wallClock(p){
-  const q=part(p,0,1.673,.219)
-  cyl(q,ink,0,0,.054,.291,.291,.098,32).rotation.x=PI/2
-  ring(q,brass,0,0,.105,.279,.013,32).rotation.x=PI/2
-  const t=art('mad-clock',276,276,(c,w,h)=>{
-    c.fillStyle='#ebe3c4';c.fillRect(0,0,w,h)
-    for(let k=0;k<60;k++){
-      const a=k*PI/30,x=Math.sin(a),y=-Math.cos(a)
-      c.save();c.translate(138+x*122,138+y*122);c.rotate(a)
-      c.fillStyle='#281816';c.fillRect(-1,-4,k%5?2:4,k%5?6:10);c.restore()
-      if(k%5===0)text(c,String(k/5||12),138+x*101,138+y*101,25,38,'#211e18')
+    for(const a of [-1,1])timber(q,fumed,s*.201,h*.5,a*.195,.044,h,.044)
+    bar(q,steel,[s*.201,.247,-.195],[s*.201,.247,.195],.013)
+    timber(q,mahogany,s*.201,h+.19,-.214,.039,.484,.048)
+    for(let j=0;j<13;j++){
+      const y=h+.051+.041*j
+      const stud=mesh(q,globe,brass,s*.222,y,-.168-.122*(y-h))
+      stud.scale.setScalar(.0067)
     }
-    text(c,'GLOSTER',138,86,16,98,'#42352e')
-    text(c,'TAVERN',138,102,10,64,'#42352e')
-    text(c,'TUNBRIDGE WELLS',138,184,11,107,'#583c28')
-  })
-  const geo=new T.CircleGeometry(.271,32),uv=geo.attributes.uv,a=t.geo.attributes.uv
-  for(let j=0;j<uv.count;j++)uv.setXY(j,a.getX(0)+(a.getX(1)-a.getX(0))*uv.getX(j),a.getY(2)+(a.getY(0)-a.getY(2))*uv.getY(j))
-  mesh(q,geo,t.m,0,0,.106)
-  bar(q,ink,[0,0,.112],[.078,.168,.112],.006)
-  bar(q,ink,[0,0,.119],[-.13,-.019,.119],.009)
-  cyl(q,brass,0,0,.122,.016,.015,.011,8).rotation.x=PI/2
+  }
+  bar(q,brass,[-.219,.246,.195],[.219,.246,.195],.019)
+  pad(q,brown,0,h-.039,0,.485,.097,.473,.036)
+  pad(q,brown,0,h+.267,-.242,.478,.579,.085,.042,.16).rotation.x=-.119
+  pad(q,brown,0,h+.516,-.271,.388,.151,.088,.053).rotation.x=-.119
+  for(let j=0;j<13;j++){
+    const stud=mesh(q,globe,brass,(j-6)*.035,h+.541+.04*Math.cos((j-6)*.31),-.222)
+    stud.scale.setScalar(.0068)
+  }
 }
-function mantel(g){
-  const p=part(g,5.115,0,16.219,PI)
-  obstacle(p,0,.215,1.032,.396)
-  masonry(p,brick,0,1.671,.111,1.046,1.502,.233)
-  for(const s of [-1,1])masonry(p,brick,s*.428,.471,.131,.192,.958,.343)
-  box(p,ink,0,.412,.026,.678,.805,.061)
-  for(let i=0;i<13;i++){
-    const t=(i-6)*.114
-    const voussoir=part(p,0,.339,.203)
-    voussoir.rotation.z=t
-    box(voussoir,[0x914637,0x7c3829,0xb0633d,0xae5237][i%4],0,.489,0,.054,.19,.216)
+function pipeBench(g,x,z,w,rot,seed){
+  const q=part(g,x,0,z,rot)
+  obstacle(q,0,0,w,1.475)
+  // Scaffold tube bases with tee fittings and pale plank tops.
+  for(const a of [-1,0,1]){
+    const h=a?.453:.746,d=a?.278:.612,t=a*.588
+    const count=a?1:3
+    for(let j=0;j<count;j++)timber(q,pine,0,h-.023,t+d*((j+.5)/count-.5),w,.046,d/count-.003,0,j+seed)
+    for(const b of [-1,1]){
+      const u=b*(w/2-.118)
+      const span=d/2-.061
+      for(const side of [-1,1]){
+        const v=t+side*span
+        cyl(q,pewter,u,h/2-.023,v,.018,.018,h-.046,8)
+        for(const level of [.018,.124,h-.071])cyl(q,steel,u,level,v,.026,.026,.043,8)
+        cyl(q,pewter,u,.007,v,.045,.045,.014,10)
+      }
+      bar(q,pewter,[u,.127,t-span],[u,.127,t+span],.017)
+    }
+    bar(q,pewter,[-w/2+.118,.127,t],[w/2-.118,.127,t],.016)
   }
-  masonry(p,brick,0,.977,.151,1.032,.235,.308)
-  masonry(p,blockStone,0,.061,.178,1.071,.112,.465)
-  timber(p,mahogany,0,1.132,.217,1.164,.114,.423)
-  timber(p,wax,0,1.184,.209,1.224,.051,.467)
-  // A dormant hearth with a wrought basket and split logs.
-  for(let i=0;i<5;i++){
-    const y=.21+i*.054,z=.191+.049*Math.cos(i*4)
-    const q=part(p,0,y,z,.066*Math.sin(i))
-    cyl(q,mahogany,0,0,0,.053,.069,.452,9).rotation.z=PI/2
-    cyl(q,pine,.229,0,0,.061,.058,.009,9).rotation.z=PI/2
-  }
-  for(const y of [.153,.262,.367])bar(p,cast,[-.298,y,.323],[.298,y,.323],.013)
-  for(let i=-4;i<=4;i++)bar(p,cast,[i*.072,.105,.318],[i*.072,.407,.332],.01)
-  wallClock(p)
-  stack(p,.336,1.211,.336,3)
-  const skull=part(p,-.364,1.211,.315,-.45),bone=paint(0xe2d2ab,.433)
-  mesh(skull,globe,bone,0,.093,0).scale.set(.076,.09,.088)
-  box(skull,bone,0,.042,.039,.109,.073,.078)
-  for(const s of [-1,1])mesh(skull,globe,ink,s*.029,.089,.082).scale.set(.019,.021,.013)
-  for(let i=-3;i<=3;i++)box(skull,bone,i*.013,.022,.082,.011,.022,.011)
-  const hat=part(skull,0,.148,-.016)
-  hat.rotation.z=.212
-  cyl(hat,ink,0,0,0,.094,.093,.008,15)
-  cyl(hat,ink,0,.053,0,.061,.067,.096,13)
-  ring(hat,0x762932,0,.024,0,.061,.009,13)
+  flowers(q,.021,.746,-.03,seed)
+  beerMat(q,-.424,.746,.126,.125,seed%16)
+  beerMat(q,.411,.746,-.141,.217)
 }
-function passage(g){
-  const south=part(g,7.951,0,12.885,PI),north=part(g,7.406,0,11.394)
-  panel(south,flyer(4),-.581,1.576,0,.449,.592)
-  panel(south,flyer(1),.08,1.58,0,.448,.601)
-  panel(south,flyer(0),.731,1.577,0,.451,.588)
-  panel(north,flyer(3),.766,1.586,0,.546,.678)
-  extinguisher(north,-1.284,.311)
-  obstacle(north,-1.283,.121,.276,.244)
-  // Round enamel badge on the wall beside the folded passage.
-  cyl(north,cast,-.738,1.503,.053,.335,.335,.085,32).rotation.x=PI/2
-  ring(north,lamp,-.738,1.503,.099,.326,.009,32).rotation.x=PI/2
-  emblem(north,-.738,1.503,.105,.313)
-  light(north,-.739,1.502,.272,.384)
-  const board=art('mad-snug',248,74,(c,w,h)=>{
-    c.fillStyle='#242325';c.fillRect(0,0,w,h)
-    text(c,'THE SNUG   →',w/2,h/2,34,222,'#f4e0bc','Arial')
-  })
-  panel(north,board,-.058,1.468,.008,.513,.167)
-  const q=part(g,6.344,0,16.213,PI)
-  panel(q,flyer(2),-.324,1.615,.001,.472,.639)
-  panel(q,flyer(4),.232,1.612,.001,.466,.623)
-  const end=part(g,8.146,0,16.215,PI)
-  for(const i of [0,1,2,3,4]){
-    const u=-.701+i*.304
-    cyl(end,brass,u,1.86,.029,.127,.128,.048,16).rotation.x=PI/2
-    emblem(end,u,1.86,.055,.119,i)
+function stove(q){
+  obstacle(q,0,.156,.629,.33)
+  box(q,cast,0,.278,.158,.592,.468,.286)
+  box(q,ink,0,.525,.166,.631,.047,.34)
+  box(q,steel,0,.298,.304,.477,.29,.021)
+  box(q,ink,0,.301,.318,.447,.262,.011)
+  for(const s of [-1,1]){
+    box(q,cast,.235*s,.036,.242,.044,.072,.047)
+    cyl(q,brass,s*.206,.104,.318,.015,.015,.023,8).rotation.x=PI/2
+    for(let i=0;i<3;i++)timber(q,mahogany,.078*s,.191+.036*i,.332,.167,.031,.027,.031*i,i)
   }
+  for(let i=-5;i<=5;i++)box(q,cast,.037*i,.198,.351,.011,.09,.013)
+}
+function inglenook(g){
+  // Looking along the length of the counter, the deep hearth sits
+  // between the toilet return and the green performance alcove.
+  const p=part(g,13.68,0,13.311,-PI/2)
+  obstacle(p,0,.349,2.59,.716)
+  masonry(p,blockStone,0,.895,.041,1.34,1.828,.11,1.424)
+  for(const s of [-1,1])masonry(p,brick,s*.949,.948,.344,.677,1.914,.699,1.88)
+  masonry(p,brick,0,2.142,.344,2.576,.574,.699,1.88)
+  // Irregular edge to the old oak bressummer.
+  timber(p,mahogany,0,1.836,.561,2.59,.181,.309)
+  for(let j=0;j<8;j++){
+    const a=part(p,(j-3.5)*.321,1.775+.021*Math.cos(j*1.9),.657)
+    a.rotation.z=.092*Math.sin(j*1.9)
+    timber(a,mahogany,0,0,0,.332,.116,.147,0,j)
+  }
+  timber(p,fumed,1.216,1.977,.733,.087,.86,.07)
+  for(let i=0;i<4;i++){
+    const x=-1.276+i*.636
+    string(p,[x,2.179,.733],[x+.636,2.179,.73],.052)
+    string(p,[x,2.092,.755],[x+.636,2.092,.746],.087)
+    light(p,x+.297,2.172,.846,.288)
+  }
+  string(p,[1.187,2.342,.786],[1.17,1.682,.777],.023)
+  stove(part(p,0,0,.105))
+  light(p,0,.429,.553,.216)
+  const hop=art('mad-hearth-hop',238,255,(c,w,h)=>{
+    c.fillStyle='#181b1c';c.fillRect(0,0,w,h)
+    c.strokeStyle='#f4eada';c.lineWidth=4
+    for(let i=-1;i<=1;i++)for(let k=0;k<3-Math.abs(i);k++){
+      const a=i*42+119,b=k*29+118-Math.abs(i)*2
+      c.beginPath();c.moveTo(a-31,b);c.quadraticCurveTo(a-29,b+34,a,b+51)
+      c.quadraticCurveTo(a+29,b+34,a+31,b);c.stroke()
+    }
+    text(c,'PROUDLY',119,44,30,182,'#f4eada','Arial')
+    text(c,'INDEPENDENT',119,86,31,219,'#f4eada','Arial')
+  })
+  label(p,hop,-.914,1.487,.706,.384,.42)
+  const side=part(g,13.695,0,15.466,-PI/2)
+  cyl(side,lamp,0,1.564,.049,.348,.348,.082,36).rotation.x=PI/2
+  const badge=emblem(side,0,1.564,.094,.325)
+  badge.material=badge.material.clone()
+  badge.material.emissiveMap=badge.material.map
+  badge.material.emissive.set(0x99ccff);badge.material.emissiveIntensity=.87
+  light(side,0,1.596,.305,.663)
+  const couch=part(side,0,0,.438)
+  obstacle(couch,0,0,1.446,.801)
+  pad(couch,ink,0,.218,0,1.434,.414,.778,.078)
+  pad(couch,ink,0,.588,-.275,1.423,.596,.251,.111,.633)
+  for(const s of [-1,1])pad(couch,ink,s*.352,.4,.061,.691,.142,.588,.055,.886)
 }
 export function tapSeats(g){
-  booth(g)
-  windowLedge(g)
-  mantel(g)
-  passage(g)
+  // The old entrance photo places the chiller across from the door.
+  // Keep the opening into the snug clear on its left.
+  const wall=part(g,2.895,0,12.491,PI/2)
+  const shelf=part(wall,0,0,.139)
+  obstacle(shelf,0,0,2.773,.339)
+  timber(shelf,wax,0,.789,0,2.782,.055,.34)
+  for(const x of [-1.227,0,1.227]){
+    timber(shelf,mahogany,x,.377,0,.058,.757,.061)
+    bar(shelf,cast,[x,.74,.115],[x,.5,-.116],.015)
+  }
+  stool(g,3.395,13.363)
+  for(const x of [-1.607,.308])for(let i=0;i<2;i++)
+    string(wall,[x+i*.986,2.323,.069],[x+(i+1)*.986,2.323,.069],.084)
+  beerMat(shelf,-.911,.818,0,.124,3)
+  pint(shelf,-.916,.823,0)
+  extinguisher(wall,-1.596,.257)
+  obstacle(wall,-1.601,.105,.26,.273)
+  chair(g,7.571,14.043,PI+.163)
+  chair(g,8.271,13.882,PI+.224)
+  pipeBench(g,5.674,15.451,1.266,0,45)
+  pipeBench(g,10.944,15.378,1.952,0,61)
+  pipeBench(g,11.499,12.354,1.557,-PI/2,62)
+  backDoor(g)
+  inglenook(g)
+  const east=part(g,8.991,0,16.218,PI)
+  panel(east,flyer(0),-.155,1.635,0,.399,.548)
+  panel(east,flyer(1),.311,1.626,0,.412,.506)
 }

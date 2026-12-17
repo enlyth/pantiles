@@ -11,6 +11,7 @@ import {wcStair,forumStair} from './pubStairs.js'
 import {wcFlight} from './pubFloor.js'
 import {servery} from './pubServery.js'
 import {fireside} from './pubFire.js'
+import {noticeboard,pin,handbills} from './pubGigs.js'
 
 const cream=0xd9cfb5
 const main=0x41484c,slate=0x41514f
@@ -243,8 +244,7 @@ function annexe(p){
   brick.color.setRGB(1.48,1.751,1.982)
   box(liner,brick,0,1.485,.014,2.202,3.377,.161)
   timber(liner,fumed,0,1.043,.118,2.076,.073,.063)
-  printFrame(part(liner,0,0,.098),-.122,1.733,.746,.961,12)
-  printFrame(part(liner,0,0,.098),.578,1.692,.441,.591,11)
+  noticeboard(liner,.029,1.699,.128,1.094,['hollow','clobber','trad','loose','doom'])
   printFrame(end,-.706,1.777,.644,.813,9)
   light(liner,0,2.114,.434,.341)
   for(const s of [-1,1]){
@@ -258,10 +258,13 @@ function annexe(p){
   chesterfield(g,-.797,-14.194,1.46,PI/2)
   chesterfield(g,1.881,-14.087,1.651,-PI/2)
   coffee(g,.551,-14.089,.653,1.23)
-  printFrame(rear,-.259,1.73,.74,.56,6)
+  pin(rear,'doom',-.383,1.749,.021,.572,.04)
+  pin(rear,'hollow',.08,1.569,.024,.317,-.059)
+  pin(rear,'trad',.095,2.054,.018,.282,.111)
+  handbills(g,'loose',.557,.465,-14.112,.08)
   printFrame(rear,-2.305,1.907,.506,.33,8)
   printFrame(rear,-2.305,1.396,.478,.357,12)
-  printFrame(front,.086,1.687,.954,.697,4)
+  pin(front,'clobber',.084,1.687,.022,.634,-.034)
   printFrame(front,-1.947,1.682,.794,1.051,2)
   locker(g,2.585,-14.744,.524,1.965,-PI/2)
   basement(g)
@@ -299,7 +302,9 @@ function mainRoom(g,{entrance,lane,side,rear}){
   printFrame(lane,-2.138,1.821,.661,.743,13)
   printFrame(entrance,3.411,1.822,.352,.662,9)
   printFrame(entrance,-1.174,1.817,.463,.665,1)
-  printFrame(side,5.058,1.824,.721,.517,11)
+  pin(side,'doom',4.892,1.82,.019,.554,-.023)
+  pin(side,'loose',5.384,1.684,.024,.391,.056)
+  handbills(g,'clobber',2.124,.465,-1.116,.26)
   sconce(lane,-3.763,1.962)
   sconce(lane,.921,1.989)
   string(lane,[-5.575,1.148,.082],[-5.575,2.581,.082],0)
@@ -309,6 +314,8 @@ function mainRoom(g,{entrance,lane,side,rear}){
   string(lane,[-3.786,2.586,.08],[-.811,2.586,.08])
   string(lane,[-.877,2.571,.082],[.267,2.571,.082])
   menu(entrance,1.129,.878)
+  pin(entrance,'hollow',1.05,1.45,.025,.304,-.069)
+  pin(entrance,'trad',1.367,1.364,.029,.245,.088)
   extinguisher(entrance,1.503,.412)
   sconce(entrance,-1.528,1.884)
   pendant(g,2.364,-1.199,2.114,2.765,1.25)
@@ -319,7 +326,8 @@ function mainRoom(g,{entrance,lane,side,rear}){
   coffee(g,-1.873,-9.838,.697,1.042)
   fireside(g,rear,side)
   printFrame(lane,2.513,1.853,.582,.437,10)
-  printFrame(lane,4.77,1.806,.657,.472,5)
+  pin(lane,'loose',4.69,1.821,.02,.467,-.054)
+  pin(lane,'hollow',5.023,1.511,.024,.276,.08)
   sconce(lane,5.365,1.922)
   // The new partition crosses the long axis of the counter at its
   // rear. Leave a path from the hearth to the stair on its far side.

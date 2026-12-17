@@ -163,12 +163,17 @@ const indirect=`
         uvw=${roomUV('hattons')};
         tint=vec3(1.,.718,.465);
       }
-    }else if(testPoint.z>10.79&&testPoint.z<16.66&&testPoint.x>2.45&&testPoint.x<14.&&testPoint.y<2.07){
+    }else if(testPoint.z>6.88&&testPoint.z<10.875&&testPoint.x>.38&&testPoint.x<4.47&&testPoint.y<2.07){
+      inset=shopInset(testPoint-vec3(2.435,0.,8.67),vec2(1.,0.),vec2(1.976,1.703),1.985);
+      inset=max(inset,shopInset(testPoint-vec3(3.615,0.,10.42),vec2(1.,0.),vec2(.785,.86),1.985));
+      uvw=${roomUV('snug')};
+    }else if(testPoint.z>=10.875&&testPoint.z<16.66&&testPoint.x>2.45&&testPoint.x<14.&&testPoint.y<2.07){
       // At the old Gloster the top of the cellar and the back of the
       // cookware shop nearly meet. Clip the terrace at its diagonal door.
       vec2 d=testPoint.xz;
       float side=shopInset(testPoint-vec3(8.228,0.,13.915),vec2(1.,0.),vec2(5.51,2.58),1.99);
-      inset=min(side,(d.x-d.y+12.019)*.7071);
+      float lobby=shopInset(testPoint-vec3(3.615,0.,11.34),vec2(1.,0.),vec2(.785,.86),1.985);
+      inset=min(max(lobby,side),(d.x-d.y+12.019)*.7071);
       uvw=${roomUV('cellar')};
     }else if(testPoint.x>30.7&&testPoint.x<50.7&&testPoint.z<18.35){
       if(testPoint.x>40.){

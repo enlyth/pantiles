@@ -81,15 +81,16 @@ export function obstacle(g,x,z,w,d,rot=0){
   shades.push({x:u,z:v,c:Math.cos(a),s:Math.sin(a),w:d===undefined?w:w*.5,d:d&&d*.5})
 }
 export function floor(g){
-  function patch(z0,z1,x1,n,k){
+  function patch(z0,z1,x1,n,k,left){
     const pos=[],uv=[],idx=[],colors=[]
     for(let j=0;j<=k;j++){
-      const z=z0+j/k*(z1-z0),x0=Math.max(2.784,z-12.019+.096)
+      const z=z0+j/k*(z1-z0),x0=left??Math.max(2.784,z-12.019+.096)
       for(let i=0;i<=n;i++){
         const x=x0+i/n*(x1-x0),p=pos.length/3
         pos.push(x,0,z)
-        uv.push(x/1.224,-z/1.224)
-        let distance=Math.min(x-2.815,z-(x<4.46?10.88:11.34),16.27-z,13.715-x)
+        uv.push(x/1.6,-z/1.6)
+        let distance=z<10.4?Math.min(x-.5,4.38-x,z-7,x<2.87?10.32-z:1):
+          Math.min(x-2.815,x>4.44?z-11.34:4.42-x,16.27-z,13.715-x)
         for(const o of shades){
           const dx=x-o.x,dz=z-o.z
           const d=o.d===undefined?Math.sqrt(dx*dx+dz*dz)-o.w:
@@ -103,7 +104,8 @@ export function floor(g){
     }
     mesh(g,buffers(pos,idx,uv,null,colors),quarry)
   }
-  patch(10.816,11.33,4.6,24,6)
+  patch(6.93,10.4,4.44,46,39,.41)
+  patch(10.4,11.33,4.57,23,11)
   patch(11.33,16.344,13.798,115,55)
   shades.length=0
 }

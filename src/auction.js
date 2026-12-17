@@ -2,8 +2,8 @@
 // on the higher deck, one flight above Sussex Mews. See data/geo/auction.md.
 import * as T from 'three'
 import {bar,box,cyl,group,mesh,paint,pbr,place,PI,hypot,cos,sin,lerp} from './core.js'
-import {ground,hit,disc} from './ground.js'
-import {auctionSteps,garageRamp} from './grades.js'
+import {ground,hit,disc,upper} from './ground.js'
+import {auctionSteps,garageRamp,lindenSteps,diagonal} from './grades.js'
 import {roomMesh} from './shopRoomsMesh.js'
 import {board} from './shopRoomsAtlas.js'
 import {cabinet,chair,plant,vase} from './shopRooms.js'
@@ -793,17 +793,56 @@ function uphillBoundary(g,{barrier,metal}){
   barrier(x,z,X,Z,.184)
 }
 
+// The court beyond the steps is scenery. Use open metalwork so the edge of
+// the walk reads from both levels without screening the fountain or shops.
+function potteriesRail(g,{course,stone,barrier},bronze){
+  const {left,right,head,foot}=lindenSteps
+  const x=-85.098,start=-.31,end=10.89
+  const cap=paint(0xb69661,.36,.61)
+  const strip=[start,head,foot,5,8.33,end].map(z=>[x,z])
+  course(g,stone,strip,0,.29,.138,.289)
+  barrier(x,start,x,end,.312)
+  // Follow the nosings on the stair side, then the road grade. Each bay
+  // has a pair of rails, plumb balusters and a shoe bolted into the kerb.
+  const bays=[start+.1,head,foot,4.43,6.06,7.69,9.32,end-.08]
+  const point=(z,h)=>[x,ground(left+.04,z)+h,z]
+  for(const [i,z] of bays.entries()){
+    const base=ground(x,z)+.138,top=point(z,1.026)
+    box(g,bronze,x,base,z,.143,.065,.143)
+    bar(g,bronze,[x,base,z],top,.042)
+    cyl(g,cap,x,top[1]-.059,z,.051,.051,.026,10)
+    cyl(g,bronze,x,top[1],z,.056,.056,.054,10)
+    cyl(g,cap,x,top[1]+.034,z,.052,.038,.019,10)
+    if(!i)continue
+    const a=bays[i-1],n=Math.ceil((z-a)/.145)
+    const bottom=point(a,.284),last=point(z,.284)
+    bar(g,bronze,bottom,last,.019)
+    bar(g,bronze,point(a,1.01),point(z,1.01),.033,12)
+    for(let j=1;j<n;j++){
+      const y=lerp(bottom[1],last[1],j/n)
+      box(g,bronze,x,y+.363,lerp(a,z,j/n),.023,.726,.021)
+    }
+  }
+  // The opposite cheek already has a retaining wall and collision strip.
+  // Anchor the sloping handrail into the sandstone pier at its lower end.
+  const X=right+.07,z=head+.051,Z=diagonal(right)-.28
+  const high=ground(right-.04,z)+.987,low=ground(right-.04,Z)+.987
+  const base=upper(X)
+  cyl(g,bronze,X,base+.023,z,.078,.074,.054)
+  bar(g,bronze,[X,base,z],[X,high,z],.037)
+  bar(g,bronze,[X,high,z],[X,low,Z],.036,12)
+  mesh(g,new T.SphereGeometry(.049,12,8),cap,X,high,z)
+  cyl(g,cap,X,low+.011,Z-.024,.065,.065,.032).rotation.x=PI/2
+}
+
 export function westEdge(g,kit){
   const {hedge,metal,sign,slab,brick,stone,barrier}=kit,wall=walls(g,kit)
   const level=h=>(x,z)=>ground(x,z)+h
   timberGate(g,-46.764,21.63,1.945,PI,kit)
-  // Keep a low kerb along the model boundary without screening the
-  // steps and sculpture across the road with an invented hedge.
-  kit.course(g,stone,[[-85.098,-.31],[-85.098,10.89]],0,.29,.138,.289)
-  barrier(-85.098,-.31,-85.098,10.89,.312)
   // The planted rails pick up the bronze mullions of the Potteries. Retain
   // the clear footway between this set-back frontage and the kerb.
   const bronze=paint(0x493f35,.44,.52)
+  potteriesRail(g,kit,bronze)
   for(const [a,b] of [[19.55,23.73],[27.36,31.78]]){
     const n=3,w=(b-a)/n
     for(let j=0;j<n;j++){

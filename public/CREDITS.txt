@@ -43,3 +43,11 @@ Trees by Anya_Media — https://freesound.org/people/Anya_Media/sounds/523389/
 Distant traffic by nickmaysoundmusic — https://freesound.org/people/nickmaysoundmusic/sounds/460114/
 Fountain by jhumbucker — https://freesound.org/people/jhumbucker/sounds/193784/
 Fireplace by RyanKingArt — https://freesound.org/people/RyanKingArt/sounds/717579/
+
+Vehicle models adapted from Mint (AI-generated, CC0 1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+https://mint.gg/free-3d-models/burgundy-hatchback-car
+https://mint.gg/free-3d-models/blue-hatchback-car
+https://mint.gg/free-3d-models/white-crossover-suv
+https://mint.gg/free-3d-models/white-delivery-van
+Rescaled and repacked with revised surface details and UK plates.

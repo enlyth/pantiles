@@ -98,8 +98,8 @@ function landing(g){
     masonry(g,worn,(l+r)*.5,-.452,18.144,r-l,.123,1.211)
     hit((l+r)/2,18.28,r-l,1.46,0,false)
   }
-  masonry(g,honey,1.448,-.113,10.59,7.011,.979,.25)
-  hit(1.448,10.601,7.108,.26)
+  masonry(g,honey,.38,-.113,10.59,4.88,.979,.25)
+  hit(.38,10.601,4.88,.26)
 }
 const glass=new T.MeshStandardMaterial({color:0x9aa997,roughness:.14,metalness:.44,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false})
 const bulb=new T.MeshBasicMaterial({color:0xffdd9c})
@@ -145,6 +145,8 @@ function outsideTable(g,x,z,seed,yaw=0){
 // Seen square-on from below the bandstand, the cellar has a low brick
 // bay beside the steps and a recessed, tile-hung block across both wings.
 function westElevation(g){
+  // Stop at the actual low bay, leaving the adjacent snug clear.
+  hit(-1.507,8.635,3.85,4.25,0,false)
   const bay=wallFrame(g,-3.424,6.511,-3.424,10.76)
   elevation(bay,honey,-.36,4.515,[
     [.652,2.36,.478,1.391,'office'],[2.064,1.943,1.175,1.87,'sash'],[3.571,2.36,.467,1.391,'office']

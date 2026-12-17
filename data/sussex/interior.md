@@ -18,6 +18,15 @@ No measured interior plan was available. We estimated the opening widths, interi
 | Fireplaces and snug | [Log fire and brass screen](https://thesussextw.co.uk/app/uploads/2023/05/Sussex_170323_21-Custom-1024x683.jpg), [arched mirror and television](https://cdn10.localdatacdn.com/kent/tunbridge-wells/187448/original/2OD9LUUTH1.jpg), [books beside a hearth](https://cdn4.localdatacdn.com/kent/tunbridge-wells/187448/original/LWkU2PvBvU.jpg), [games](https://cdn6.localdatacdn.com/kent/tunbridge-wells/187448/original/1HWuqVLmHq.jpg) and [chopped logs](https://cdn4.localdatacdn.com/kent/tunbridge-wells/187448/original/dNmyzcx4Ox.jpg) |
 | Rear annexe and stair | Two views show the [paired roof linings, sash windows and seating](https://cdn4.localdatacdn.com/kent/tunbridge-wells/187448/original/7trxvPoNaa.jpg) and [stair rail, carved giraffe and county pointers](https://cdn4.localdatacdn.com/kent/tunbridge-wells/187448/original/1GQQVxfnvK.jpg). A [close-up](https://cdn4.localdatacdn.com/kent/tunbridge-wells/187448/original/LPHoP55y1l.jpg) shows the wire store. The pub’s [stage photograph](https://thesussextw.co.uk/app/uploads/2023/10/Sussex_170323_31-Custom-1024x683.jpg) informed the lettering on the gate. |
 
+## Music at the Sussex
+
+The [pub’s guide](https://thesussextw.co.uk/explore-the-sussex/) describes a traditional bar above a 50-capacity music venue. Two bills hang behind the pumps in the [bar photograph](https://thesussextw.co.uk/app/uploads/2023/05/Sussex_170323_40-Custom-1024x683.jpg). The model carries that detail through to the stairs with layered flyers, handbills and stickers. The graphics and their placement are original interpretations. The dates and line-ups come from the Forum’s 2026 programme.
+
+- [The Sussex Is Doomed IV](https://www.twforum.co.uk/events/2026-10-30-the-sussex-is-doomed-iv-acid-throne-the-forum-basement) puts Acid Throne at the top of the red and black metal bill.
+- [Clobber](https://www.twforum.co.uk/events/2026-10-03-clobber-the-forum-basement) and [Loose Articles](https://www.twforum.co.uk/events/2026-05-16-loose-articles-the-forum-basement) feature on the hardcore and punk flyers.
+- [Hollow](https://www.twforum.co.uk/events/2026-11-06-hollow-the-forum-basement) brings grunge to the basement, while [the Fonthill Session](https://www.twforum.co.uk/events/2026-11-01-irish-and-trad-sessions-at-the-sussex-the-sussex-arms) brings Irish and traditional music to the pub.
+- The illustrated record sleeve by the hearth refers to [Aqualine’s Tripwire](https://www.twforum.co.uk/events/2026-11-05-aqualine-the-sussex-arms).
+
 ## Construction notes
 
 The [room model](../../src/pubRooms.js) uses the existing building’s coordinate system. At the main entrance, local positive x points right and negative z leads towards the hearth. Heights are relative to the 80.6 m datum in the [survey grid](../geo/README.md).

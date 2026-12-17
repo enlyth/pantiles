@@ -1,3 +1,4 @@
+import {parkedVehicles} from './vehicles.js'
 import {odey,odeyBoard} from './odey.js'
 import {lounge} from './lounge.js'
 import {outdoorSet,shadeDeck} from './bandstand.js'
@@ -83,17 +84,20 @@ export function* worldSteps(){
     const bank=name==='Framptons'
     const inn=bank||name==='Sankey’s'||name==='The Duke of York'
     const y=opts.arcade?upper(a):openShop||inn?lower(a,b):ground(a,b)
-    const obj=building({width,depth:d,name,shopColor,floors,style,seed:opts.seed??seed++,...opts})
+    // Only the display rooms at 39 and 43 are solid at street level.
+    // Mad Dog’s separate snug occupies the space behind the shop returns.
+    const shopDepth=opts.depth??d
+    const obj=building({width,depth:shopDepth,name,shopColor,floors,style,seed:opts.seed??seed++,...opts})
     place(g,obj,a,y,b,rot)
     const plinth=a>36&&b>3?1.64:.7
     // Terrace and shopfront footprints at the spring meet at an acute
     // angle. A full rectangular foundation runs through the Futon window.
     const room=arcadeRooms.get(name)
     if(name==='The Bath House')box(obj,0x4c4842,0,.01-plinth/2,-.08,width,plinth,.28)
-    else if(!room&&!openShop&&!bank)box(obj,0x4c4842,0,.01-plinth/2,-d/2+.02,width,plinth,d+.08)
+    else if(!room&&!openShop&&!bank)box(obj,0x4c4842,0,.01-plinth/2,-shopDepth/2+.02,width,plinth,shopDepth+.08)
     // The surveyed Bath House envelope includes part of the bank at
     // ground level. Stop both the masonry and its collider at the party wall.
-    const solidDepth=name==='The Bath House'?8.512:d
+    const solidDepth=name==='The Bath House'?8.512:shopDepth
     const half=solidDepth/2-.12
     if(room)room(g)
     else if(inn)innBounds(obj)
@@ -193,7 +197,7 @@ export function* worldSteps(){
     [17.7,'Trevor Mottram',green,3,plaster,{number:33,bay:true}],
     [12.3,'Trevor Mottram',blue,3,plaster,{number:35,bay:true}],
     [4.8,'Trevor Mottram',ink,3,brick,{number:37}],
-    [1.4,'The Diamond Setter',ink,2,timber,{number:39,sideWindows:false}],[-3.25,'Peter Jenner',white,2,timber,{number:43,sideWindows:false,depth:3.38}]
+    [1.4,'The Diamond Setter',ink,2,timber,{number:39,sideWindows:false,depth:3.16}],[-3.25,'Peter Jenner',white,2,timber,{number:43,sideWindows:false,depth:3.38}]
   ])
   mottram(g)
   tapTerrace(g,footprints)
@@ -294,6 +298,7 @@ export function* worldSteps(){
   west(g,footprints,plant)
   pinkAlley(g,footprints,plant)
   marketStreet(g,footprints,plant)
+  parkedVehicles(g)
   contacts()
   return g
 }

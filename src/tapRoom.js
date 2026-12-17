@@ -3,7 +3,7 @@
 import {PI,box,cyl,bar,pbr} from './core.js'
 import {hit} from './ground.js'
 import {masonry,slabRoof,brick,honey,ivory,blockStone} from './masonry.js'
-import {part,face,timber,light,brass,steel,ink,cast,lamp,ring,string,fumed,mahogany} from './pubJoinery.js'
+import {part,face,timber,light,brass,steel,ink,cast,lamp,ring,string,fumed} from './pubJoinery.js'
 import {tapLevel} from './tapFloor.js'
 import {obstacle,glass,enamel,floor,cream,red} from './tapSurface.js'
 import {doorway,terraceBoard} from './tapGraphics.js'
@@ -93,45 +93,61 @@ function shell(g){
     masonry(g,m,x,height*.5-.01,z,w,height+.046,d,size)
     hit(x,z,w,d,0,false)
   }
-  // The shallow return behind the window seats follows the sloping
-  // wall at the rear of Mottram.
-  wall(honey,3.701,10.815,1.908,.181)
-  wall(honey,4.56,11.086,.18,.577)
-  wall(honey,6.877,11.304,4.773,.176)
-  wall(cream,11.494,11.306,4.676,.173,1.756)
-  wall(red,13.791,13.813,.179,5.116,1.756)
+  // The gap beside the terrace sashes opens directly into the snug.
+  wall(cream,.419,8.67,.162,3.61,1.756)
+  wall(red,2.44,6.94,4.17,.16,1.756)
+  wall(cream,4.46,9.08,.16,4.52,1.756)
+  wall(plaster,1.625,10.389,2.54,.166)
+  wall(plaster,2.81,10.71,.169,.646)
+  wall(cream,4.514,11.293,.265,.199)
+  masonry(g,plaster,3.63,2.283,10.55,1.64,.282,.336)
+  // No service corridor behind the taps. The hall continues past
+  // the end of the angled counter into the full-width inglenook room.
+  const green=cream.clone()
+  green.color.set(0x355448)
+  wall(green,6.88,11.304,4.773,.176,1.756)
+  wall(brick,11.494,11.306,4.676,.173)
+  wall(green,13.791,13.813,.179,5.116,1.756)
   wall(cream,11.476,16.311,4.564,.177,1.756)
-  // Stop inside the chamfered reveal. A square end past x=4.416 would
-  // emerge through the brickwork behind the terrace drinks board.
-  wall(brick,6.859,16.331,4.838,.208)
-  wall(brick,9.211,14.596,.247,3.337)
-  wall(cream,9.366,14.615,.071,3.332,1.756)
-  wall(brick,9.172,11.483,.338,.192)
-  // Lintel at the short passage to the snug and a stone end to the bar.
-  masonry(g,brick,9.207,2.283,12.257,.255,.282,1.602)
-  for(const x of [9.068,9.352])timber(g,mahogany,x,2.125,12.259,.049,.154,1.431)
-  for(const z of [11.56,12.931])timber(g,mahogany,9.209,1.04,z,.353,2.079,.074)
-  wall(brick,8.014,12.974,2.409,.167)
-  wall(blockStone,6.823,13.005,.296,.306)
-  for(const y of [.096,1.05,2.19,2.311])
-    masonry(g,blockStone,6.826,y,13.005,.343,y>2?.085:.11,.352)
-  slabRoof(g,plaster,[[2.735,10.774],[4.601,10.774],[4.601,11.263],[13.817,11.263],
-    [13.817,16.387],[4.394,16.387],[2.735,14.733]],height,.12)
-  for(const [x,z,d] of [[4.689,13.799,4.906],[6.844,14.643,3.326],[9.215,14.707,3.218]]){
-    masonry(g,plaster,x,height-.071,z,.226,.167,d)
+  wall(green,6.859,16.331,4.838,.208,1.756)
+  wall(blockStone,9.727,11.923,.458,1.09)
+  wall(blockStone,6.111,11.907,.368,1.037)
+  for(const x of [6.111,9.727])for(const y of [.116,1.044,2.225])
+    masonry(g,blockStone,x,y,11.92,x>8?.49:.402,.079,1.11)
+  // High borrowed-light panes above the benches, within the deep wall
+  // supporting the exterior raised walk. Keep the retaining wall solid.
+  for(const [x,w] of [[10.777,1.354],[12.496,.838]]){
+    const p=part(g,x,1.852,16.215,PI)
+    box(p,ink,0,0,.006,w,.831,.018)
+    for(const s of [-1,1]){
+      box(p,ivory,s*w/2,0,.057,.076,.857,.117)
+      box(p,ivory,0,s*.421,.057,w+.075,.048,.117)
+      box(p,0x697582,s*w*.247,0,.021,w*.469,.755,.013)
+      face(p,glass,s*w*.247,0,.037,w*.469,.755)
+    }
+    box(p,ivory,0,0,.043,.037,.8,.049)
+    timber(p,fumed,0,-.455,.079,w+.148,.052,.247)
   }
-  masonry(g,plaster,6.834,2.341,12.771,4.345,.197,.26)
-  // Service conduits follow the edges of the shallow plastered ceiling.
-  for(const [x,z,d] of [[3.043,12.84,3.724],[13.55,13.864,4.714],[9.669,14.61,3.105]]){
-    cyl(g,ivory,x,2.338,z,.011,.011,d,6).rotation.x=PI/2
-    for(let i=0;i<d-.1;i+=.566)box(g,ivory,x,2.369,z+i-d/2+.08,.032,.085,.019)
+  slabRoof(g,plaster,[[.33,6.875],[4.55,6.875],[4.55,11.263],[13.817,11.263],
+    [13.817,16.387],[4.394,16.387],[2.735,14.733],[2.735,10.46],[.33,10.46]],height,.12)
+  const beam=0x385044
+  for(const x of [5.978,9.73]){
+    box(g,beam,x,2.279,13.801,.219,.277,4.89)
+    for(const y of [2.149,2.401])box(g,beam,x,y,13.802,.263,.017,4.89)
+    box(g,ivory,x-.121,2.276,14.65,.066,.109,.364)
+    box(g,lamp,x-.156,2.253,14.65,.008,.046,.329)
+    box(g,0x144429,x-.162,2.306,14.729,.013,.012,.017)
+  }
+  for(const [x,z,d] of [[3.046,12.84,3.724],[9.545,13.871,4.714]]){
+    cyl(g,ivory,x,2.356,z,.011,.011,d,6).rotation.x=PI/2
+    for(let i=0;i<d-.1;i+=.566)box(g,ivory,x,2.381,z+i-d/2+.08,.032,.073,.019)
   }
 }
 function lighting(g){
-  for(const [x,z,power] of [[3.746,12.057,.83],[3.809,14.029,.74],[5.55,12.275,1.08],
-      [5.792,14.638,1.26],[7.945,12.061,1.17],[7.462,13.754,1.27],[7.526,15.296,1.39],
-      [8.426,13.469,.72],[8.43,14.576,.75],[8.433,15.669,.83],[10.773,12.641,.59],
-      [12.002,14.103,.51],[10.502,15.292,.38]]){
+  for(const [x,z,power] of [[3.746,12.057,.62],[3.809,14.029,.74],[5.55,12.275,.86],
+      [5.42,14.638,1.15],[6.57,11.95,1.03],[7.75,11.95,1.1],[8.983,11.95,1.08],
+      [7.076,14.869,.89],[8.852,14.342,.86],[10.773,12.641,.72],[12.002,14.103,.51],
+      [10.502,15.292,.62],[2.45,8.87,.49],[3.67,10.013,.36]]){
     cyl(g,cast,x,2.416,z,.073,.073,.013,16)
     ring(g,steel,x,2.406,z,.057,.008,16)
     cyl(g,lamp,x,2.404,z,.047,.047,.009,16)

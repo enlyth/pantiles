@@ -68,8 +68,8 @@ export const probes=[
   // Under the arcade beside the café screens.
   [18.09,3.78,-8.637,9.26,1.745,2.36],
   // Mad Dog taproom. The bar and the book-lined snug are below the shops.
-  [4.45,.94,13.55,1.61,1.34,2.21],
-  [6.44,.94,14.01,1.35,1.34,1.94],
+  [2.53,.94,8.81,1.99,1.34,1.86],
+  [6.68,.94,14.19,3.81,1.34,2.05],
   [11.55,.94,13.88,2.06,1.34,2.29],
   // The Ragged Trousers and The Wine Rooms, each deeper than four bays.
   [9.916,3.7,-13.152,2.211,1.578,2.87],
@@ -136,8 +136,9 @@ uniform highp sampler2DArray streetViews;
 uniform highp sampler2D reflectionBoxes;
 int district(vec3 p){
   float x=p.x,z=p.z;
-  if(x>2.8&&x<13.8&&z>11.34&&z<16.46&&x-z> -11.88&&p.y<1.98)
-    return x<5.34?58:(x<8.5?59:60);
+  if(x>.42&&x<4.44&&z>6.9&&z<10.49&&p.y<1.98)return 58;
+  if(x>2.8&&x<13.8&&z>10.49&&z<16.46&&x-z> -11.88&&p.y<1.98)
+    return x<9.48?59:60;
   if(x>20.12&&x<26.1&&z<-10.51&&z>-22.3&&p.y<5.32)return z<-15.62?53:52;
   if(x>42.91&&x<50.3&&z>4.61&&z<18.05&&p.y<3.99){
     vec2 d=p.xz-vec2(46.653,11.326);

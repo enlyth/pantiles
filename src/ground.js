@@ -53,7 +53,7 @@ export function ground(x,z){
     const floor=x<40?fishFloor(x,z):dukeFloor(x,z)
     if(floor!==null)return floor
   }
-  if(x>2.7&&x<13.82&&z>10.79&&z<16.38){
+  if(x>.32&&x<13.82&&z>6.83&&z<16.38){
     const floor=tapFloor(x,z)
     if(floor!==null)return floor
   }
@@ -209,14 +209,18 @@ export function terrain(){
   patch(-75,-68,10.5,27,lower,setts,1.98)
   patch(-68,-16,10.5,27,lower,asphalt,4)
   patch(-16,-12,10.5,27,lower,red,3.9)
-  patch(-12,76,edge,10.53,lower,red,3.9)
+  // Leave the snug behind No. 39 open down to its sunken quarry tiles.
+  patch(-12,76,edge,6.94,lower,red,3.9)
+  patch(-12,.43,6.94,10.53,lower,red,3.9)
+  patch(4.45,76,6.94,10.53,lower,red,3.9)
   patch(-12,-2.05,10.53,18.75,lower,red,3.9)
   // The back of the sunken taproom sits below the surrounding pavement.
   patch(4.94,13.86,10.53,11.251,lower,red,3.9)
   patch(4.94,13.86,16.354,18.75,lower,red,3.9)
   patch(13.86,76,10.53,18.75,lower,red,3.9)
   patch(-12,76,18.75,23.5,lower,red,3.9)
-  patch(-2.05,4.94,10.53,17.56,()=>-.48,bricks,2.06)
+  patch(-2.05,2.81,10.53,11.34,()=>-.48,bricks,2.06)
+  patch(-2.05,4.94,11.34,17.56,()=>-.48,bricks,2.06)
   patch(-69.15,-12,27,42,lower,asphalt,4)
   patch(-94,-73,42,49.8,lower,asphalt,4)
   patch(-73,-42,42,49.8,lower,setts,1.98)

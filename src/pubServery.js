@@ -6,6 +6,7 @@ import {PI,sin,cos,paint,bar,box,mesh,cyl,random,group} from './core.js'
 import {part,brass,steel,cast,ink,fumed,mahogany,elm,timber,turned,ring,
   obstacle,art,label,text,light,string,pendant} from './pubJoinery.js'
 import {stool,bottle} from './pubFurniture.js'
+import {pin,stickers} from './pubGigs.js'
 
 const marine=paint(0x344d5e,.442),indigo=paint(0x253746,.495),edge=paint(0x556878,.391)
 const polish=paint(0x1d1917,.187,.371),mahoganyLip=paint(0x6d3829,.268)
@@ -148,6 +149,8 @@ function cutting(g,x){
       const tile=label(side,news(11+j+i),0,-.347+j*.675,(i%2?.109:.121),.675,d)
       tile.rotation.z=PI/2
     }
+    if(!i&&x>0)stickers(side,0,-.501,.123)
+    if(i===(x>0?1:3))stickers(side,0,x>0?.179:-.242,.112,true)
   }
   for(const y of [1.149,2.504]){
     timber(p,mahogany,0,y,0,.234,.077,.266)
@@ -349,22 +352,9 @@ function glasses(g){
   mesh(g,mergeGeometries(parts),crystal)
 }
 function adverts(g){
-  for(let j=0;j<2;j++){
-    const flyer=art('music'+j,179,248,(c,w,h)=>{
-      c.fillStyle=j?'#dad4be':'#395261';c.fillRect(0,0,w,h)
-      const fg=j?'#26161d':'#ecddbb'
-      text(c,'THE FORUM',w/2,20,19,w-14,fg)
-      const r=random(4533+j)
-      for(let k=0;k<15;k++){
-        c.fillStyle=r()>.6?'#88766c':'#231d22'
-        c.beginPath();c.arc(r()*w,65+r()*41,9+r()*18,0,2*PI);c.fill()
-      }
-      text(c,j?'THE AMAZONS':'BOOGIE NIGHTS',w/2,157,23,w-14,fg,'Arial')
-      text(c,'TUNBRIDGE WELLS',w/2,182,14,w-12,fg,'Arial')
-      text(c,'THE FORUM BASEMENT',w/2,218,15,w-17,fg,'Arial')
-    })
-    label(g,flyer,.071+j*.341,1.737,-1.689,.304,.428).rotation.z=j?.018:-.019
-  }
+  // Two bill sheets sit edge to edge between the open spirit racks.
+  pin(g,'clobber',.044,1.744,-1.688,.368,-.024)
+  pin(g,'doom',.429,1.749,-1.688,.372,.014)
   const menu=art('keg-list',222,319,(c,w,h)=>{
     c.fillStyle='#222420';c.fillRect(0,0,w,h)
     text(c,'Guest Beers',w/2,23,32,w-8,'#f6edcc')
@@ -378,17 +368,9 @@ function adverts(g){
   const board=part(g,2.271,1.794,-.181,-.175)
   box(board,fumed,0,0,0,.441,.59,.03)
   label(board,menu,0,0,.018,.415,.569)
-  const shelf=part(g,-2.184,1.774,-.164)
-  const ad=art('hops',194,237,(c,w,h)=>{
-    c.fillStyle='#c8a654';c.fillRect(0,0,w,h)
-    text(c,'SUSSEX',w/2,26,27,w-18,'#201c1d')
-    c.strokeStyle='#4e3311';c.lineWidth=4
-    for(let j=0;j<6;j++){
-      c.beginPath();c.ellipse(96,109,48,22,j*PI/6,0,2*PI);c.stroke()
-    }
-    text(c,'PALE ALE',w/2,196,31,w-11,'#211719','Arial')
-  })
-  label(shelf,ad,0,0,0,.221,.267)
+  const shelf=part(g,-2.184,1.774,-.190)
+  pin(shelf,'loose',0,.082,0,.202,-.052)
+  pin(shelf,'hollow',.009,-.142,.005,.174,.078)
 }
 function stock(g){
   const r=random(4631)

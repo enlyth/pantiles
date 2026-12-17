@@ -242,11 +242,27 @@ function vinyl(g){
     const y=.081+i*.391
     timber(p,mahogany,0,y,0,.784,.037,.454)
     if(i===6)break
-    const count=i===4?15:34
+    const count=i===2?10:i===4?15:34
     for(let j=0;j<count;j++){
       const h=.303+r()*.034
       const o=box(p,colors[Math.floor(r()*colors.length)],j*.018-.339,y+.017+h/2,.053+r()*.032,.016,h,.305)
       if(j>count-5)o.rotation.z=-.078-(4+j-count)*.024
+    }
+    if(i===2){
+      const sleeve=art('tripwire',170,170,(c,w,h)=>{
+        c.fillStyle='#211e21';c.fillRect(0,0,w,h)
+        c.strokeStyle='#ff733e';c.lineWidth=1.5
+        for(let j=0;j<19;j++){
+          c.beginPath();c.moveTo(0,27+j*5)
+          c.bezierCurveTo(55,105-j*5,133,39+j*7,170,140-j*6);c.stroke()
+        }
+        text(c,'A Q U A L I N E',85,17,18,146,'#fff3d9','Arial')
+        text(c,'TRIPWIRE',84,152,24,149,'#ff7539','Courier')
+      })
+      cyl(p,ink,.169,y+.177,.151,.149,.149,.008,36).rotation.x=PI/2
+      cyl(p,0xea713c,.169,y+.177,.156,.048,.048,.004,22).rotation.x=PI/2
+      box(p,ink,.004,y+.178,.173,.312,.311,.017)
+      label(p,sleeve,.004,y+.178,.183,.31,.31)
     }
     if(i===4){
       const cover=art('lp',166,166,(c,w,h)=>{

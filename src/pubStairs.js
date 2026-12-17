@@ -4,6 +4,7 @@ import {PI,box,bar,cyl,pbr,paint,mesh,buffers} from './core.js'
 import {part,timber,mahogany,fumed,elm,brass,ink,cast,obstacle,art,label,panel,text,bulb,light} from './pubJoinery.js'
 import {wcFlight as stair} from './pubFloor.js'
 import {printFrame} from './pubFurniture.js'
+import {pin,noticeboard,stickers} from './pubGigs.js'
 
 const plaster=pbr('white_plaster_02',0xc2b596,.088)
 const green=paint(0x344844,.47),bead=paint(0x51605a,.54)
@@ -68,7 +69,7 @@ export function wcStair(g){
   timber(wall,fumed,0,.544,.091,span,1.09,.052)
   for(let i=-4;i<=4;i++)timber(wall,elm,i*(span-.076)/8,.552,.126,.043,.949,.028)
   for(const y of [.067,1.016,1.085])timber(wall,mahogany,0,y,.126,span,.058,.067)
-  printFrame(part(wall,0,0,.09),.229,1.809,.769,.86,5)
+  noticeboard(wall,.043,1.798,.113,1.135,['doom','loose','hollow','trad','clobber'])
   timber(wall,fumed,span*.5,1.381,.026,.089,2.764,.257)
   box(q,0x404e4e,0,2.452,-.17,width+.061,.641,.167)
   const trim=part(q,0,0,-.274,PI)
@@ -138,11 +139,15 @@ export function wcStair(g){
     for(let j=-2;j<=2;j++)bulb(b,j*.026,-.025,.024,.009)
     light(b,0,-.081,.126,.137)
   }
-  // Frame the wall at eye height for someone going down.
-  for(const i of [3,7,11]){
+  // Old bills run down the plaster at the pitch of the flight.
+  for(const [i,id,angle] of [[2,'loose',.032],[4,'hollow',-.075],[9,'doom',.038]]){
     const a=part(q,-width*.5+.012,0,i*run,PI/2)
-    printFrame(a,0,1.517-i*rise,.486,.631,2+i)
+    pin(a,id,0,1.567-i*rise,0,i===9?.525:.413,angle)
   }
+  const frame=part(q,-width*.5+.01,0,6.45*run,PI/2)
+  printFrame(frame,0,1.541-6.45*rise,.413,.307,7)
+  const rail=part(q,width*.5-.012,0,3.3*run,-PI/2)
+  stickers(rail,0,.776,0,true)
 }
 // The older stair at the other end of the building is a tight half-turn
 // under the cut corner by the Exchange. Retain the latched gallery gate.

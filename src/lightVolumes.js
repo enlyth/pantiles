@@ -14,6 +14,7 @@ export const rooms={
   lounge:{origin:[-85,1.5,-20.25],size:[80,72,128],slot:[176,48,0]},
   north:{origin:[7,1.5,-27],size:[112,40,144],slot:[0,208,0]},
   odey:{origin:[-2.5,1.5,-17.25],size:[88,40,64],slot:[112,208,56]},
+  snug:{origin:[0,-1.25,6.5],size:[40,32,44],slot:[216,208,0]},
   cellar:{origin:[1.75,-1.25,10.5],size:[104,32,56],slot:[112,208,0]}
 }
 export const atlasSize=[0,1,2].map(i=>Math.max(...Object.values(rooms).map(r=>r.slot[i]+r.size[i])))
