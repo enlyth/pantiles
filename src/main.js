@@ -16,6 +16,7 @@ import {preferences,gestures} from './gestures.js'
 import {times,hearthLight} from './daylight.js'
 import {tickHearth,hearthTime} from './pubFire.js'
 import {PI} from './core.js'
+import {mobile} from './mobile.js'
 
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
@@ -247,8 +248,9 @@ async function start(){
   refreshMap=makePlan(camera,route,travel)
   controls()
   walk.view(...home)
-  // Allocate both history buffers before the first mouse movement.
-  draw(true,true)
+  // Desktop prewarms the entire cast. On phones let tick cull the people
+  // and animals before the first draw, just as it does on subsequent frames.
+  if(!mobile)draw(true,true)
   tick(performance.now())
   loading('Ready to explore',100,'Looking into The Pantiles from Nevill Street')
   window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,

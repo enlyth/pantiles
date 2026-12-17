@@ -11,7 +11,12 @@ async function setup(mobile=false){
   const pg=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1380,height:804},isMobile:mobile,hasTouch:mobile})
   pg.on('pageerror',e=>errors.push(e.message))
   pg.on('console',m=>{if(m.type()==='error'||/^Regenerating (skyline|avenue|terraces)/.test(m.text()))errors.push(m.text())})
-  pg.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push([r.status(),r.url()])})
+  const models=[]
+  pg.on('response',r=>{
+    if(!r.ok()&&r.status()!==304)errors.push([r.status(),r.url()])
+    const path=new URL(r.url()).pathname
+    if(path.includes('/band/')&&path.endsWith('.bin'))models.push(path)
+  })
   await pg.addInitScript(()=>{
     const steps=window.loadSteps=[]
     const observer=new MutationObserver(()=>{
@@ -25,6 +30,8 @@ async function setup(mobile=false){
   })
   await pg.goto(url)
   await pg.waitForFunction(()=>window.pantiles&&!document.querySelector('#loading'),null,{timeout:65000})
+  assert(models.some(path=>path.includes('/band/walker0'))&&
+    models.every(path=>path.includes('/mobile/band/')===mobile),'Use device-appropriate cast assets')
   const steps=await pg.evaluate(()=>loadSteps)
   assert(steps.length>=10&&steps[0]===0&&steps.at(-1)===100,'Missing loading stages')
   assert(steps.every((n,i)=>!i||n>steps[i-1]),'Loading percentage went backwards')
@@ -229,6 +236,15 @@ try{
   await pg.waitForFunction(()=>pantiles.getTime()==='dusk')
   await pg.close()
   const phone=await setup(true)
+  const startup=await phone.evaluate(()=>{
+    const renderer=pantiles.renderer
+    return {...renderer.info.memory,lost:renderer.getContext().isContextLost()}
+  })
+  assert(!startup.lost)
+  // The entrance needs about 560 geometries and 320 textures. Drawing all
+  // shadow casters or all residents here used to load 3000 and 650.
+  assert(startup.geometries<1200&&startup.textures<480,
+    `Excess mobile startup uploads: ${startup.geometries} geometries, ${startup.textures} textures`)
   await snap(phone,'phone')
   await phone.locator('#map').tap()
   await snap(phone,'phone-map')
@@ -255,6 +271,9 @@ try{
   await phone.locator('#light').tap()
   await phone.locator('[data-time=overcast]').tap()
   await phone.waitForFunction(()=>pantiles.getTime()==='overcast')
+  await phone.evaluate(()=>pantiles.setTime('day'))
+  assert(await phone.evaluate(()=>pantiles.renderer.info.memory.geometries>2000&&
+    !pantiles.renderer.getContext().isContextLost()),'Restore full shadow casters in daylight')
   await phone.close()
   assert.deepEqual(errors,[])
   assert(routes.every(r=>r.n>0&&!r.stuck&&r.rise<.16&&r.offBy<.6))

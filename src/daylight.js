@@ -318,7 +318,13 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
   sun.layers.enable(1)
   sun.shadow.camera.layers.enable(1)
   function shadows(low){
-    const size=Math.min(renderer.capabilities.maxTextureSize,mobile?2048:low?3584:8192)
+    // At dusk and after rain the sun contributes no direct light. Keep a
+    // valid sampler and the same shader variants for later time changes,
+    // without uploading every shadow caster on a phone's first frame.
+    const empty=mobile&&sun.intensity===0
+    if(empty)sun.shadow.camera.layers.disable(0)
+    else sun.shadow.camera.layers.enable(0)
+    const size=empty?1:Math.min(renderer.capabilities.maxTextureSize,mobile?2048:low?3584:8192)
     const height=Math.round(size*(low?.625:.75))
     if(sun.shadow.mapSize.x===size&&sun.shadow.mapSize.y===height)return
     sun.shadow.map?.dispose()
@@ -343,6 +349,7 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
     current=time
     const s=times[time]
     aimSun(sun,s)
+    if(mobile)shadows(compact)
     updateSky(s,texture)
     sky.intensity=s.light[1]*(field?.46:.62)
     pavingUniforms.rain.value=time==='overcast'?1:0

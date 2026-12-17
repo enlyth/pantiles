@@ -2,6 +2,8 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import sharp from 'sharp'
+import {packModel} from './packModel.mjs'
+import {residents} from '../src/cast.js'
 import {rooms,mobileAtlasSize,length,placeVolume} from '../src/lightVolumes.js'
 import {decodeVolume,encodeVolume} from '../src/lightCodec.js'
 
@@ -40,6 +42,17 @@ export function siteAssets(hostedBuild){
     .filter(entry=>entry.isFile())
     .map(entry=>(entry.parentPath+'/'+entry.name).replaceAll('\\','/').slice('public/'.length))
   for(const name of paths){
+    // These textures live inside the glTF, outside the WebP pass below.
+    // Resize before transfer so Safari never decodes the full-size set.
+    if(name.startsWith('band/')&&name.endsWith('.bin')){
+      const resident=Object.hasOwn(residents,name.slice(5,-4))
+      files.set('mobile/'+name,()=>{
+        const file=readFileSync('public/'+name)
+        const doc=JSON.parse(file.subarray(20,20+file.readUInt32LE(12)))
+        return packModel(file,doc,{width:resident?256:384,quality:90,smallOpacity:true})
+      })
+      continue
+    }
     if(!name.endsWith('.webp')||name.startsWith('guide/'))continue
     const glass=name.startsWith('lighting/glass-')
     files.set('mobile/'+name,()=>sharp('public/'+name)
