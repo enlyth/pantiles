@@ -62,13 +62,20 @@ export function cat(parent,route){
     const groom=blend(rest,7.5,6.5)*blend(rest,3.2,4.1)*blend(sit,.9,.99)*(1-interest)
     lick=lerp(lick,groom,1-Math.exp(-dt*7))
   }
-  function tick(dt,camera,time,reduced){
+  function tick(dt,camera,time,reduced,walkers){
     const eye=camera.position
     const range=hypot(position.x-eye.x,position.z-eye.z)
     tick.near=false
     root.visible=false
     if(range>36)return false
-    if(!reduced)wander(dt,eye,range)
+    if(!reduced){
+      let nearest=eye,distance=range
+      if(walkers)for(const p of walkers){
+        const d=hypot(position.x-p.x,position.z-p.z)
+        if(d<distance){distance=d;nearest=p}
+      }
+      wander(dt,nearest,distance)
+    }
     const {x,z}=position,y=ground(x,z)
     camera.updateMatrixWorld()
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)

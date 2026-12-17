@@ -216,6 +216,11 @@ function staging(p){
   tumbler(p,-.747,barTop,2.352,true)
   drink(p,2.238,barTop,2.37,1)
 }
+// Two stools swivel towards one another, with space for knees between them.
+export const charlotteStools=[
+  [-1.495,-3.466,-PI/2-.33,1],
+  [-1.492,-4.321,-PI/2+.29,-1]
+]
 export function counter(g){
   const p=part(g,-4.586,0,-3.675,PI/2)
   frontage(p)
@@ -225,7 +230,7 @@ export function counter(g){
   obstacle(-3.853,-1.773,1.567,1.009)
   obstacle(-2.955,-2.162,.885)
   for(let i=0;i<7;i++){
-    const z=-2.335-i*.629
-    shellChair(g,-1.458,z,-PI/2+.065*Math.sin(i*17),coral,true)
+    const [x,z,a]=charlotteStools[i-2]??[-1.458,-2.335-i*.629,-PI/2+.065*Math.sin(i*17)]
+    shellChair(g,x,z,a,coral,true)
   }
 }

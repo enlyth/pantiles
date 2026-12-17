@@ -111,10 +111,9 @@ function table(room,x,z,w,d,a,id){
       menu(q,.42,y,-.112,.094,true)
     }
   }else{
-    menu(q,.15,y,.073,-.125)
-    menu(q,-.262,y,-.197,.293,true)
-    tumbler(q,-.153,y,.061,true)
-    candle(q,.111,y,-.169)
+    // Keep the near edges clear for the window table's two pints.
+    menu(q,-.289,y,-.049,.121,true)
+    candle(q,-.193,y,.093)
   }
 }
 function bench(room){

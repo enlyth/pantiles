@@ -383,14 +383,16 @@ function booth(g,x,z,a,w){
 }
 function lunch(g,x,z,a=0,round=false,id=1,wood=oak){
   const p=part(g,x,0,z,a)
+  const occupied=id===1||id===3
   if(round)stop(p,0,0,.414)
   else stop(p,0,0,.826,.731)
   cyl(p,cast,0,.442,0,.093,.067,.614,8)
-  cyl(p,cast,0,.108,0,.292,.171,.119,9)
+  cyl(p,cast,0,.108,0,occupied?.131:.292,occupied?.101:.171,.119,9)
   cyl(p,cast,0,.704,0,.099,.21,.126,8)
   if(round)cyl(p,wood,0,.793,0,.411,.413,.056,30)
   else soft(p,wood,0,.793,0,.826,.056,.728,.012)
-  tableCard(p,.026,.821,.012,id)
+  if(occupied)tableCard(part(p,-.203,.821,0,-.257-id*.239),0,0,0,id)
+  else tableCard(p,.026,.821,.012,id)
   if(id%2===0)pint(p,.201,.821,.219,id===2)
 }
 function highTable(g,x,z,id){
@@ -493,6 +495,11 @@ export function dukeRoom(g,w,d,wall,block){
   chair(front,-.635,.617,0,{height:.751,back:false,wood:oak,ply:true})
   highTable(g,2.398,-2.811,3)
   highTable(g,2.393,-4.982,1)
+  // Stools pulled up to the serving edge, clear of the column and
+  // the opening between the west entrance and the hearth.
+  for(const [z,a] of [[-7.386,-.409],[-8.474,.373]]){
+    chair(g,-.367,z,PI/2+a,{height:.7285,back:false,wood:ash,ply:true,radius:.238})
+  }
   lunch(g,-1.097,-1.931,.103,false,1,ash)
   chair(g,-1.145,-2.551,PI+.12,{wood:walnut})
   chair(g,-1.117,-1.329,.08,{wood:saddle})
@@ -500,7 +507,7 @@ export function dukeRoom(g,w,d,wall,block){
   lunch(g,2.162,-6.721,.011,true,3,elm)
   chair(g,2.132,-6.132,-.049)
   chair(g,1.539,-6.684,-1.558,{wood:walnut})
-  chair(g,2.135,-7.325,PI-.215,{wood:saddle})
+  chair(g,2.135,-7.325,PI-.085,{wood:saddle})
   lunch(g,.514,-5.456,.059,true,0)
   armchair(g,.527,-4.842,.182)
   armchair(g,.563,-6.106,PI-.129)

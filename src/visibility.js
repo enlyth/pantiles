@@ -92,11 +92,69 @@ function throughOpening(box,planes,count){
   return false
 }
 
-export function visibility(world,{trim=true,multi=false}={}){
+// A separate set of scratch planes per caller keeps animated subjects
+// independent of the static render pass and its reflected camera.
+function streetView(){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
   const planes=new Float64Array(walls.length*20)
   const openings=new Float64Array(20*Math.max(...interiors.map(r=>r.faces.length)))
   const rooms=interiors.map(room=>({...room,planes:new Float64Array(room.faces.length*20),count:0}))
+  let count,portals,room
+  function project(camera){
+    const p=camera.position
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
+    count=portals=0
+    for(const {points,bounds} of occluders){
+      if(frustum.intersectsBox(bounds)&&!concealed(bounds,planes,count))
+        count=prepareWall(planes,count,p,points)
+    }
+    room=rooms.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
+    // Project each glazed wall both ways. A passer-by sees the back
+    // of a deep shop only in a narrow cone through its frontage.
+    for(const r of rooms){
+      r.count=-1
+      if(r===room||r.shell.containsPoint(p))continue
+      let n=0
+      for(const face of r.faces){
+        if(!frustum.intersectsBox(face.size))continue
+        const [x,z,X,Z]=face.points
+        if((X-x)*(p.z-z)-(Z-z)*(p.x-x)<0)continue
+        const next=prepareWall(r.planes,n,p,face.points)
+        if(next===n){n=-1;break}
+        n=next
+      }
+      r.count=n
+    }
+    if(room)for(const face of room.faces){
+      if(!frustum.intersectsBox(face.size))continue
+      const end=prepareWall(openings,portals,p,face.points)
+      // The eye is in the opening. Let the normal view take over.
+      if(end===portals){room=null;break}
+      portals=end
+    }
+  }
+  function visible(box,owner){
+    return frustum.intersectsBox(box)&&
+      (!owner||owner.count<0||throughOpening(box,owner.planes,owner.count))&&
+      (!room||room.shell.intersectsBox(box)||throughOpening(box,openings,portals))&&
+      !concealed(box,planes,count)
+  }
+  return {rooms,project,visible}
+}
+
+export function movingVisibility(){
+  const {project,visible,rooms}=streetView()
+  const box=new T.Box3()
+  function canSee(bounds){
+    const b=bounds.isSphere?bounds.getBoundingBox(box):bounds
+    return visible(b,rooms.find(r=>r.shell.containsBox(b)&&r.encloses(b)))
+  }
+  return camera=>{project(camera);return canSee}
+}
+
+export function visibility(world,{trim=true,multi=false}={}){
+  const view=streetView(),{rooms}=view
   world.updateMatrixWorld(true)
   const holder=box=>rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
   const items=world.children.map(o=>{
@@ -134,44 +192,10 @@ export function visibility(world,{trim=true,multi=false}={}){
   }
   const filter=(camera,enable)=>{
     const p=camera.position
-    camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
-    let count=0,portals=0,room
-    if(enable){
-      for(const {points,bounds} of occluders){
-        if(frustum.intersectsBox(bounds)&&!concealed(bounds,planes,count))
-          count=prepareWall(planes,count,p,points)
-      }
-      room=rooms.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
-      // Project each glazed wall both ways. A passer-by sees the back
-      // of a deep shop only in a narrow cone through its frontage.
-      for(const r of rooms){
-        r.count=-1
-        if(r===room||r.shell.containsPoint(p))continue
-        let n=0
-        for(const face of r.faces){
-          if(!frustum.intersectsBox(face.size))continue
-          const [x,z,X,Z]=face.points
-          if((X-x)*(p.z-z)-(Z-z)*(p.x-x)<0)continue
-          const next=prepareWall(r.planes,n,p,face.points)
-          if(next===n){n=-1;break}
-          n=next
-        }
-        r.count=n
-      }
-      if(room)for(const face of room.faces){
-        if(!frustum.intersectsBox(face.size))continue
-        const end=prepareWall(openings,portals,p,face.points)
-        // The eye is in the opening. Let the normal view take over.
-        if(end===portals){room=null;break}
-        portals=end
-      }
-    }
+    if(enable)view.project(camera)
+    else camera.updateMatrixWorld()
     function shown({box,owner}){
-      return !enable||frustum.intersectsBox(box)&&
-        (!owner||owner.count<0||throughOpening(box,owner.planes,owner.count))&&
-        (!room||room.shell.intersectsBox(box)||throughOpening(box,openings,portals))&&
-        !concealed(box,planes,count)
+      return !enable||view.visible(box,owner)
     }
     for(const item of items){
       const {o,sphere,range,children}=item

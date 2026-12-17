@@ -645,7 +645,9 @@ function andSoToBed(q,n){
   for(let i=0;i<n;i++){
     const x=(i+.5)*w
     if(i===2){
-      box(q,green,x,.228,-.102,w,.138,.511)
+      // Leave the stone threshold 8 mm proud of the painted sill.
+      // Both top faces previously met at y=.297 across the doorway.
+      box(q,green,x,.224,-.102,w,.13,.511)
       doorSet(q,x,.285,1.155,2.469,green)
       for(const s of [-1,1]){
         const u=x+s*(w/2+.578)*.5

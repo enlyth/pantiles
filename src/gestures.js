@@ -2,7 +2,7 @@ import {getZoom,setZoom,resize} from './render.js'
 import {clamp,hypot} from './core.js'
 
 const $=id=>document.getElementById(id)
-const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false}
+const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false,people:true}
 export function preferences(refresh){
   const prefs={...defaults}
   try{

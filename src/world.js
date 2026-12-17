@@ -35,6 +35,7 @@ import * as F from './furniture.js'
 const white=0xe7e2d4,ink=0x19272a,green=0x183e34,blue=0x28435b,wine=0x602932
 const timber='weatherboard',plaster='stucco',brick='brick'
 export const footprints=[]
+export const terraceTables=[]
 // Fit a plane to the support points, in the prop's own frame. A café set
 // spans up to two metres, so each chair settles on its own patch of paving.
 function settle(o,x,z,yaw,base=0){
@@ -69,6 +70,7 @@ export function* worldSteps(){
   yield 'Paving and surrounding streets'
   resetObstacles()
   footprints.length=0
+  terraceTables.length=0
   const g=group(),rng=random(2496)
   g.add(terrain(),context())
   polygonBounds()
@@ -234,6 +236,13 @@ export function* worldSteps(){
     if(r)disc(x,z,r)
     place(g,o,x,ground(x,z),z,angle)
     settle(o,x,z,angle)
+    const {pair}=o.userData
+    if(pair!==undefined){
+      // Capture the actual settled chair centres and tabletop before
+      // static batching discards the individual pieces of furniture.
+      o.updateMatrixWorld(true)
+      terraceTables[pair]=o.children.map(child=>child.matrixWorld.clone())
+    }
   }
   yield 'The bandstand and café terraces'
   const bandstand=place(g,F.bandstand(shadeDeck),-32.52,upper(-32.52),6.91,PI)
@@ -280,7 +289,8 @@ export function* worldSteps(){
     for(let i=0;i<slots;i++){
       const id=seed++,v=z+rng()*.28,a=rng()*1.3
       if(i>=n)continue
-      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id})
+      const pair=i===1?(x===64.3?0:x===-30.94?2:undefined):undefined
+      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id,pair})
       if(covered<0&&i%covered===0)folded(table.children[0],paint(0x433637,.93),paint(0x261e1d,.64))
       prop(table,x+i*step,v,.84,a)
     }

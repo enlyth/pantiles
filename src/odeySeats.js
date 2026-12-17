@@ -63,11 +63,8 @@ function table({g,solid},x,z,kind){
   cyl(p,pine,0,.74,0,.371,.364,.016,32)
   const h=.748
   if(kind===1){
-    bagel(p,.162,h,.011,-.24)
-    saucer(p,.046,h,-.185,.7)
-    loyalty(p,.067,h,.221,.331)
-    tumbler(p,-.144,h,-.177)
-    roll(p,-.175,h,.061,-.433)
+    bagel(p,.005,h,.011,-.24)
+    loyalty(p,.018,h,.221,.331)
   }else if(kind===2){
     menu(p,.147,h,.013,1.356)
     plant(p,-.097,h,-.163,.304,41)

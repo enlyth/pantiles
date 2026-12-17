@@ -23,7 +23,7 @@ function listen(){
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(time,begin,length){
     const street=this.buffer?.duration>140
-    const kind=street?(this.loop?this.loopStart>145?'car':'voices':'street'):this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
+    const kind=street?(this.loop?this.loopStart>145?'car':'voices':'street'):this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':length===.32?'pedestrian':'step'
     if(kind==='car')probe.cars.push(this.channel.gain)
     if(kind==='voices'){
       // Check every 125 ms of each decoded layer, including the loop seam.

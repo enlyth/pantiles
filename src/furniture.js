@@ -358,9 +358,10 @@ const marble=painted('stone cafe top',256,256,(c,r)=>{
     c.fillRect(r()*256,r()*256,r()*4+.5,r()*3+.5)
   }
 },.4)
-export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false}={}){
+export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair}={}){
   const setting=group('Café table'),g=group('Pedestal')
   setting.userData.cafe=true
+  setting.userData.pair=pair
   setting.userData.parasol=umbrella
   g.userData.feet=[.172,.172,.005]
   setting.add(g)
@@ -373,6 +374,9 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false}={}){
     const a=TAU*i/num+(rand()-.5)*.157
     const r=.58+rand()*.115
     o.position.set(r*Math.cos(a),0,r*Math.sin(a))
+    // Pull both chairs a little to one side so the parasol post is
+    // clear of the sightline between the two diners.
+    if(pair!==undefined&&umbrella)o.position.z+=.104
     o.rotation.y=-a-PI/2+(rand()-.5)*.38
     o.userData.feet=[.185,.184,.005]
     setting.add(o)
@@ -385,6 +389,7 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false}={}){
     cyl(g,brass,0,.73,0,.405,.014,.405,32)
   }
   if(umbrella)parasol(g,color)
+  if(pair!==undefined)return setting // The customers supply their own cups and glasses.
   if(rand()<.65) {
     for(let j=0;j<2;j++){
       const x=.238*(j?-1:1),z=.215*(rand()-.5)

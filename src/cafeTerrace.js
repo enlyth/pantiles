@@ -97,7 +97,7 @@ export function cafeTerrace(g,prop){
     [21.536,-4.81,.093,123,false,true,true],[24.79,-4.907,-.114,133,true,true],
     [21.31,-9.19,.03,137,false,true]
   ]){
-    const o=cafe({umbrella:!!umbrella,seed,color:x===8.89?0x187258:deli?navy:0x293449,deli})
+    const o=cafe({umbrella:!!umbrella,seed,color:x===8.89?0x187258:deli?navy:0x293449,deli,pair:x===24.79?1:undefined})
     if(furled)folded(o.children[0],paint(navy,.93),paint(0x19253b,.67))
     prop(o,x,z,.84,a)
   }

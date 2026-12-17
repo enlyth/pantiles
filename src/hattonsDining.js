@@ -55,8 +55,7 @@ function windowTables(g,solid){
     masonry(q,stone,0,.731,0,.718,.052,.716,1.12)
     for(const i of [-1,1])chair(g,solid,x+i*.617,z-.04*i,-i*PI/2+.046,sky)
     if(s<0){
-      saucer(q,.178,.758,-.188,-.46)
-      specials(q,-.156,.757,.018,1.39)
+      // Two moving cups on the window table are placed by customers.js.
       pepper(q,.046,.757,.238)
     }else{
       lunch(q,.069,.757,.004,-1.626,false)
@@ -67,7 +66,7 @@ function windowTables(g,solid){
       box(g,ink,x+j*.641,1.056,-.076,.029,.178,.026)
       bar(g,ink,[x+j*.641,.994,-.078],[x+j*.641,1.14,-.261],.011,6)
     }
-    if(s<0)tulips(g,x-.349,1.197,-.187,5,3)
+    if(s<0)tulips(g,x-.03,1.197,-.187,5,3)
     else{
       photograph(part(g,x-.334,1.342,-.165,-.21),0,0,0,.37,.287,3)
       tulips(g,x+.417,1.197,-.17,4,7)

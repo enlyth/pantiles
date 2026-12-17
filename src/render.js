@@ -86,7 +86,7 @@ export async function prepare(ready,initial='day',populate){
   let waiting=false
   function lightProgress(){
     ready('Setting the light',69-3*pending.size,pending.size?
-      'Loading '+[...pending].join(', '):'Applying daylight and reflections')
+      'Loading '+[...pending].join(', '):'Applying lighting and reflections')
   }
   const illumination=daylight(renderer,scene,economy(),initial,name=>{
     pending.delete(name)
@@ -123,13 +123,13 @@ export async function prepare(ready,initial='day',populate){
   waiting=false
   // Moving meshes stay out of static batches but share the town's
   // indirect lighting and the initial shader compilation pass.
-  populate?.(scene,route)
+  await populate?.(scene,route)
   lighting.attach(scene)
   if(!window.pantilesCapture){
     ready('Preparing the first walk',71,'Drawing shadows across the promenade')
     await paint()
     await warmScene(ready)
-    ready('Opening the Lower Walk',98,'Drawing your first view')
+    ready('Opening The Pantiles',98,'Drawing your first view')
     await paint()
   }
   return route

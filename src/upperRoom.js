@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import {bankReturn} from './framptonsFloor.js'
 
 const roomClock={value:-1}
 const windows=[],screen=new Vector3()
@@ -23,7 +24,9 @@ export function updateRooms(dt,camera,time,reduced){
   const evening=time==='night'||time==='dusk'
   if(evening&&!reduced)elapsed+=dt
   roomClock.value=evening?(reduced?0:elapsed):-1
-  if(!evening||reduced)return false
+  // The enclosed return stair has no view of the street. At dusk the
+  // large sash batches beyond its wall would otherwise keep it awake.
+  if(!evening||reduced||bankReturn(camera.position.x,camera.position.z))return false
   for(const {mesh,p,n} of windows){
     if(!mesh.visible||p.distanceToSquared(camera.position)>60*60)continue
     if(screen.subVectors(camera.position,p).dot(n)<=0)continue

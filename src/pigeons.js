@@ -125,7 +125,7 @@ export function pigeons(parent,route,onFlush){
       if(b.rest<=0&&!b.peck&&!target(flock,b,eye))b.rest=.72
     }
   }
-  function tick(dt,camera,time,reduced,cat){
+  function tick(dt,camera,time,reduced,cat,walkers){
     const eye=camera.position
     tick.near=false
     camera.updateMatrixWorld()
@@ -141,7 +141,8 @@ export function pigeons(parent,route,onFlush){
         for(const b of birds){
           if(b.cooldown>0)continue
           const threat=hypot(b.x-eye.x,b.z-eye.z)<1.93?eye:
-            cat&&hypot(b.x-cat.x,b.z-cat.z)<.8?cat:null
+            cat&&hypot(b.x-cat.x,b.z-cat.z)<.8?cat:
+              walkers?.find(p=>hypot(b.x-p.x,b.z-p.z)<1.12)
           if(!threat)continue
           for(const o of birds){
             if(o.cooldown>0||hypot(o.x-b.x,o.z-b.z)>2.4)continue

@@ -4,7 +4,9 @@ import {streetTrees} from './trees.js'
 import {PI} from './core.js'
 import {venueAt,venues} from './venues.js'
 
-export const home=[68.95,2.87,2.83,.145]
+// Start at pin 27 looking into the walk. The map's street view faces the church.
+const nevillStreet=[99,17]
+export const home=[...nevillStreet,2.53,.115]
 export const places=[
   ['Bandstand',-26.43,.1,4.02,.15],
   ['Colonnade',31.8,-8.55,3.035,.045],
@@ -20,7 +22,7 @@ export const places=[
   ['Corn Exchange',-43.01,47.06,-.066,.208],
   ['Old Auction House',-57,76.2,1.85,.106],
   ['Pink Alley',84.112,23.91,2.452,.06],
-  ['Nevill Street',99,17,-.72,.14],
+  ['Nevill Street',...nevillStreet,-.72,.14],
   ['Polar Dance',-44.62,5.75,-1.824,.067],
   ['Bath Square',83.85,4.02,-.015,.2]
 ]
@@ -57,7 +59,7 @@ const outline=points=>points.map(p=>p.map(a=>a.toFixed(2)).join(',')).join(' ')
 const category=places.map(place=>venues.find(v=>v.place===place)?.group??'street')
 // Separate closely spaced pins at the scale of the printed plan. Only the
 // symbols move. Every destination and walking line uses the actual floor.
-function layoutPins(pins){
+function layoutPins(pins,here){
   const visible=[]
   pins.forEach((pin,i)=>{
     if(pin.style.display!=='none')visible.push({pin,x:places[i][1],z:places[i][2]})
@@ -71,6 +73,13 @@ function layoutPins(pins){
         const move=(10.8-d)/d*.5
         a.x-=dx*move;a.z-=dz*move
         b.x+=dx*move;b.z+=dz*move
+      }
+      // Keep the current-position marker clear of the numbers, including
+      // when the walk starts exactly on a landmark.
+      const dx=a.x-here.x,dz=a.z-here.z,d=Math.hypot(dx,dz)
+      if(d<8.4){
+        a.x=here.x+(d?dx/d:0)*8.4
+        a.z=here.z+(d?dz/d:1)*8.4
       }
       a.x=Math.max(-85.5,Math.min(110.5,a.x))
       a.z=Math.max(-23.5,Math.min(80.5,a.z))
@@ -160,7 +169,6 @@ export function makePlan(camera,route,travel){
     }
     b.onfocus=()=>highlight(i);b.onblur=clear
   })
-  layoutPins(pins)
   const tabs=Array.from($('categories').querySelectorAll('button'))
   for(const tab of tabs)tab.onclick=()=>{
     const kind=tab.dataset.kind
@@ -178,7 +186,7 @@ export function makePlan(camera,route,travel){
         b.prepend(img)
       }
     })
-    layoutPins(pins)
+    layoutPins(pins,camera.position)
     clear()
   }
   function select(mode){
@@ -201,6 +209,7 @@ export function makePlan(camera,route,travel){
   select(false)
   return ()=>{
     const {x,z}=camera.position
+    layoutPins(pins,camera.position)
     $('here').setAttribute('transform','translate('+x+' '+z+') rotate('+(-camera.rotation.y*180/PI)+')')
     clear()
   }

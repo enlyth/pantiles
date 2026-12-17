@@ -64,7 +64,8 @@ async function scan({step,probe,eye,radius}){
   // manually along the edge of a collider, outside the coarser A* cells.
   let roof=-Infinity,cellar=Infinity
   let tail=1,automatic=0,escaped=0,manual=0
-  const home=round((68.95-x0)/step)+w*round((2.87-z0)/step)
+  const {home:[startX,startZ]}=await import('/src/walkMap.js')
+  const home=round((startX-x0)/step)+w*round((startZ-z0)/step)
   queue[0]=home;open[home]=2
   const adjacent=[1,-1,w,-w]
   for(let q=0;q<tail;q++){

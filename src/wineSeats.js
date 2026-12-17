@@ -153,11 +153,15 @@ function table(room,x,z,a,setting){
   box(q,band,0,.719,0,.633,.009,.677)
   box(q,onyx,0,.741,0,.661,.039,.685)
   const y=.761
+  if(setting===1||setting===3){
+    candle(q,0,y,-.26,true)
+    return
+  }
   candle(q,.136,y,-.21,true)
   if(setting===0){
     tastingMenu(q,-.046,y,.104,-.244)
     wineGlass(q,-.191,y,-.107,false)
-  }else if(setting===1){
+  }else if(setting===4){
     martini(q,-.118,y,-.132,true)
     cooler(q,-.18,y,.091)
     martini(q,.124,y,.128,false)
@@ -166,10 +170,6 @@ function table(room,x,z,a,setting){
     wineGlass(q,-.192,y,.16)
     wineGlass(q,.169,y,.163,false)
     nibbles(q,-.013,y,-.027)
-  }else{
-    tastingMenu(q,.067,y,.15,.296)
-    if(setting===4)wineGlass(q,-.113,y,-.118)
-    else tumbler(q,-.148,y,-.052)
   }
 }
 export function wineSeats(room){

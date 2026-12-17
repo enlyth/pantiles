@@ -292,8 +292,18 @@ function mainRoom(g,{entrance,lane,side,rear}){
   obstacle(g,3.046,-2.751,1.188,.247)
   for(const [i,z] of [-3.163,-4.961,-6.54].entries()){
     dining(g,-2.762,z,.766)
-    stool(g,-2.238-(i===1?.085:0),z+.324,.47,.209,true,-.14)
-    stool(g,-2.836,z-.558,.468,.219,true,.215)
+    if(i===0){
+      stool(g,-2.62,z+.609,.47,.209,true,-2.974)
+      stool(g,-2.858,z-.618,.468,.219,true,.227)
+    }else if(i===1){
+      // Pull the occupied stools out to leave knee room either side of
+      // the pedestal. Their centre line is also the guests' eyeline.
+      stool(g,-2.546,z+.601,.47,.209,true,-2.797)
+      stool(g,-2.978,z-.601,.468,.219,true,.345)
+    }else{
+      stool(g,-2.238,z+.324,.47,.209,true,-.14)
+      stool(g,-2.836,z-.558,.468,.219,true,.215)
+    }
   }
   locker(g,-3.411,-2.998,.68,1.826,PI/2)
   locker(g,-3.411,-4.735,.68,1.826,PI/2)

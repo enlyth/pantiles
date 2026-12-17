@@ -28,6 +28,13 @@ async function setup(mobile=false){
   const steps=await pg.evaluate(()=>loadSteps)
   assert(steps.length>=10&&steps[0]===0&&steps.at(-1)===100,'Missing loading stages')
   assert(steps.every((n,i)=>!i||n>steps[i-1]),'Loading percentage went backwards')
+  assert.equal(await pg.evaluate(()=>pantiles.getTime()),'dusk')
+  assert.equal(await pg.locator('#skies [aria-pressed=true]').getAttribute('data-time'),'dusk')
+  assert(await pg.evaluate(()=>{
+    const {camera,places}=pantiles,[,x,z]=places[26]
+    const direction=camera.getWorldDirection(camera.position.clone())
+    return Math.hypot(camera.position.x-x,camera.position.z-z)<.02&&direction.x<-.65&&direction.z<-.3
+  }),'Start at pin 27 looking into The Pantiles')
   return pg
 }
 const snap=(pg,file)=>pg.screenshot({path:'screenshots/'+file+'.jpg',quality:95})
@@ -41,7 +48,8 @@ try{
     const {route,slide,ground,places,camera}=pantiles
     const from=camera.position
     const paths=[]
-    for(const [name,x,z] of [...places,['West end',-82,3],['East end',99,17],['Pink Alley',64,23.2],['West lane',-66,14],['South passage',-8,12],['Spring',90,4],['Hotel',-36,-5],['Stage',-32.5,6.5]]){
+    for(const [name,x,z] of [...places,['West end',-82,3],['Lower Walk clock approach',68.95,2.87],['Pink Alley',64,23.2],['West lane',-66,14],['South passage',-8,12],['Spring',90,4],['Hotel',-36,-5],['Stage',-32.5,6.5]]){
+      if(x===from.x&&z===from.z)continue
       const way=route(from,{x,z})
       const end={x,z};slide(end)
       const p={x:from.x,z:from.z}
@@ -204,17 +212,17 @@ try{
   await pg.keyboard.press('Escape')
   assert(!await pg.evaluate(()=>pantiles.walking))
   await pg.keyboard.press('l')
-  await pg.waitForFunction(()=>pantiles.getTime()==='afternoon')
-  await pg.click('#light')
-  await pg.click('[data-time=dusk]')
-  await pg.waitForFunction(()=>pantiles.getTime()==='dusk')
-  await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='night'&&document.body.dataset.time==='night')
   await snap(pg,'night')
   await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='overcast'&&document.body.dataset.time==='overcast')
   await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='day')
+  await pg.keyboard.press('l')
+  await pg.waitForFunction(()=>pantiles.getTime()==='afternoon')
+  await pg.click('#light')
+  await pg.click('#skies [data-time=dusk]')
+  await pg.waitForFunction(()=>pantiles.getTime()==='dusk')
   await pg.close()
   const phone=await setup(true)
   await snap(phone,'phone')

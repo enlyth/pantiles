@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clamp,sin} from './core.js'
+import {residents} from './cast.js'
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const vec=a=>new T.Vector3().fromArray(a)
@@ -21,11 +22,20 @@ function frame(x,y){
 }
 
 export async function performer(station,file){
+  return rig(station,file,await loadModel(file))
+}
+
+export async function loadModel(file){
   const url=T.DefaultLoadingManager.resolveURL('./band/'+file+'.bin')
   const response=await fetch(url)
   if(!response.ok)throw Error('Missing performer '+file)
   const {scene}=await loader.parseAsync(await response.arrayBuffer(),'')
-  scene.name='Musician '+file
+  return scene
+}
+
+export function rig(station,file,scene){
+  const bandSeed={horn:1.6,drums:4.8,keys:2.1,bass:3.6}[file]
+  scene.name=(bandSeed?'Musician ':'Resident ')+file
   scene.updateMatrixWorld(true)
   const bones={},faces=[]
   scene.traverse(o=>{
@@ -78,7 +88,7 @@ export async function performer(station,file){
     turn(b,frame(second,normal))
   }
   let facing,chest
-  function pose({hips,yaw:heading=0,body=zero,head=zero,feet,knees,footYaw}){
+  function pose({hips,yaw:heading=0,body=zero,head=zero,feet,knees,footYaw,footPitch}){
     facing=yaw(heading)
     chest=facing.clone().multiply(angles(body))
     const look=chest.clone().multiply(angles(head))
@@ -96,7 +106,9 @@ export async function performer(station,file){
       const foot=bones[key+'Foot']
       const pole=knees?vec(knees[i]):new T.Vector3(side*.21,0,1).applyQuaternion(facing).add(bones.Pelvis.p)
       limb(bones[key+'Thigh'],bones[key+'Calf'],foot,vec(feet[i]),pole)
-      aim(foot,yaw((footYaw?.[i]??heading+side*.22)-side*.25))
+      const footRotation=yaw(footYaw?.[i]??heading+side*.22)
+      if(footPitch)footRotation.multiply(angles([footPitch[i],0,0]))
+      aim(foot,footRotation.multiply(yaw(-side*.25)))
       aim(bones[key+'Clavicle'],chest)
     }
   }
@@ -148,8 +160,8 @@ export async function performer(station,file){
     frame.quaternion.copy(bones.Head.rest).invert()
     bones.Head.o.add(frame)
   }
-  const seed={horn:1.6,drums:4.8,keys:2.1,bass:3.6}[file]
-  function face(beat,air=0){
+  const seed=bandSeed??(file.charCodeAt(0)*.41+Number(file.at(-1))*1.87)%5
+  function face(beat,air=0,speech=0,smile=0){
     const t=beat*60/86+seed
     const cycle=4.26+seed*.28
     const b=t%cycle-1.6-sin(Math.floor(t/cycle)*7.34+seed)*1.15
@@ -161,7 +173,7 @@ export async function performer(station,file){
       weights[shapes.BrowInnerUp]=.11*focus
       weights[shapes.CheekPuff]=air*.24
       weights[shapes.MouthPucker]=air*.48
-      weights[shapes.JawOpen]=.028+.04*focus*(1-air)
+      weights[shapes.JawOpen]=.028+.04*focus*(1-air)+speech*.45
       for(const side of ['Left','Right']){
         const s=side==='Left'?1:-1
         weights[shapes['EyeBlink'+side]]=lids+(1-lids)*blink
@@ -169,9 +181,10 @@ export async function performer(station,file){
         weights[shapes['EyeSquint'+side]]=.12+.12*focus
         weights[shapes['EyeLookIn'+side]]=Math.max(0,glance*s)
         weights[shapes['EyeLookOut'+side]]=Math.max(0,-glance*s)
-        weights[shapes['MouthSmile'+side]]=(.085+.08*focus)*(1-air)
+        weights[shapes['MouthSmile'+side]]=(.085+.08*focus)*(1-air)+smile*.55
       }
     }
   }
-  return {pose,point,arm,thumb,face,glasses,hip,ankle}
+  const female=file==='keys'||!!residents[file]?.includes('Female_')
+  return {pose,point,arm,thumb,face,glasses,hip,ankle,female}
 }

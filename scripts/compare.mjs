@@ -95,7 +95,7 @@ try{
       poses=await pg.evaluate(async({light,n,poses})=>{
         const {view,draw,places,route,renderer}=pantiles
         renderer.setAnimationLoop(null)
-        if(light!=='day')await pantiles.setTime(light)
+        if(light!==pantiles.getTime())await pantiles.setTime(light)
         Object.defineProperty(renderer,'toneMappingExposure',{get:()=>1,set:()=>{}})
         if(!poses){
           poses=[[68.95,2.87,2.83,.145],[18,-8.5,-.19,.06],[-26.43,.1,4.02,.15],

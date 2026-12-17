@@ -60,23 +60,25 @@ function six(p,x,z,id){
   const g=part(p,x,0,z,PI/2)
   stop(g,0,0,2.17,1.037)
   for(const side of [-1,1]){
-    timber(g,oak,side*.908,.469,0,.111,.833,.793)
+    timber(g,oak,side*.908,.503,0,.111,.901,.793)
     timber(g,elm,side*.908,.111,0,.134,.123,.871)
+    // The high chairs face a brass foot rail between the trestles.
+    bar(g,brass,[-.884,.264,side*.312],[.884,.264,side*.312],.018,10)
     for(let k=-1;k<=1;k++){
       const a=PI*(1-side)/2+.048*sin(k+side+id)
       chair(g,k*.686,side*.699,a,{height:.666,wood:ash})
-      setting(g,k*.686,1.049,side*.261,a)
+      if(k)setting(g,k*.686,1.049,side*.261,a)
     }
   }
-  timber(g,oak,0,.897,0,2.071,.122,.918)
+  timber(g,oak,0,.897,0,1.811,.122,.286)
   soft(g,ash,0,1.001,0,2.167,.096,1.022,.014)
   if(id===1){
-    platter(g,-.177,1.049,.018)
+    platter(g,-.226,1.049,.018)
     flowers(g,.839,1.049,.021,4,1)
   }else{
     flowers(g,.231,1.049,0,8,2)
     bottle(g,-.683,1.049,.011,3,1,true)
-    for(const s of [-1,1])shellfish(g,s*.247,1.074,s*.255,s*1.108)
+    for(const s of [-1,1])shellfish(g,s*.686,1.074,s*.255,s*1.108)
   }
   for(const s of [-1,1]){
     cyl(g,cream,s*.474,1.108,0,.033,.032,.116,7)
@@ -118,13 +120,14 @@ function service(g){
   box(r,black,0,.529,0,length,.984,.684)
   tiled(r,0,.354,0,length)
   for(const s of [-1,1])tiled(r,s*(length*.5+.013),0,s*PI/2,.702,3)
-  soft(r,granite,0,1.079,.053,length+.134,.073,.862,.011)
+  soft(r,granite,0,1.079,.127,length+.134,.073,1.01,.011)
   timber(r,ash,0,.891,-.439,length+.039,.055,.244)
   bar(r,brass,[-2.539,.247,.557],[2.539,.247,.557],.024,8)
   for(let j=-2;j<=2;j++)bar(r,brass,[j*1.23,.245,.374],[j*1.23,.245,.571],.016,6)
   for(let k=-3;k<=3;k++){
     const x=k*.715
-    chair(r,x,.822,.047*cos(k),{height:.731,wood:oak,ply:true})
+    const guest=k===-2||k===-1
+    chair(r,x,guest?.939:.822,guest?(k===-2?-.264:.248):.047*cos(k),{height:.731,wood:oak,ply:true})
     setting(r,x,1.1155,.22,0)
   }
   // The chef works in view of the stools. Reflected glass rack, pass

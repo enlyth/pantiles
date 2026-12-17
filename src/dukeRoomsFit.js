@@ -127,9 +127,10 @@ export function tableCard(g,x,y,z,id=0){
 }
 
 // The high stools are ply with bent legs. Low tables have spindle chairs.
-export function chair(g,x,z,a,{height=.472,back=true,wood=walnut,ply=false}={}){
+export function chair(g,x,z,a,{height=.472,back=true,wood=walnut,ply=false,radius}={}){
   const c=part(g,x,.048,z,a)
-  stop(c,0,.012,.464,.459)
+  if(radius)stop(c,0,0,radius)
+  else stop(c,0,.012,.464,.459)
   const r=ply?.168:.195
   for(const s of [-1,1])for(const t of [-1,1]){
     box(c,ply?cast:wood,s*r,height*.5,t*r,ply?.022:.037,height,.029).rotation.z=s*.044

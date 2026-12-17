@@ -157,8 +157,8 @@ function radiator(g,x,z,a,w){
 export function seating(g){
   // Three worn seats at the short end and two pale ones by the handpulls.
   for(const [i,z] of [-4.026,-4.751,-5.372].entries())stool(g,-2.541-i*.03,z,.231+i*.393,true)
-  stool(g,-1.694,-3.316,.181,false)
-  stool(g,-.966,-3.334,-.341,false,.727)
+  stool(g,-1.694,-3.252,.181,false)
+  stool(g,-.966,-3.252,-.341,false,.727)
   // Folded menus remain out of the work area, on the customer edge.
   bill(g,-.187,1.144,-3.877,.07,1)
   bill(g,-1.953,1.144,-4.266,.26,0)
@@ -178,8 +178,7 @@ export function seating(g){
       flowers(q,.15,0,.019)
     }else{
       drinks(q,.369,0,.046,false)
-      drinks(q,-.294,0,-.113)
-      bottle(q,-.149,0,.143,7,.887)
+      bottle(q,.036,0,.043,7,.887)
       bill(q,.176,0,-.088,-.204,1)
     }
   }
@@ -191,9 +190,7 @@ export function seating(g){
     chair(g,-4.251+s*.403,-.733,.098*s)
     chair(g,-4.261+s*.453,-2.145,PI-.11*s)
   }
-  bill(l,-.367,0,.178,.058,2)
   bill(l,.423,0,-.125,PI+.167,0)
-  cup(l,-.526,0,-.211)
   cup(l,.513,0,.205,true)
   flowers(l,.035,0,.031,6,0)
   evening(l,-.112,0,-.204)

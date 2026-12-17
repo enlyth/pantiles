@@ -1045,6 +1045,7 @@ function court(p,m){
 
 // A small, local leaf atlas. Separate silhouettes keep the red maple's sprays,
 // the broad lobes of the fatsia and trailing ivy distinct at eye height.
+// Both gardens supply the leaf colours on their vertices. The atlas only shades them.
 let foliage
 export function gardenLeafMaterial(){
   if(foliage)return foliage
@@ -1142,7 +1143,7 @@ export function gardenLeafMaterial(){
       const y=967-i*57
       leaf(766+u*(i===6?0:43),y,112+64*rnd(),u*.64,5,.49,.68)
     }
-  },{alphaTest:.38,side:T.DoubleSide,roughness:.8})
+  },{alphaTest:.38,side:T.DoubleSide,roughness:.8,vertexColors:true})
   return foliage
 }
 

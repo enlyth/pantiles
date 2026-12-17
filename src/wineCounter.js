@@ -92,12 +92,12 @@ function tools(q){
   const g=part(q,0,1.082,1.05)
   iceBucket(g,-1.629,0)
   wineGlass(g,-1.279,-.001,-.066,false)
-  wineGlass(g,-1.086,-.001,.066,true,true)
+  wineGlass(g,-1.086,-.001,-.062,true,true)
   candle(g,-1.951,0,.021,true)
   // A tasting flight on a slim oak board.
-  timber(g,mahogany,.129,.013,.076,.679,.026,.165)
+  timber(g,mahogany,.336,.013,.076,.679,.026,.165)
   for(let i=0;i<3;i++){
-    const x=-.106+.221*i
+    const x=.101+.221*i
     wineGlass(g,x,.027,.07,i===2)
     const ticket=label(g,['1','2','3'][i],x,.027,.141,.031,.037,'#f3e8cf','#211c21','normal','Georgia',30)
     ticket.rotation.x=-PI/2
@@ -122,6 +122,10 @@ function tools(q){
   box(display,ink,0,0,-.018,.283,.196,.012)
   label(display,'WR',0,0,.017,.094,.065,null,'#e9d59e','normal','Georgia')
 }
+export const wineStools=[
+  [.389,-6.555,-PI/2-.26,1],
+  [.388,-7.48,-PI/2+.27,-1]
+]
 export function wineCounter(room){
   const {g,solid}=room
   const q=part(g,-1.248,0,-7.719,PI/2),w=4.56
@@ -142,22 +146,25 @@ export function wineCounter(room){
     box(q,stone,x,1.045,.741,.239,.063,1.142)
     for(let i=0;i<4;i++)bottle(q,x*.801+i*.086,.916,.179,(i+2)%5)
   }
-  box(q,graphite,0,.569,1.052,w,.903,.451)
-  box(q,ink,0,.08,1.013,w-.039,.158,.458)
+  // Recess the panelling below the stone lip so knees fit under the
+  // counter without pushing the stools back into the narrow aisle.
+  const inset=.15,front=part(q,0,0,-inset)
+  box(front,graphite,0,.569,1.052,w,.903,.451)
+  box(front,ink,0,.08,1.013,w-.039,.158,.458)
   for(let i=0;i<9;i++){
     const x=(i-4)*.501
-    box(q,ink,x,.563,1.285,.476,.749,.018)
-    box(q,graphite,x,.573,1.305,.414,.68,.023)
-    box(q,bronze,x,.223,1.297,.462,.012,.013)
+    box(front,ink,x,.563,1.285,.476,.749,.018)
+    box(front,graphite,x,.573,1.305,.414,.68,.023)
+    box(front,bronze,x,.223,1.297,.462,.012,.013)
   }
-  box(q,brass,0,.957,1.278,w,.017,.024)
+  box(front,brass,0,.957,1.278,w,.017,.024)
   box(q,stone,0,1.048,1.039,w+.066,.067,.597)
   box(q,bronze,0,1.015,1.325,w+.051,.029,.015)
   bar(q,brass,[-2.26,.193,1.405],[2.263,.193,1.405],.019,9)
-  for(let i=-3;i<4;i++)bar(q,bronze,[i*.742,.126,1.279],[i*.742,.193,1.405],.014,7)
+  for(let i=-3;i<4;i++)bar(q,bronze,[i*.742,.126,1.279-inset],[i*.742,.193,1.405],.014,7)
   tools(q)
-  for(const [j,z] of [-6.109,-7.206,-8.468,-9.58].entries()){
-    wineChair(room,.361,z,-PI/2+.056*(j-1),2)
+  for(const [x,z,a] of [[.361,-5.823,-PI/2-.056],...wineStools,[.361,-9.197,-PI/2+.112]]){
+    wineChair(room,x,z,a,2)
   }
   for(const x of [-1.871,0,1.871]){
     pin(q,ink,x,3.188,.707,.079,.057)

@@ -42,10 +42,10 @@ function joinery(q){
     pin(q,copper,x,.143,.145,.026,.046).rotation.z=PI/2
   }
 }
-function stool(room,z){
+function stool(room,z,x=-.194,angle=z*.612){
   const {g,solid}=room
-  const q=part(g,-.194,0,z,z*.612)
-  solid(-.194,z,.453,.454)
+  const q=part(g,x,0,z,angle)
+  solid(x,z,.453,.454)
   for(const s of [-1,1]){
     for(const v of [-1,1]){
       const foot=part(q,s*.15,0,v*.15)
@@ -257,7 +257,9 @@ export function raggedBar(room){
   joinery(q)
   trimmings(q)
   shelving(q)
-  for(const z of [-4.605,-5.254,-5.93,-8.819,-9.413])stool(room,z)
+  for(const z of [-4.605,-5.254,-8.819,-9.413])stool(room,z)
+  stool(room,-8.061,-.318,PI/2-.388)
+  stool(room,-6.959,-.318,PI/2+.37)
   for(const x of [-2.089,-.699,.702,2.101]){
     pin(q,brass,x,3.177,-.518,.086,.084)
     pin(q,lamp,x,3.131,-.518,.067,.014)

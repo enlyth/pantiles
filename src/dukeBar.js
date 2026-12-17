@@ -107,7 +107,7 @@ export function fittings(g){
   })
   label(pay,keypad,0,.073,.014,.096,.158).rotation.x=-PI/2+.416
   plate(g,1.731,1.397,2.265,.218,.072,'FULLER’S').rotation.x=.285
-  pint(g,.609,1.157,2.389)
+  pint(g,-1.025,1.157,2.403)
   // Bottle menus and cards break up the larger runs of oak.
   const tip=part(g,2.358,1.157,2.353)
   turned(tip,chrome,0,0,0,[[.066,.003],[.082,.166],[.078,.18],[.067,.183],[.062,.014]],14)

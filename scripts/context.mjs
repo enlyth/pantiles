@@ -21,7 +21,7 @@ try{
     const {renderer,view,draw,camera}=pantiles,canvas=renderer.domElement
     const gl=renderer.getContext(),extension=gl.getExtension('WEBGL_lose_context')
     if(!extension)throw Error('No context reset extension')
-    if(light!=='day')await pantiles.setTime(light)
+    if(light!==pantiles.getTime())await pantiles.setTime(light)
     Object.defineProperty(renderer,'toneMappingExposure',{get:()=>1,set:()=>{}})
     const poses=[[18,-8.5,-.19,.06],[-20.55,67.93,2.85,-.085],[68.95,2.87,2.83,.145],
       [-26.43,.1,4.02,.15],[-28.146,63.724,0,-.51]]

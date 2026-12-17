@@ -60,11 +60,13 @@ function table(room,x,z,w,d,r,id){
     timber(q,mahogany,u,.336,v,.066,.658,.066)
     box(q,brass,u,.031,v,.069,.062,.069)
   }
-  candle(q,.094,.769,-.165)
-  carafe(q,-.021,.769,-.174)
-  if(id%2)looseSheet(q,-.066,.078,.769,.271)
-  else tumbler(q,.163,.769,.104,true)
-  wineGlass(q,id%2?.181:-.193,.769,.054,id!==1)
+  // The right-hand places at the banquette and stage tables are in use.
+  const shift=id===0||id===3?-.284:0
+  candle(q,.094+shift,.769,-.165)
+  carafe(q,-.021+shift,.769,-.174)
+  if(id%2)looseSheet(q,-.066+shift,.078,.769,.271)
+  else tumbler(q,.163+shift,.769,.104,true)
+  wineGlass(q,(id%2?.181:-.193)+shift,.769,.054,id!==1)
 }
 function bench({g,solid}){
   const p=part(g,-.937,0,-.634)
@@ -119,14 +121,18 @@ export function audience(room){
   bench(room)
   for(const [i,x] of [-1.985,-.394].entries()){
     table(room,x,-1.343,1.183,.612,0,i)
-    for(const s of [-1,1])bentwood(room,x+s*.312,-1.847+.038*s,-.162*s)
+    bentwood(room,x-.312,-1.885,.162)
+    if(i)bentwood(room,x+.312,-1.809,-.162)
+    else bentwood(room,x+.213,-1.964,-.069)
   }
   rail(room)
   table(room,1.001,-5.136,.634,.615,-.018,2)
   bentwood(room,.99,-4.574,2.856)
   bentwood(room,.971,-5.708,.17)
   table(room,-2.326,-9.447,1.113,.647,-.088,3)
-  for(const s of [-1,1])for(const t of [-1,1])bentwood(room,-2.33+s*.329,-9.463+t*.533,.076*s+(t>0?PI:0))
+  for(const t of [-1,1])bentwood(room,-2.659,-9.463+t*.533,-.076+(t>0?PI:0))
+  bentwood(room,-2.148,-10.058,.026)
+  bentwood(room,-2.125,-8.801,PI+.036)
   const e=part(room.g,1.459,0,-8.785,-PI/2)
   extinguisher(e,0,.077)
   looseSheet(room.g,-1.561,-10.731,.239,.089,true)

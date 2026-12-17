@@ -238,6 +238,7 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
       s.loopStart=begin;s.loopEnd=begin+duration
       s.start(0,begin)
     }else s.start(0,begin,duration)
+    return s
   }
   function bed(to,start,duration){
     const channel=stereo(ctx,to)
@@ -347,6 +348,20 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
   }
   // Set the gain immediately so the initial wingbeat survives slow frames.
   update.flutter=(x,z)=>{if(street?.flutter(x,z))update(0,null,true)}
+  // Each passing shoe is a short one-shot on the outdoor bus. A much
+  // shorter range than the player's own footfalls keeps the walk quiet.
+  update.passingStep=(i,p,speed)=>{
+    const dx=p.x-camera.position.x,dz=p.z-camera.position.z
+    const distance=Math.hypot(dx,dz)
+    if(distance>=4.6||enclosure(camera.position.x,camera.position.z)>.48)return
+    const yaw=camera.rotation.y,pan=ctx.createStereoPanner()
+    pan.pan.value=.84*(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,distance)
+    pan.connect(outside)
+    const kind=surface(p.x,p.z),sample=last[kind]=choose(8,last[kind])
+    const level=.105*ramp(distance,4.6,.6)**2*ramp(speed,.37,1.05)
+    const source=play(pan,.5+(kind*8+sample)*.4,.32,level,(i%2?.927:1.062)*randomBetween(.97,1.04))
+    source.onended=()=>pan.disconnect()
+  }
   update.silence=()=>score('')
   return update
 }
@@ -431,6 +446,9 @@ export function soundscape(camera,prefs,notice,getCars){
   }
   tick.flutter=(x,z)=>{
     if(!silent()&&context?.state==='running')update?.flutter(x,z)
+  }
+  tick.passingStep=(i,p,speed)=>{
+    if(!silent()&&context?.state==='running')update?.passingStep(i,p,speed)
   }
   return tick
 }

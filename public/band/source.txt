@@ -8,6 +8,10 @@ facial expressions. The Pantiles supplies the poses and musical animation.
 Business_Male_05 (tenor), Business_Male_04 (bass), Male_Adult_11 (brushes),
 Business_Female_04 (keys).
 
+For the café and pub customers and pedestrians, extract rocketbox-threejs-mid.zip
+and run node scripts/band.mjs path/to/mid mid. The individual models are listed
+in src/cast.js. Their gestures and walking routines are original to The Pantiles.
+
 MIT License
 
 Copyright (c) 2020 Microsoft

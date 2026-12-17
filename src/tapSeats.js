@@ -313,7 +313,7 @@ function pipeBench(g,x,z,w,rot,seed){
     }
     bar(q,pewter,[-w/2+.118,.127,t],[w/2-.118,.127,t],.016)
   }
-  flowers(q,.021,.746,-.03,seed)
+  flowers(q,seed===45?.287:.021,.746,-.03,seed)
   beerMat(q,-.424,.746,.126,.125,seed%16)
   beerMat(q,.411,.746,-.141,.217)
 }

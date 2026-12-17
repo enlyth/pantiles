@@ -92,10 +92,12 @@ function café(g){
   for(let i=0;i<3;i++){
     const z=-5.257-i*1.329
     const q=pedestal(g,3.338,z,0,.786,1.142)
-    tent(q,.045,0,.265,1.314,i===0)
-    tumbler(q,-.097,0,-.271)
+    if(i!==0){
+      tent(q,.045,0,.265,1.314)
+      tumbler(q,-.097,0,-.271)
+    }else tent(q,0,0,.407,1.314,true)
     if(i===2)drink(q,.144,0,-.07)
-    shellChair(g,2.549,z+.021,1.534+i*.054,sand)
+    shellChair(g,i===0?2.665:2.549,z+.021,1.534+i*.054,sand)
     globe(g,3.372,z-.067,2.289,i===0?3.211:3.548)
   }
   // Paired wall spots over the foliage.
@@ -189,10 +191,13 @@ function indigoRoom(g){
   for(let i=0;i<3;i++){
     const z=-9.675-i*1.106
     const p=pedestal(g,-1.838,z,0,.794,.813)
-    shellChair(g,-1.015,z+.048,-PI/2+i*.087,ochre)
+    shellChair(g,i===1?-1.163:-1.015,z+.048,-PI/2+i*.087,ochre)
+    if(i===1){
+      tableLamp(p,.024,0,.298,false)
+      continue
+    }
     tableLamp(p,.187,0,.196,false)
     tumbler(p,-.134,0,.181)
-    if(i===1)tent(p,.057,0,-.174,1.635)
   }
   pot(g,-3.944,rise,-8.938,.151,172)
   obstacle(-3.944,-8.938,.214)

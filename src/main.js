@@ -6,6 +6,7 @@ import {wind} from './wind.js'
 import {pigeons} from './pigeons.js'
 import {cat} from './cat.js'
 import {musicians} from './musicians.js'
+import {loadResidents,townLife} from './residents.js'
 import {traffic} from './traffic.js'
 import {updateRooms} from './upperRoom.js'
 import {home,places,makePlan,locationName} from './walkMap.js'
@@ -19,8 +20,8 @@ import {PI} from './core.js'
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
-let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles,band
-let dirty=true,suspended=false,noticeTimer,requested='day',lastDistance=-1
+let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles,band,people
+let dirty=true,suspended=false,noticeTimer,requested=document.body.dataset.time,lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
   $('notice').textContent=text;$('notice').hidden=false
@@ -189,18 +190,19 @@ function tick(t){
   const nearFire=x> -39&&x< -12&&z>59&&z<75&&!belowReturn(x,z)
   // Keep nearby movement on the display clock even with a stationary eye.
   const idle=!active&&!dirty
-  const near=flocks.near||tabby.near||vehicles.near||band.near
+  const near=flocks.near||tabby.near||vehicles.near||band.near||people?.near
   if(idle&&(prefs.reduce||!near&&t-lastAnimation<65))return
   const dt=Math.min(.1,(t-lastAnimation)*.001)
   lastAnimation=t
-  const catVisible=tabby(dt,camera,time,prefs.reduce)
-  const birds=flocks(dt,camera,time,prefs.reduce,tabby.position)
+  const catVisible=tabby(dt,camera,time,prefs.reduce,people?.positions)
+  const residents=people?.(dt,camera,time,prefs)
+  const birds=flocks(dt,camera,time,prefs.reduce,tabby.position,people?.positions)
   const leaves=breeze(dt,camera,time,prefs.reduce)
   const rooms=updateRooms(dt,camera,time,prefs.reduce)
   const cars=vehicles(dt,camera,time,prefs.reduce)
   const playing=band(camera,prefs.reduce)
   // Clear the last moving object before parking a quiet view.
-  if(!idle||birds||catVisible||leaves||rooms||cars||playing)settled=0
+  if(!idle||birds||catVisible||leaves||rooms||cars||playing||residents)settled=0
   else if(settled<6)settled++
   else if(!nearFire&&!needsRedraw())return
   if(!prefs.reduce){
@@ -230,12 +232,15 @@ async function start(){
   sound=soundscape(camera,prefs,ui.notice,()=>vehicles?.cars)
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
-  const route=await prepare(loading,'day',(town,paths)=>{
+  const models=!window.pantilesCapture&&loadResidents().catch(e=>console.warn('Could not load the residents',e))
+  const route=await prepare(loading,requested,async(town,paths)=>{
     breeze=wind(town)
     tabby=cat(town,paths)
     vehicles=traffic(town)
     band=musicians(town)
     flocks=pigeons(town,paths,(x,z)=>sound.flutter?.(x,z))
+    const addPerson=await models
+    if(addPerson)people=townLife(town,paths,addPerson,sound.passingStep,tabby.position)
   })
   walk=walker(camera,route,prefs,ui)
   pointer=gestures(walk,prefs,ui)
@@ -245,7 +250,7 @@ async function start(){
   // Allocate both history buffers before the first mouse movement.
   draw(true,true)
   tick(performance.now())
-  loading('Ready to explore',100,'Starting on the Lower Walk')
+  loading('Ready to explore',100,'Looking into The Pantiles from Nevill Street')
   window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
     get motion(){return {...walk.head.motion}},get captured(){return pointer.captured()},get walking(){return walk.walking},get remaining(){return walk.remaining}}
   const overlay=$('loading')

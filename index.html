@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/style.css">
 </head>
-<body>
+<body data-time="dusk">
 <canvas id="scene" aria-label="Walk through The Pantiles in 3D" tabindex="0"></canvas>
 <header id="brand">
  <svg viewBox="0 0 36 46" aria-hidden="true"><path d="M2 3h32v3H2zM4 10h28m-25 4h22M11 15l-1 21m15-21 1 21M7 37h22M4 41h28M2 44h32M15 16v18m6-18v18"/><circle cx="7" cy="11" r="3.5"/><circle cx="29" cy="11" r="3.5"/></svg>
@@ -16,7 +16,7 @@
 </header>
 <nav id="tools">
  <button id="map" title="Map and landmarks (M)" aria-label="Map and landmarks"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg><span>Map</span></button>
- <button id="light" title="Light and time of day (L)" aria-label="Light and weather" aria-expanded="false" aria-controls="skies">
+ <button id="light" title="Dusk · Change light (L)" aria-label="Light and weather" aria-expanded="false" aria-controls="skies">
     <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14.8a9.1 9.1 0 1 1-11.6-11.6A8.9 8.9 0 0 0 20.8 14.8Z"/><path d="M17.5 3.5v5m-2.5-2.5h5"/></svg>
     <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 1.6v3m0 14.8v3M1.6 12h3m14.8 0h3M4.64 4.64l2.1 2.1m10.52 10.52 2.1 2.1M4.64 19.36l2.1-2.1M17.26 6.74l2.1-2.1"/></svg>
  </button>
@@ -28,9 +28,9 @@
 </nav>
 <section id="skies" aria-label="Light and weather" hidden>
  <small>Light &amp; weather</small>
- <button data-time="day" aria-pressed="true"><i></i>Daylight</button>
+ <button data-time="day" aria-pressed="false"><i></i>Daylight</button>
  <button data-time="afternoon" aria-pressed="false"><i></i>Golden hour</button>
- <button data-time="dusk" aria-pressed="false"><i></i>Dusk</button>
+ <button data-time="dusk" aria-pressed="true"><i></i>Dusk</button>
  <button data-time="night" aria-pressed="false"><i></i>Night</button>
  <button data-time="overcast" aria-pressed="false"><i></i>After rain</button>
 </section>
@@ -110,6 +110,7 @@
     </select>
     <label class="check"><input type="checkbox" id="invert">Reverse look direction</label>
     <label class="check"><input type="checkbox" id="reduce">Reduce motion</label>
+    <label class="check"><input type="checkbox" id="people">Customers and pedestrians</label>
     <button id="defaults">Restore defaults</button>
    </div>
   </div>
