@@ -1,0 +1,8 @@
+Realistic Kitten by Mint, CC0 1.0 Universal
+https://mint.gg/free-3d-models/realistic-kitten
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Download the GLB and run "node scripts/cat.mjs path/to/realistic-kitten.glb"
+from the project root to regenerate the compressed mesh and ginger coat.
+The conversion adjusts proportions and recolours the supplied tabby texture.
+The Pantiles adds its own rig and procedural animation at runtime.

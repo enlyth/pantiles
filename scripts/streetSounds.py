@@ -8,12 +8,13 @@ import sys
 
 import numpy as np
 from scipy.signal import butter, sosfilt
+from scipy.ndimage import uniform_filter1d
 
 
 raw = Path(sys.argv[1])
 raw.mkdir(parents=True, exist_ok=True)
 rate = 24000
-bank = np.zeros(rate * 145)
+bank = np.zeros(rate * 153)
 
 
 def recording(sound, owner, low, high):
@@ -43,18 +44,29 @@ def put(pos, clip, level, attack, release):
     bank[i:i + len(clip)] = clip
 
 
-def room(pos, source, starts, duration):
-    # Overlap two different perspectives to bury individual words. Round
-    # off close glass and dish transients without pumping the room tone.
-    clip = sum(take(source, t, duration + 3) for t in starts)
-    clip = np.tanh(clip / 6)
-    n = 3 * rate
+def loop(pos, clip, fade):
+    n = round(fade * rate)
     theta = np.linspace(0, np.pi / 2, n)
     clip[:n] = clip[-n:] * np.cos(theta) + clip[:n] * np.sin(theta)
     clip = clip[:-n]
     # Leave identical audio either side of each seam for the MP3 encoder.
     pad = round(.18 * rate)
     put(pos - .18, np.r_[clip[-pad:], clip, clip[:pad]], .094, .08, .08)
+
+
+def room(pos, source, starts, duration):
+    # Overlap two different perspectives to bury individual words. Round
+    # off close glass and dish transients without pumping the room tone.
+    clip = sum(take(source, t, duration + 3) for t in starts)
+    loop(pos, np.tanh(clip / 6), 3)
+
+
+def tyres(pos, sound, start):
+    # Trim the wind gusts and remove the microphone's distance envelope.
+    # The car's actual position controls volume and pitch in the walk.
+    clip = take(recording(sound, 16645026, 105, 6200), start, 3.5)
+    rms = np.sqrt(uniform_filter1d(clip**2, rate // 3))
+    loop(pos, np.tanh(clip / (3 * rms)), .5)
 
 
 # Same alignment marker as pantiles.mp3 to account for MP3 decoder padding.
@@ -72,6 +84,8 @@ bell = recording(494565, 3489769, 470, 8300)
 put(138, take(bell, 2.41, 1.89), .059, .02, .47)
 put(140, take(bell, 4.45, 1.89), .059, .02, .47)
 put(142, take(recording(701283, 1629501, 195, 8450), .015, 2.52), .085, .035, 1.29)
+tyres(145.5, 772247, .78)
+tyres(149.5, 772248, .25)
 
 target = Path('public/sounds/street.mp3')
 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(rate),

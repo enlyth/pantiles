@@ -44,6 +44,18 @@ async function load({model}){
   return new T.Mesh(shape,finish)
 }
 const models=await Promise.all(fleet.map(load))
+// Dynamic traffic shares each parked car's compressed geometry and maps.
+// Only its animated material and registration belong to the passing car.
+export function movingVehicle(i,plate){
+  const car=fleet[i],body=models[i].clone(),root=group()
+  body.material=body.material.clone()
+  body.receiveShadow=true
+  root.name='Passing '+car.model
+  root.rotation.order='YXZ'
+  plates(root,body,{...car,plate})
+  root.add(body)
+  return {root,body,dimensions:vehicleDimensions[car.model]}
+}
 const trim=paint(0x151619,.48)
 function plates(g,body,{plate,mounts}){
   for(const sign of [1,-1]){

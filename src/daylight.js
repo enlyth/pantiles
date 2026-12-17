@@ -5,6 +5,7 @@ import {mobileAssets,mobile} from './mobile.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
+import {beamUniforms,beamDeclarations,beamShader} from './headlights.js'
 
 // Match the two solar directions in scripts/lighting/bake.cpp. At dusk
 // only diffuse skylight and practicals remain. Night uses a low cool
@@ -44,6 +45,7 @@ export function hearthLight(seconds){
   hearthPulse.value=.073*Math.sin(t*3.19+.21)+.053*Math.sin(t*5.71+2.15)+.036*Math.sin(t*9.13+.68)
 }
 const fieldUniforms={
+  ...beamUniforms,
   hearthPulse,
   lightField:{value:null},roomField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
@@ -67,6 +69,7 @@ async function loadField(){
 // return. Sample just in front of the wall to avoid including its interior.
 const fieldShader=`
 #define LIGHT_FIELD
+${beamDeclarations}
 uniform highp sampler3D lightField,roomField;
 vec3 roomCoord(vec3 p,vec3 origin,vec3 size,vec3 corner){
   // The smaller atlas averages pairs of samples centred at 0.5, 2.5, ...
@@ -235,6 +238,9 @@ const indirect=`
     float fade=(1.-smoothstep(1.6,7.,d2))*smoothstep(-.15,.12,fire.x);
     float light=(.4+hearthPulse)*fade*max(.13,-dot(fire,wn)*inversesqrt(d2+.01));
     practical+=vec3(1.,.291,.065)*light/(.31+d2);
+  }
+  if(indoor<.1){
+    ${beamShader}
   }
   irradiance=roomAO*((vec3(ambientFloor)+skyLight)*(1.-.31*indoor)+bounced+practical);
   iblIrradiance=vec3(0.);

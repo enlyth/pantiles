@@ -4,6 +4,9 @@ import {ground} from './ground.js'
 import {updateSpring} from './furniture.js'
 import {wind} from './wind.js'
 import {pigeons} from './pigeons.js'
+import {cat} from './cat.js'
+import {traffic} from './traffic.js'
+import {updateRooms} from './upperRoom.js'
 import {home,places,makePlan,locationName} from './walkMap.js'
 import {soundscape} from './audio.js'
 import {walker} from './walking.js'
@@ -15,7 +18,7 @@ import {PI} from './core.js'
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
-let walk,pointer,refreshMap,prefs,sound,flocks,breeze
+let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles
 let dirty=true,suspended=false,noticeTimer,requested='day',lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
@@ -183,16 +186,19 @@ function tick(t){
   adapt(span,active||dirty)
   const {x,z}=camera.position
   const nearFire=x> -39&&x< -12&&z>59&&z<75&&!belowReturn(x,z)
-  // Keep nearby birds on the display clock even with a stationary eye.
+  // Keep nearby movement on the display clock even with a stationary eye.
   const idle=!active&&!dirty
-  if(idle&&(prefs.reduce||!flocks.near&&t-lastAnimation<65))return
+  const near=flocks.near||tabby.near||vehicles.near
+  if(idle&&(prefs.reduce||!near&&t-lastAnimation<65))return
   const dt=Math.min(.1,(t-lastAnimation)*.001)
   lastAnimation=t
-  const birds=flocks(dt,camera,time,prefs.reduce)
+  const catVisible=tabby(dt,camera,time,prefs.reduce)
+  const birds=flocks(dt,camera,time,prefs.reduce,tabby.position)
   const leaves=breeze(dt,camera,time,prefs.reduce)
-  // Draw the first empty frame too, clearing the last bird or leaf
-  // before parking a view with no further motion.
-  if(!idle||birds||leaves)settled=0
+  const rooms=updateRooms(dt,camera,time,prefs.reduce)
+  const cars=vehicles(dt,camera,time,prefs.reduce)
+  // Clear the last moving object before parking a quiet view.
+  if(!idle||birds||catVisible||leaves||rooms||cars)settled=0
   else if(settled<6)settled++
   else if(!nearFire&&!needsRedraw())return
   if(!prefs.reduce){
@@ -219,11 +225,13 @@ function loading(phase,percent,detail){
 }
 async function start(){
   prefs=preferences(refresh)
-  sound=soundscape(camera,prefs,ui.notice)
+  sound=soundscape(camera,prefs,ui.notice,()=>vehicles?.cars)
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
   const route=await prepare(loading,'day',(town,paths)=>{
     breeze=wind(town)
+    tabby=cat(town,paths)
+    vehicles=traffic(town)
     flocks=pigeons(town,paths,(x,z)=>sound.flutter?.(x,z))
   })
   walk=walker(camera,route,prefs,ui)

@@ -14,7 +14,7 @@ const browser=await ({chromium,firefox,webkit})[engine].launch(engine==='chromiu
   {channel:'chromium',args:['--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']}:{})
 
 function listen(){
-  const probe=window.probe={events:[],voices:[],samples:[],peak:0,total:0,n:0}
+  const probe=window.probe={events:[],voices:[],cars:[],samples:[],peak:0,total:0,n:0}
   const sound=OscillatorNode.prototype.start
   OscillatorNode.prototype.start=function(){
     if(this.type==='custom')probe.events.push({kind:'reed',frequency:this.frequency.value})
@@ -23,7 +23,8 @@ function listen(){
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(time,begin,length){
     const street=this.buffer?.duration>140
-    const kind=street?(this.loop?'voices':'street'):this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
+    const kind=street?(this.loop?this.loopStart>145?'car':'voices':'street'):this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':'step'
+    if(kind==='car')probe.cars.push(this.channel.gain)
     if(kind==='voices'){
       // Check every 125 ms of each decoded layer, including the loop seam.
       const samples=this.buffer.getChannelData(0),rate=this.buffer.sampleRate
@@ -151,7 +152,12 @@ try{
   await wait(record?3800:900)
   const water=await capture('spring')
   assert(water.rms>still.rms*1.25)
-  await press('h');await pg.check('#reduce');await pg.click('#close')
+  await pose(109,24,-.44)
+  await pg.waitForFunction(()=>probe.cars.some(g=>g.value>.04),null,{timeout:35000})
+  await capture('traffic')
+  await press('h')
+  await until(()=>probe.cars.every(g=>g.value<.002))
+  await pg.check('#reduce');await pg.click('#close')
   await pose(68.95,2.87,2.83)
   const normalDistance=await move(3.88)
   const bricks=await capture('brick')

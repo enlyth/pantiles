@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {groupSurfaces,showSurface} from './staticGroups.js'
 import {interiors} from './openings.js'
+import {trackRooms} from './upperRoom.js'
 
 // Solid cross-sections well inside the terraces. A row can hide an entire
 // batch only if its projected outline contains all eight corners. Keep the
@@ -122,6 +123,7 @@ export function visibility(world,{trim=true,multi=false}={}){
     return {o,sphere,box,owner,range,length,children}
   })
   if(multi)groupSurfaces(world,items)
+  trackRooms(world)
   const foliage=world.children.filter(o=>o.material.userData.wind)
   const water=world.children.filter(o=>o.material.userData.spring)
   // Skip a prefix and suffix without uploading any data. Gaps in the

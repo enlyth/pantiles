@@ -41,10 +41,11 @@ export function pigeons(parent,route,onFlush){
   const view=new T.Frustum(),projection=new T.Matrix4(),area=new T.Sphere()
   // Reserve the landing point before moving. Check the whole line of
   // travel against the walker's spatial index, including on take-off.
-  function target(flock,b,eye,escape){
+  function target(flock,b,eye,threat){
+    const escape=!!threat
     const {patch:p,birds}=flock
     const home=Math.atan2(p.z-b.z,p.x-b.x)
-    const away=Math.atan2(b.z-eye.z,b.x-eye.x)
+    const away=escape?Math.atan2(b.z-threat.z,b.x-threat.x):0
     for(let i=0;i<22;i++){
       const bearing=escape?away+between(-1,1)*(i<6?.55:i<15?1.96:PI):
         hypot(b.x-p.x,b.z-p.z)>1.45?home+between(-.7,.7):b.yaw+between(-1.85,1.85)
@@ -53,6 +54,7 @@ export function pigeons(parent,route,onFlush){
       const z=clamp(b.z+len*sin(bearing),p.near,p.far)
       const distance=hypot(x-b.x,z-b.z)
       if(distance<(escape?2.3:.25)||hypot(x-eye.x,z-eye.z)<(escape?3:1.85))continue
+      if(escape&&threat!==eye&&hypot(x-threat.x,z-threat.z)<2.5)continue
       if(!room(birds,x,z,b))continue
       let free=true
       for(let d=distance;d>0;d-=.28){
@@ -120,10 +122,10 @@ export function pigeons(parent,route,onFlush){
       const u=-b.feed
       b.peck=ease(clamp(u/.15))*ease(clamp((.39-u)/.19))
       if(u>.39)b.feed=between(.12,1.46)
-      if(b.rest<=0&&!b.peck&&!target(flock,b,eye,false))b.rest=.72
+      if(b.rest<=0&&!b.peck&&!target(flock,b,eye))b.rest=.72
     }
   }
-  function tick(dt,camera,time,reduced){
+  function tick(dt,camera,time,reduced,cat){
     const eye=camera.position
     tick.near=false
     camera.updateMatrixWorld()
@@ -137,10 +139,13 @@ export function pigeons(parent,route,onFlush){
       flock.quiet-=dt
       if(!reduced){
         for(const b of birds){
-          if(b.cooldown>0||hypot(b.x-eye.x,b.z-eye.z)>1.93)continue
+          if(b.cooldown>0)continue
+          const threat=hypot(b.x-eye.x,b.z-eye.z)<1.93?eye:
+            cat&&hypot(b.x-cat.x,b.z-cat.z)<.8?cat:null
+          if(!threat)continue
           for(const o of birds){
             if(o.cooldown>0||hypot(o.x-b.x,o.z-b.z)>2.4)continue
-            if(!target(flock,o,eye,true)){o.cooldown=.35;continue}
+            if(!target(flock,o,eye,threat)){o.cooldown=.35;continue}
             if(flock.quiet<=0){
               onFlush?.(b.x,b.z)
               flock.quiet=.9

@@ -1,9 +1,78 @@
+import {Vector3} from 'three'
+
+const roomClock={value:-1}
+const windows=[],screen=new Vector3()
+let elapsed=0
+
+// A single material batch can span several buildings and both sides
+// of a street. Check the actual four-vertex panes before waking an idle
+// camera. Batch positions and normals are already in world coordinates.
+export function trackRooms(world){
+  windows.length=0
+  for(const mesh of world.children){
+    if(!mesh.material.userData.sash)continue
+    const {position,normal}=mesh.geometry.attributes
+    for(let i=0;i<position.count;i+=4){
+      const p=new Vector3().fromBufferAttribute(position,i)
+      p.lerp(screen.fromBufferAttribute(position,i+3),.5)
+      if(p.y>=5)windows.push({mesh,p,n:new Vector3().fromBufferAttribute(normal,i)})
+    }
+  }
+}
+export function updateRooms(dt,camera,time,reduced){
+  const evening=time==='night'||time==='dusk'
+  if(evening&&!reduced)elapsed+=dt
+  roomClock.value=evening?(reduced?0:elapsed):-1
+  if(!evening||reduced)return false
+  for(const {mesh,p,n} of windows){
+    if(!mesh.visible||p.distanceToSquared(camera.position)>60*60)continue
+    if(screen.subVectors(camera.position,p).dot(n)<=0)continue
+    screen.copy(p).project(camera)
+    if(Math.abs(screen.x)<1.25&&Math.abs(screen.y)<1.3&&screen.z<=1&&
+      screen.z>=(camera.reversedDepth?0:-1))return true
+  }
+  return false
+}
+
+// Each pane has a stable seed. Work out the evening's lighting and when
+// somebody passes the window at its vertices, not for every pixel of glass.
+const household=`
+  uniform float roomClock;
+  flat varying vec4 occupancy;
+  void upstairs(float seed){
+    occupancy=vec4(0.,0.,-1.,0.);
+    if(roomClock<0.||position.y-(uv.y-.5)*sash.y<5.)return;
+    float t=roomClock;
+    float period=58.+54.*fract(seed*7.6);
+    float pass=t>0.?period*(fract(t/period+seed*39.15+.803)-.5):100.;
+    float direction=seed>.5?1.:-1.;
+    float pace=.62+.39*fract(seed*31.);
+    // A few households leave a lamp on only part of the evening.
+    float change=0.;
+    if(fract(seed*17.)>.76){
+      float cycle=97.+68.*fract(seed*5.);
+      float s=cycle*fract(t/cycle+seed*11.+.14);
+      change=smoothstep(.57*cycle,.57*cycle+.46,s)*smoothstep(0.,.58,cycle-s);
+    }
+    // Reflected television light from a screen out of sight below the sill.
+    float tv=0.;
+    if(fract(seed*13.)<.36){
+      float scene=t*(.39+seed*.35)+seed*500.;
+      float cut=smoothstep(.21,.55,fract(scene));
+      float shot=mix(sin(floor(scene)*37.),sin((floor(scene)+1.)*37.),cut);
+      tv=.82+.27*shot+.064*sin(t*3.81+seed*31.);
+    }
+    occupancy=vec4(direction*pass*pace,direction,change,tv);
+  }
+`
+
 // Above the shopfronts the solid floors can remain closed. Continue the
 // viewing ray from each sash into a room in metres. The blinds are a short
 // distance behind the pane, the light fitting near the centre and the wall
 // farther back. All three move independently of the reflection on the glass.
 const walls=`
 flat varying vec3 windowSize;
+flat varying vec4 occupancy;
 uniform float curtainStyle;
 float insetRect(vec2 p,vec2 extent,float aa){
   vec2 d=abs(p)-extent;
@@ -91,7 +160,29 @@ const panes=`
   vec3 room=mix(fabric,shade,open)*reveal;
   float bounce=.109+.11*seed;
   diffuseColor.rgb=mix(diffuseColor.rgb,room*mix(.73,bounce,open),coverage);
-  totalEmissiveRadiance=mix(totalEmissiveRadiance,emissive*room*(.69+.48*seed),coverage);
+  vec3 roomLight=emissive;
+  if(occupancy.z>=0.){
+    float closed=1.-open;
+    float lit=step(.7,emissive.r);
+    vec3 lamplight=vec3(2.31,1.05,.33);
+    vec3 screenGlow=occupancy.w*(1.-lit)*vec3(.46,.86,1.39)*(1.24-.56*vMapUv.y);
+    roomLight=mix(emissive+screenGlow,lamplight*(1.-lit),occupancy.z);
+    // Place the passer between the pendant and the curtains. A blind
+    // diffuses their outline while its slats and the sky still reflect.
+    if(abs(occupancy.x)<windowSize.x*.5+1.37 && coverage>.02){
+      float depth=.142+.103*seed;
+      vec2 q=base+ray.xy*(depth/max(.24,ray.z));
+      q.x-=occupancy.x;
+      q.y+=.5*windowSize.y+.65-(1.63+.12*seed+.021*sin(occupancy.x*13.));
+      float blur=.026+.033*closed+footprint*.63;
+      float head=length((q-vec2(.028*occupancy.y,0.))*vec2(1.,.78))-.114;
+      float neck=length(vec2(q.x,max(0.,abs(q.y+.142)-.068)))-.061;
+      float shoulder=length(vec2(q.x,max(0.,q.y+.364)))-.181;
+      float shadow=1.-smoothstep(-blur,blur,min(head,min(neck,shoulder)));
+      roomLight*=1.-shadow*mix(.92,.79,closed)*coverage;
+    }
+  }
+  totalEmissiveRadiance=roomLight*mix(sampledDiffuseColor.rgb,room*(.69+.48*seed),coverage);
 `
 export function upperRoom(m){
   if(m.userData.roomProjection)return
@@ -99,8 +190,9 @@ export function upperRoom(m){
   m.customProgramCacheKey=()=> 'sash-interior'
   m.onBeforeCompile=shader=>{
     shader.uniforms.curtainStyle={value:Number(m.userData.light.slice(-1))}
-    shader.vertexShader='attribute vec3 sash;flat varying vec3 windowSize;\n'+
-      shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwindowSize=sash;')
+    shader.uniforms.roomClock=roomClock
+    shader.vertexShader='attribute vec3 sash;flat varying vec3 windowSize;\n'+household+
+      shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwindowSize=sash; upstairs(sash.z);')
     shader.fragmentShader=walls+'\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\n'+panes)
   }

@@ -84,13 +84,13 @@ async function loadBank(street=false){
   const decoder=new OfflineAudioContext(1,1,24000)
   const buffer=await decoder.decodeAudioData(await file.arrayBuffer())
   const marker=buffer.getChannelData(0).findIndex(v=>v>.26)
-  if(marker<0||marker>4800||buffer.duration<(street?144.6:81.5))throw Error('Incomplete sound bank')
+  if(marker<0||marker>4800||buffer.duration<(street?152.7:81.5))throw Error('Incomplete sound bank')
   return {buffer,offset:marker/buffer.sampleRate-.0496,notes:street?null:instruments(decoder)}
 }
 
 // Independent conversations continue as the listener turns, changes rooms
 // or walks away. The third layer sits across the room from the nearest table.
-function streetSounds(ctx,master,send,bank,camera){
+function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
   const tables=[
     {x:61.38,z:-3.47,cafe:true},{x:55.45,z:-4.24},{x:46.26,z:-5.22,cafe:true},
     {x:41.8,z:12.8},{x:23.2,z:-10.4,cafe:true},{x:10.1,z:-9.9},
@@ -112,8 +112,8 @@ function streetSounds(ctx,master,send,bank,camera){
   }
   let previousX,previousZ,previousRoom,doorAt=0,wingsAt=0
   const roomTone=filter(ctx,master,2800)
-  function voices(start,length){
-    const channel=stereo(ctx,roomTone)
+  function loop(start,length,to=roomTone){
+    const channel=stereo(ctx,to)
     const source=ctx.createBufferSource()
     source.buffer=bank.buffer
     source.loop=true
@@ -122,11 +122,45 @@ function streetSounds(ctx,master,send,bank,camera){
     source.playbackRate.value=randomBetween(.985,1.015)
     source.connect(channel.input)
     source.start(0,source.loopStart+Math.random()*length)
-    return channel
+    return {...channel,source}
   }
-  const pub=voices(1,51.13),cafe=voices(54,43.57),background=voices(99,37.89)
+  const pub=loop(1,51.13),cafe=loop(54,43.57),background=loop(99,37.89)
+  const tyres=new Map(),panel=$('panel')
+  function passingCars(t,pan,x,z,weather){
+    const cars=getCars?.()
+    if(!cars)return
+    // The buildings screen passing tyres from the walks. Keep the
+    // existing distant road bed audible between individual vehicles.
+    // The simulation pauses under the map and controls. Fade away a
+    // pass mid-flight rather than looping tyres at a fixed position.
+    const edge=panel.open?0:Math.max(ramp(x,89,108),ramp(x,-68,-86),ramp(z,53,75))
+    for(const [i,car] of cars.entries()){
+      const {x:u,z:v,speed,dx,dz}=car
+      const d=Math.hypot(u-x,v-z)
+      let sound=tyres.get(car)
+      if(!speed||!edge||d>33){
+        if(sound){
+          sound.set(0,0,t,.12)
+          sound.source.stop(t+.7)
+          sound.source.onended=sound.disconnect
+          tyres.delete(car)
+        }
+        continue
+      }
+      if(!sound){
+        sound=loop(145.5+4*(i%2),3,outsideBus)
+        tyres.set(car,sound)
+      }
+      const closing=((x-u)*dx+(z-v)*dz)*speed/Math.max(1,d)
+      const pitch=(.77+.024*speed)*(1+closing/343)
+      sound.source.playbackRate.setTargetAtTime(pitch,t,.085)
+      const level=edge*ramp(d,33,16)/(1+.012*d*d)
+      sound.set(level*(weather==='overcast'?.36:.27),pan(u,v)*.87,t,.074)
+    }
+  }
   function update(t,pan,inside,downstairs,weather){
     const {x,z}=camera.position,room=inside>.48?venueAt(x,z):null
+    passingCars(t,pan,x,z,weather)
     const day=weather!=='night'&&weather!=='dusk'
     const door=doors.get(room?.inside)
     // A single chime when walking across a threshold, never on map jumps.
@@ -177,12 +211,12 @@ function streetSounds(ctx,master,send,bank,camera){
   return update
 }
 
-function mix(ctx,master,bank,camera,prefs,streetBank){
+function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
   const exterior=gain(ctx,master,1),outside=filter(ctx,exterior,11500)
   const reverb=reflections(ctx,master)
   const send=gain(ctx,reverb,.11)
   let street
-  streetBank.then(data=>{if(data)street=streetSounds(ctx,master,send,data,camera)})
+  streetBank.then(data=>{if(data)street=streetSounds(ctx,master,send,data,camera,outside,getCars)})
   const shoes=gain(ctx,master,1)
   shoes.connect(send)
   const feet=[-.095,.095].map(p=>{
@@ -303,7 +337,7 @@ function mix(ctx,master,bank,camera,prefs,streetBank){
   return update
 }
 
-export function soundscape(camera,prefs,notice){
+export function soundscape(camera,prefs,notice,getCars){
   const button=$('sound'),volume=$('volume')
   let context,master,bank,streetBank,update,pauseTimer,previous=prefs.volume||65
   let blurred=false,offline=false
@@ -340,7 +374,7 @@ export function soundscape(camera,prefs,notice){
         prepare()
         bank.then(data=>{
           if(!data||offline)return
-          update=mix(context,master,data,camera,prefs,streetBank)
+          update=mix(context,master,data,camera,prefs,streetBank,getCars)
           apply()
         }).catch(unavailable)
       }catch(error){unavailable(error)}

@@ -25,7 +25,9 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 
 ## Explore
 
-Look down the Lower Walk and approach the pigeons on the brick paving. Listen for the flutter as they scatter, then watch where they land. Up by the clock, a gust moves the lime trees and hanging signs together. Follow a falling leaf down to the paving. **Reduce motion** keeps the birds still and pauses the wind.
+Look down the Lower Walk and approach the pigeons on the brick paving. Listen for the flutter as they scatter, then watch where they land. The [ginger tabby](public/cat/source.txt) takes a turn along the café tables and can send the birds flying too. Stop nearby and watch for a glance in your direction. Up by the clock, a gust moves the lime trees and hanging signs together.
+
+Press **L** to reach dusk or night. Look up over Ripples for a figure crossing a lit window. Other rooms have lamps going on and off or the flicker of a television. By the railings on Nevill Street or along Frant Road, listen for passing tyres and watch the headlights sweep over the brickwork. **Reduce motion** pauses the animals, wind and upstairs activity and removes moving traffic.
 
 Listen near the outdoor tables or inside the Sussex Arms. The pub and café each have their own continuous conversations over a quieter background of voices. Try walking into Pantiles Cameras or Trevor Mottram in daylight to hear the door chime. These [street recordings](public/sounds/CREDITS.txt) follow the sound volume control and remain audible with music turned down.
 
