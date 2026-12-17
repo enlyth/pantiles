@@ -25,6 +25,36 @@ try{
   })
   console.log('Opening flock',updates,'distinct frames over 24 animation callbacks')
   assert(updates>=23,'Nearby birds should follow the display clock')
+  const performanceView=[-32.52,0,-Math.PI/2,-.016]
+  const band=await pg.evaluate(async pose=>{
+    const {renderer,view}=pantiles
+    const render=renderer.render
+    let stage
+    renderer.render=function(scene,...args){
+      stage??=scene.getObjectByName('Bandstand quartet')
+      return render.call(this,scene,...args)
+    }
+    view(...pose)
+    const frames=new Set(),playing=new Set()
+    try{
+      for(let i=0;i<24;i++){
+        await new Promise(requestAnimationFrame)
+        frames.add(renderer.info.render.frame)
+        if(!stage?.visible)continue
+        for(const station of stage.children){
+          const hand=station.getObjectByName('Bip01_R_Hand')
+          if(!hand)continue
+          const p=hand.matrixWorld.elements
+          if(!i)continue
+          const first=station.userData.initialHand??=p.slice(12,15)
+          if(first.some((x,j)=>Math.abs(x-p[12+j])>.0001))playing.add(station.name)
+        }
+      }
+    }finally{renderer.render=render}
+    return [frames.size,playing.size]
+  },performanceView)
+  console.log('Bandstand',band[0],'frames,',band[1],'moving players')
+  assert(band[0]>=23&&band[1]===4,'The quartet should animate at display cadence')
   for(const [label,pose,animated] of [
     ['Upper Walk trees',[68.95,2.87,2.83,.145],true],
     ['The Grey Lady stage',[-80.4244,-12.4929,1.76,-.086],false],
@@ -54,5 +84,10 @@ try{
   const still=await frame()
   await pg.waitForTimeout(740)
   assert.equal(await frame(),still,'Reduce motion should park the opening flock and trees')
+  await pg.evaluate(p=>pantiles.view(...p),performanceView)
+  await pg.waitForTimeout(700)
+  const paused=await frame()
+  await pg.waitForTimeout(740)
+  assert.equal(await frame(),paused,'Reduce motion should park the bandstand')
   assert.deepEqual(errors,[])
 }finally{await browser.close();server?.httpServer.close()}

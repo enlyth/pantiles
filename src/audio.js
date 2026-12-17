@@ -198,26 +198,28 @@ function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
     background.set(.77*Math.max(bar,coffee),.47*(inside?roomPan:bar>coffee?barPan:coffeePan),t,.29)
     for(const {site,channel,level,spread} of live){
       const {x:u,z:v}=site,d=Math.hypot(x-u,z-v)
-      const amount=site.door?ramp(d,7,1):ramp(d,18,2)*(1-.95*inside)
+      const amount=site.door?ramp(d,7,1):ramp(d,10,2)*(1-.95*inside)
       channel.set(amount*level,spread*pan(u,v),t,site.wings?.018:.065)
     }
   }
   update.flutter=(x,z)=>{
-    if(ctx.currentTime<wingsAt||Math.hypot(camera.position.x-x,camera.position.z-z)>13)return false
-    cue({x,z,wings:true},142,2.55,.29,randomBetween(.95,1.12),.8)
-    wingsAt=ctx.currentTime+.7
+    if(ctx.currentTime<wingsAt||Math.hypot(camera.position.x-x,camera.position.z-z)>=10)return false
+    cue({x,z,wings:true},142,2.55,.13,randomBetween(.95,1.12),.8)
+    // Leave a little quiet after the recording even if another bird takes off.
+    wingsAt=ctx.currentTime+3.5
     return true
   }
   return update
 }
 
 function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
-  const exterior=gain(ctx,master,1),outside=filter(ctx,exterior,11500)
+  const surroundings=gain(ctx,master,1)
+  const exterior=gain(ctx,surroundings,1),outside=filter(ctx,exterior,11500)
   const reverb=reflections(ctx,master)
   const send=gain(ctx,reverb,.11)
   let street
-  streetBank.then(data=>{if(data)street=streetSounds(ctx,master,send,data,camera,outside,getCars)})
-  const shoes=gain(ctx,master,1)
+  streetBank.then(data=>{if(data)street=streetSounds(ctx,surroundings,send,data,camera,outside,getCars)})
+  const shoes=gain(ctx,surroundings,1)
   shoes.connect(send)
   const feet=[-.095,.095].map(p=>{
     const pan=ctx.createStereoPanner()
@@ -260,7 +262,6 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
     exterior.gain.setTargetAtTime((1-inside*.852)*(1-.73*downstairs),t,.07)
     outside.frequency.setTargetAtTime(11800*.049**inside,t,.09)
     const covered=x>4.5&&x<13&&z>23&&z<62||z< -4||x>81&&z>13&&x<88
-    send.gain.setTargetAtTime(inside>.3?.24+.14*downstairs:covered?.37:.12,t,.09)
     street?.(t,pan,inside,downstairs,weather)
     const breeze=.91+.21*Math.sin(.39*t)+.15*Math.cos(.63*t)
     const canopy=ramp(Math.abs(z-2),26,3)
@@ -286,7 +287,8 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
       bird.set(weather==='night'?0:.074*ramp(Math.hypot(u-x,v-z),47,4),.8*pan(u,v),t)
     }
     // Music belongs to a place. It recedes as the listener walks away.
-    const stage=ramp(Math.hypot(x+32.52,z-6.91),27,3)
+    const distance=Math.hypot(x+32.52,z-6.91)
+    const stage=ramp(distance,27,3)
     const porch=.14*ramp(Math.hypot(x+17.2,z-66.8),8,1)
     const garden=.1*ramp(Math.hypot(x+31.5,z-69.3),6,1)
     const pub=(pubInterior(x,z)*.67+Math.max(porch,garden))*(1-.81*downstairs)
@@ -305,8 +307,19 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
       source=room.place[0]
       bearing=pan(u,v)
     }
+    // Keep the whole listening area at concert level. Blend back to
+    // the distant mix along the walk, without changing venue selection.
+    const band=source==='bandstand'
+    const proximity=band?ramp(distance,20,8):0
+    const audience=proximity*proximity*(3-2*proximity)
+    const level=band?lerp(.86*strength,2.05*(1-inside),audience):.68*strength
+    // Make space for the quartet without pumping on individual notes.
+    // Turning down the music restores the normal street and footstep mix.
+    const background=1-.48*audience*(1-inside)*ramp(prefs.music,0,40)
+    surroundings.gain.setTargetAtTime(background,t,.22)
+    send.gain.setTargetAtTime(background*(inside>.3?.24+.14*downstairs:covered?.37:.12),t,.09)
     const amount=strength*prefs.music*.01
-    music.set(amount*.68,.53*bearing,t,.14)
+    music.set(level*prefs.music*.01,.53*bearing,t,.14)
     tone.frequency.setTargetAtTime((560+5450*strength)*(1-.44*downstairs),t,.12)
     score(amount>.003?source:'')
   }
@@ -334,6 +347,7 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
   }
   // Set the gain immediately so the initial wingbeat survives slow frames.
   update.flutter=(x,z)=>{if(street?.flutter(x,z))update(0,null,true)}
+  update.silence=()=>score('')
   return update
 }
 
@@ -362,7 +376,10 @@ export function soundscape(camera,prefs,notice,getCars){
     const off=silent()
     if(!off&&context.state!=='running')context.resume().catch(()=>{})
     master.gain.setTargetAtTime(off?0:prefs.volume*.01,context.currentTime,off?.019:.057)
-    if(off)pauseTimer=setTimeout(()=>{if(silent())context.suspend().catch(()=>{})},132)
+    if(off){
+      update?.silence()
+      pauseTimer=setTimeout(()=>{if(silent())context.suspend().catch(()=>{})},132)
+    }
     else update?.(0,null,true)
   }
   function unlock(){

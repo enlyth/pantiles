@@ -26,7 +26,7 @@ for(const entry of readdirSync('public',{withFileTypes:true})){
     assets[key]=[mime,id]
   }
 }
-const license=['node_modules/three/LICENSE','public/CREDITS.txt','public/sounds/CREDITS.txt','public/cat/source.txt'].map(read).join('\n\n')
+const license=['node_modules/three/LICENSE','public/CREDITS.txt','public/sounds/CREDITS.txt','public/cat/source.txt','public/band/source.txt'].map(read).join('\n\n')
 const file=page
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)">/,(_,css)=>'<style>'+generated.get(css)+'</style>')
   .replace(/<script type="module"[^>]*src="([^"]+)"><\/script>/,(_,js)=>{

@@ -1,16 +1,4 @@
-// Original, quiet trio arrangement. Each row is a bass note, a close
-// four-note keyboard voicing and the tune on selected off-beats. Blank
-// phrases and longer rests leave room for the street to come through.
-const bars=[
-  [41,52,57,60,67,[69,72,74,72]], [38,53,60,64,69,[67,65]],
-  [43,53,58,62,69,[62,65,69]],    [36,52,58,62,69,[67]],
-  [41,52,57,60,67,[64,67,69]],    [45,55,60,64,71,[72,76,74]],
-  [46,57,62,65,72,[72,69]],       [36,52,58,62,67,[]],
-  [41,52,57,60,67,[69,72,74,72]], [38,53,60,64,69,[76,74]],
-  [43,53,58,62,69,[77,74,72]],    [36,52,58,62,69,[69,67]],
-  [45,55,60,64,71,[64,67,71]],    [38,54,60,63,69,[69,66]],
-  [43,53,58,62,69,[65,62]],       [36,52,58,62,69,[]]
-]
+import {bandScore,quarter,swingBar,swingCycle} from './bandScore.js'
 
 // A separate 3/4 set for the small stage upstairs at No. 72. Short
 // answers from the piano leave a little silence at every fourth bar.
@@ -91,13 +79,13 @@ function voice(ctx,base,overtones,decay,bend,noise){
     }
     a[i]=y*Math.min(1,t*230,(3.8-t)*10)
   }
-  return (out,time,key,level)=>{
+  return (out,time,key,level,exact=false)=>{
     const source=out.context.createBufferSource(),gain=out.context.createGain()
     source.buffer=note
     source.playbackRate.value=2**((key-base+(Math.random()-.5)*.058)/12)
     gain.gain.value=level*(.92+.15*Math.random())
     source.connect(gain).connect(out)
-    source.start(time+.009*Math.random())
+    source.start(exact?time:time+.009*Math.random())
   }
 }
 
@@ -116,7 +104,7 @@ export function trio(ctx,destination,{bass,keys,lead}){
   }
   const players=new Map()
   const styles={
-    bandstand:[0,86,0,1],pub:[8,78,-2,1],
+    pub:[8,78,-2,1],
     'The Grey Lady':[0,118,0,.72],
     'Odey’s':[2,76,2,.12],
     'Inside Duke of York':[12,81,-3,.68],
@@ -128,8 +116,46 @@ export function trio(ctx,destination,{bass,keys,lead}){
     'Mad Dog Taproom':[20,89,-5,.39]
   }
   let playing,brush,sax
+  let stage
+  function bandstand(now){
+    if(ctx.state!=='running')return
+    const {beat,notes}=bandScore()
+    // Express the visual clock at the audio output, compensating for
+    // queued samples when the browser reports presentation timestamps.
+    const stamp=ctx.getOutputTimestamp?.()
+    const latency=stamp?.performanceTime?
+      now-stamp.contextTime-(performance.now()-stamp.performanceTime)/1000:ctx.outputLatency
+    const present=beat+Math.max(0,Math.min(.25,latency||0))/quarter
+    if(!stage){
+      playing?.out.gain.setTargetAtTime(0,now,.022)
+      playing=null
+      stage=player(0)
+      stage.next=present
+    }
+    // Schedule a short horizon instead of starting a new bar every
+    // time a listener comes close. Never replay a missed measure.
+    const {out,next}=stage
+    const end=present+.48/quarter
+    for(const n of notes){
+      if(n.beat<next||n.beat>=end||n.beat<present-.09)continue
+      const at=now+Math.max(.005,(n.beat-present)*quarter)
+      if(n.part==='brush'){
+        brush??=snare(ctx)
+        brush(out,at,n.rate,n.level)
+      }else if(n.part==='sax'){
+        sax??=tenor(ctx)
+        sax(out,at,n.note,n.duration*quarter,n.level)
+      }else (n.part==='keys'?keys:bass)(out,at,n.note,n.level,true)
+    }
+    stage.next=Math.max(next,end)
+  }
   return venue=>{
     const now=ctx.currentTime
+    if(venue==='bandstand')return bandstand(now)
+    if(stage){
+      stage.out.gain.setTargetAtTime(0,now,.022)
+      stage=null
+    }
     if(!venue)return
     // A map jump can put us across town mid-bar. Keep queued notes at
     // their original venue, and let each arrangement keep its place.
@@ -145,12 +171,11 @@ export function trio(ctx,destination,{bass,keys,lead}){
     if(next>now+.48)return
     const beat=60/bpm
     const upstairs=venue==='The Grey Lady'
-    const score=upstairs?waltz:bars
-    const [low,a,b,c,d,tune]=score[bar%score.length]
     const t=Math.max(next,now+.015)
     current.next=t+(upstairs?3:4)*beat
-    current.bar=(bar+1)%(score.length*2)
+    current.bar=(bar+1)%(upstairs?waltz.length*2:swingCycle)
     if(upstairs){
+      const [low,a,b,c,d,tune]=waltz[bar%waltz.length]
       brush??=snare(ctx)
       brush(out,t+.016,.91,.092)
       brush(out,t+beat*1.018,1.14,.161)
@@ -169,28 +194,9 @@ export function trio(ctx,destination,{bass,keys,lead}){
       }
       return
     }
-    bass(out,t,low+shift,.295)
-    if(bar%4!==3)bass(out,t+beat*2,low+shift+(low>39?-5:7),.222)
-    const outside=venue==='bandstand'
-    if(outside){
-      brush??=snare(ctx)
-      brush(out,t+beat,1.08,.13)
-      brush(out,t+beat*3,.93,.116)
-      if(bar%4===2)brush(out,t+beat*3.66,1.32,.068)
-    }
-    const comp=(notes,start,s)=>notes.forEach((n,i)=>keys(out,start+i*.015,n+shift,s))
-    comp([a,b,c,d],t+beat*(bar%4===1?.57:.042),.101)
-    if(bar%4!==3)comp([b,d,c],t+beat*(bar%3?2.52:2.03),.061)
-    // In the second chorus the trio trades a few phrases with the keys.
-    if(melody&&(bar<16||bar%8>=4)){
-      const rhythm=bar%2?[.07,1.56,2.06]:[.54,1,2,2.58]
-      if(outside){
-        sax??=tenor(ctx)
-        tune.forEach((n,i)=>{
-          const duration=i+1<tune.length?rhythm[i+1]-rhythm[i]-.045:1.12
-          sax(out,t+beat*rhythm[i],n,beat*duration,.107-.011*i)
-        })
-      }else tune.forEach((n,i)=>lead(out,t+beat*rhythm[i],n+shift,melody*(.166-.019*i)))
+    for(const n of swingBar(bar,beat,shift,melody,false)){
+      const play=n.part==='keys'?keys:n.part==='bass'?bass:lead
+      play(out,t+n.beat*beat,n.note,n.level)
     }
   }
 }

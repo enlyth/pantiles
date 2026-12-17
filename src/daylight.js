@@ -212,6 +212,7 @@ const indirect=`
   float wrap=clamp(1.+1.18*dot(wn,arrival),.17,2.04);
   vec3 lampColor=mix(vec3(1.,.51,.21),tint,indoor);
   float power=lampFactor;
+  vec3 stageFill=vec3(0.);
   // On jazz evenings a pair of coloured washes meet below the bandstand
   // canopy. Keep the practical spill along the path and stairs amber.
   if(power>1.&&wp.x>-37.12&&wp.x<-27.92&&wp.z>3.31&&wp.z<10.51&&wp.y>2.51){
@@ -223,6 +224,12 @@ const indirect=`
     float rose=.5+.47*sin(stage.x*1.46+stage.y*.84);
     vec3 hue=mix(vec3(.095,.108,.84),vec3(.866,.061,.252),rose);
     lampColor=mix(lampColor,hue,mask*.94);
+    // Warm spots at the two outer downlights. The colour wash alone
+    // leaves the pianist and bassist in silhouette from the promenade.
+    vec3 spot=vec3(sign(stage.x)*2.12-stage.x,5.47-wp.y,-1.54-stage.y);
+    float direct=max(0.,dot(wn,normalize(spot)));
+    stageFill=vec3(1.,.79,.56)*mask*direct*smoothstep(1.45,2.65,edge.x)
+      *(1.-smoothstep(1.18,2.7,length(spot.xz)))*1.42;
   }
   // Let light from the town and the striped spill from the street lamps
   // pick out tread tops. Keep the vertical risers and shop walls darker.
@@ -231,7 +238,7 @@ const indirect=`
     skyLight+=moon*vec3(.094,.119,.164)*upward*(.63+.37*skyAccess);
     power*=1.+moon*.48*upward;
   #endif
-  vec3 practical=lampColor*field.w*mix(power,1.17,indoor)*wrap;
+  vec3 practical=lampColor*field.w*mix(power,1.17,indoor)*wrap+stageFill;
   if(indoor>0.&&wp.z>61.&&wp.x< -17.){
     vec3 fire=wp-vec3(-29.51,.161,68.677);
     float d2=dot(fire,fire);

@@ -25,6 +25,8 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 
 ## Explore
 
+Choose **Bandstand** on the map to hear the quartet. Watch the brush sweeps on the snare, the bassist shifting up the neck and the pianist rolling a chord. The tenor takes a break during the second chorus. The instruments follow the same [score](src/bandScore.js) as the music. Muting keeps the performance running and **Reduce motion** holds the players still. The [four rigged models](public/band/source.txt) come from Microsoft Rocketbox.
+
 Look down the Lower Walk and approach the pigeons on the brick paving. Listen for the flutter as they scatter, then watch where they land. The [ginger tabby](public/cat/source.txt) takes a turn along the café tables and can send the birds flying too. Stop nearby and watch for a glance in your direction. Up by the clock, a gust moves the lime trees and hanging signs together.
 
 Press **L** to reach dusk or night. Look up over Ripples for a figure crossing a lit window. Other rooms have lamps going on and off or the flicker of a television. By the railings on Nevill Street or along Frant Road, listen for passing tyres and watch the headlights sweep over the brickwork. **Reduce motion** pauses the animals, wind and upstairs activity and removes moving traffic.

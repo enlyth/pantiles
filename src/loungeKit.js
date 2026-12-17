@@ -61,7 +61,7 @@ function cymbal(g,x,z,h,r,lean,hat=false){
   pin(c,nickel,0,.081,0,.006,.052)
   box(c,nickel,0,.086,0,.029,.009,.013)
 }
-export function drumKit(g,x,z,yaw){
+export function drumKit(g,x,z,yaw,playing=false){
   const q=part(g,x,.003,z,yaw)
   // Wool stage mat, white line work, radial motifs and a brass border.
   print(q,'lounge drum mat',0,.007,0,1.853,1.711,509,471,(c,w,h)=>{
@@ -110,9 +110,18 @@ export function drumKit(g,x,z,yaw){
   const snare=stand(q,.397,-.079,.557,.167)
   const drum=part(snare,0,.626,0);drum.rotation.z=.09
   shell(drum,.169,.124)
-  for(const s of [-1,1])bar(drum,honey,[-.147,.095,.063*s],[.17,.098,-.104*s],.0053)
-  const seat=stand(q,-.039,-.531,.437,.195)
+  if(!playing)for(const s of [-1,1])bar(drum,honey,[-.147,.095,.063*s],[.17,.098,-.104*s],.0053)
+  const seat=stand(q,playing?.205:-.039,playing?-.617:-.531,.437,.195)
   pin(seat,jet,0,.478,0,.143,.071)
+  if(playing){
+    // The drummer straddles the snare, feet set towards the two pedals.
+    for(const pedal of [part(q,0,0,-.132),part(q,.571,0,-.343,.67)]){
+      box(pedal,jet,0,.022,0,.074,.024,.233)
+      box(pedal,nickel,0,.047,0,.057,.011,.198).rotation.x=-.112
+    }
+    bar(q,nickel,[0,.064,-.024],[0,.28,-.053],.004)
+    oval(q,skin,0,.28,-.049,.026,.03,.023)
+  }
   cymbal(q,-.438,.339,.984,.236,-.168)
   cymbal(q,.547,.263,1.167,.251,.159)
   cymbal(q,.666,-.23,.908,.166,-.031,true)
@@ -129,7 +138,7 @@ export function microphone(g,x,z,h,angle){
   wire(q,jet,[[0,h+.16,-.359],[.022,h+.084,-.292],[.037,h-.073,.013],
     [.016,.114,.006],[.041,.012,.097],[.231,.007,.131],[.311,.009,-.056],[.251,.006,-.267]],.0048,19)
 }
-export function keyboard(g,x,z,yaw){
+export function keyboard(g,x,z,yaw,playing=false){
   const p=part(g,x,0,z,yaw)
   // X frame, split sustain pedal, 88 notes and a two-page score.
   for(const z of [-.132,.132]){
@@ -144,7 +153,7 @@ export function keyboard(g,x,z,yaw){
   const q=part(p,0,.798,0,PI)
   padded(q,jet,0,0,0,1.376,.125,.383)
   box(q,maroon,0,.05,.058,1.271,.026,.031)
-  for(let i=0;i<52;i++){
+  if(!playing)for(let i=0;i<52;i++){
     const x=(i-25.5)*.02323
     box(q,key,x,.056,.124,.02236,.034,.149)
     if(i<51&&![1,4].includes(i%7))box(q,jet,x+.0116,.078,.093,.014,.028,.086)

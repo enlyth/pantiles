@@ -1,22 +1,16 @@
 // Upper Walk, with +z facing the audience. The deck is 55 cm above the walk.
 import * as T from 'three'
-import {box,bar,cyl,mesh,paint,PI} from './core.js'
+import {box,bar,cyl,mesh,paint,PI,sin,cos} from './core.js'
 import {hit} from './ground.js'
 import {part,ink,elm,turned,ring} from './pubJoinery.js'
 import {oval,pin,wire,padded} from './hattonsMaterials.js'
-import {drumKit,keyboard,stand} from './loungeKit.js'
+import {drumKit,keyboard} from './loungeKit.js'
 
 const chrome=paint(0xd7dbde,.23,.73),gold=paint(0xf6b947,.24,.64)
 const ebony=paint(0x191212,.32),maple=paint(0xeab773,.38)
 
-function upright(g){
-  // A folding cradle supports the bass, with its endpin on the deck.
-  for(const s of [-1,1]){
-    bar(g,ink,[s*.23,.017,.15],[s*.15,.017,-.34],.016)
-    bar(g,ink,[s*.15,.017,-.34],[0,.97,-.167],.014)
-    wire(g,ink,[[s*.12,.24,-.30],[s*.12,.24,-.05],[s*.12,.24,.099],[s*.12,.29,.14]],.015)
-  }
-  bar(g,ink,[-.15,.018,-.34],[.15,.018,-.34],.017)
+export function upright(g){
+  // The player balances the instrument on its rubber-tipped endpin.
   const q=part(g)
   q.rotation.x=-.065
   pin(q,chrome,0,.125,0,.009,.24)
@@ -51,12 +45,12 @@ function upright(g){
     bar(q,maple,[s*.068,.668,.109],[s*.042,.668,.206],.013)
   }
   box(q,maple,0,.668,.211,.156,.018,.027)
-  bar(q,varnish,[0,1.247,.081],[0,1.83,.058],.043)
+  bar(q,varnish,[0,1.247,.081],[0,1.83,.058],.034)
   // The board widens towards the bridge.
   const board=new T.Shape()
   board.moveTo(-.066,.814);board.lineTo(-.027,1.802)
   board.lineTo(.027,1.802);board.lineTo(.066,.814)
-  mesh(q,new T.ExtrudeGeometry(board,{depth:.027,bevelEnabled:false}),ebony,0,0,.238).rotation.x=-.09
+  mesh(q,new T.ExtrudeGeometry(board,{depth:.027,bevelEnabled:false}),ebony,0,0,.254).rotation.x=-.097
   padded(q,varnish,0,1.884,.062,.078,.211,.08).rotation.x=-.23
   oval(q,varnish,0,2.01,.063,.062,.071,.062)
   for(const s of [-1,1]){
@@ -71,18 +65,41 @@ function upright(g){
   for(const i of [-1.5,-.5,.5,1.5]){
     const bridge=[i*.027,.678,.227],nut=[i*.015,1.795,.111]
     bar(q,chrome,[i*.022,.456,.181],bridge,.0018,5)
-    bar(q,chrome,bridge,nut,.0018,5)
+    // The vibrating length between these points is posed in strings.js.
     bar(q,chrome,nut,[Math.sign(i)*.038,Math.abs(i)>1?1.835:1.924,.076],.0018,5)
   }
 }
 
-function tenor(g){
-  // Tenor sax on a short tripod, with a recurved neck and upturned bell.
-  stand(g,0,-.112,.603,.238,ink)
+// Smoked lenses, slim lower rims and a dark acetate brow. Coordinates
+// are relative to the tenor player's head in the neutral pose.
+export function spectacles(g){
+  const frame=paint(0x281b16,.26,.19)
+  const rim=paint(0xb49b73,.27,.62)
+  const glass=new T.MeshStandardMaterial({color:0x302523,transparent:true,
+    depthWrite:false,opacity:.71,roughness:.16,metalness:.14,side:T.DoubleSide})
+  wire(g,rim,[[-.013,.102,.124],[0,.107,.13],[.013,.102,.124]],.00155)
   for(const s of [-1,1]){
-    wire(g,ink,[[0,.593,-.112],[s*.054,.593,-.031],[s*.054,.593,.05]],.009)
-    bar(g,ink,[0,.246,-.112],[s*.063,.211,.117],.01)
+    const q=part(g,s*.036,.094,.119,s*.18)
+    const shape=new T.Shape()
+    const edge=[]
+    for(let i=0;i<=40;i++){
+      const a=2*PI*i/40
+      const x=.029*cos(a)*(1+.1*sin(a)),y=.022*sin(a)
+      edge.push([x,y,0])
+      if(!i)shape.moveTo(x,y)
+      else shape.lineTo(x,y)
+    }
+    mesh(q,new T.ShapeGeometry(shape),glass)
+    wire(q,rim,edge,.0011,40)
+    wire(q,frame,edge.slice(0,21),.00265,20)
+    wire(g,frame,[[s*.062,.101,.113],[s*.069,.1,.108],[s*.073,.096,.066],
+      [s*.079,.092,.002],[s*.079,.077,-.016]],.00235)
+    oval(q,rim,s*.027,.009,.0024,.002,.001,.0009)
   }
+}
+
+export function tenor(g){
+  // Recurved neck, keys and upturned bell.
   cyl(g,gold,0,.577,0,.05,.015,.657,18)
   wire(g,gold,[[0,.253,0],[0,.19,.021],[0,.154,.092],[0,.186,.164],[0,.253,.194]],.053,22)
   const bell=part(g,0,.24,.19)
@@ -92,7 +109,8 @@ function tenor(g){
   ring(bell,gold,0,.293,0,.103,.004,28)
   pin(bell,0x482409,0,.167,0,.052,.004)
   wire(g,gold,[[0,.905,0],[0,.944,-.023],[0,.973,-.135],[0,1.024,-.18],[0,1.038,-.243]],.015,18)
-  bar(g,ebony,[0,1.038,-.237],[0,1.025,-.331],.014)
+  bar(g,ebony,[0,1.038,-.237],[0,1.025,-.331],.012)
+  for(const z of [-.267,-.278])bar(g,gold,[0,1.034,z],[0,1.033,z-.004],.0137)
   for(const s of [-1,1]){
     bar(g,gold,[s*.061,.23,.031],[s*.031,.834,.031],.005)
     for(let i=0;i<4;i++){
@@ -100,13 +118,23 @@ function tenor(g){
       oval(bell,gold,s*.052,y-.24,0,.013,.034,.034)
     }
   }
-  for(let i=0;i<10;i++){
-    const y=.296+.055*i,x=(i%2?1:-1)*(.053-.003*i)
-    bar(g,gold,[x,y,.03],[0,y,.056],.005)
-    pin(g,gold,0,y,.043,.022,.031,true)
-    pin(g,0xfff6d6,0,y,.061,.011,.006,true)
+  for(let i=0;i<14;i++){
+    const y=.294+.039*i,x=(i%2?1:-1)*(.054-.0019*i)
+    const r=.023-.00076*i,z=.056-.00184*i
+    bar(g,gold,[x,y,.03],[0,y,z],.0033)
+    pin(g,gold,0,y,z-.011,r,.019,true)
+    pin(g,gold,0,y,z,r+.002,.004,true)
+    pin(g,0x9b6d2e,0,y,z+.003,r*.76,.002,true)
+    if(i%3===0)pin(g,gold,x,y,.03,.006,.014)
+  }
+  for(const s of [-1,1]){
+    for(const [x,h] of saxKeys(s)){
+      bar(g,gold,[s*.035,h,.028],[x,h,.058],.0036)
+      pin(g,gold,x,h,.06,.011,.006,true)
+    }
   }
 }
+export const saxKeys=s=>[[s*.022,.717],[s*.017,.69],[s*.026,.668]].map(([x,y])=>[x,s>0?y:y-.19])
 
 function vocal(g){
   // Ribbed chrome grille, swivel yoke and weighted round base.
@@ -129,11 +157,11 @@ function vocal(g){
 
 // Centre, yaw and footprint on the deck, shared by the scenery, contact
 // shadows and walking bounds. Keep the approach from the stairs clear.
-const stations={
+export const stations={
   kit:[0,-1.435,0,2.49,1.846],
   keys:[-2.46,-.603,.79,1.403,1.08],
-  bass:[2.37,-.098,-.62,.72,.63],
-  horn:[-.98,.788,1.02,.55,.6],
+  bass:[2.37,-.098,-.62,1.1,1.12],
+  horn:[-.98,.788,.36,.78,1.04],
   mic:[.91,.673,-.27,.32,.32]
 }
 
@@ -141,10 +169,24 @@ export function shadeDeck(c){
   c.save()
   c.translate(512,512)
   c.scale(1024/7.8,-1024/5.3)
-  for(const [x,z,yaw,w,d] of Object.values(stations)){
+  const soles={horn:[[.158,-.074,.18],[-.167,-.224,-.38]],bass:[[.003,-.344,.5],[-.408,-.264,-.063]]}
+  for(const [name,[x,z,yaw,w,d]] of Object.entries(stations)){
     c.save()
     c.translate(x,z)
     c.rotate(-yaw)
+    for(const [u,v,a] of soles[name]??[]){
+      c.save()
+      c.translate(u,v)
+      c.rotate(-a)
+      c.translate(0,.062)
+      c.scale(.133,.246)
+      const shadow=c.createRadialGradient(0,0,.25,0,0,1)
+      shadow.addColorStop(0,'#0e0908ca')
+      shadow.addColorStop(1,'#0e090800')
+      c.fillStyle=shadow
+      c.fillRect(-1,-1,2,2)
+      c.restore()
+    }
     c.scale(w*.88,d*.88)
     const shade=c.createRadialGradient(0,0,0,0,0,1)
     shade.addColorStop(0,'#100b095c')
@@ -166,9 +208,9 @@ export function outdoorSet(stage){
   const riser=station(stations.kit)
   box(riser,0x262629,0,.146,0,2.46,.292,1.82)
   box(riser,ink,0,.307,0,2.49,.03,1.846)
-  drumKit(part(riser,0,.322,0),0,0,0)
-  keyboard(station(stations.keys),0,.319,0)
-  upright(station(stations.bass))
-  tenor(station(stations.horn))
+  drumKit(part(riser,0,.322,0),0,0,0,true)
+  keyboard(station(stations.keys),0,.319,0,true)
+  station(stations.bass)
+  station(stations.horn)
   vocal(station(stations.mic))
 }

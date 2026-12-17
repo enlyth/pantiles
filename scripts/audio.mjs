@@ -181,6 +181,8 @@ try{
   // Cross the open apron in front of the saxophone and microphone.
   await pose(-32.52,5.18);await move(2.04)
   await wait(record?12100:2100)
+  // Arriving mid-chorus can put the tenor in a written four-bar rest.
+  await pg.waitForFunction(()=>probe.events.some(e=>e.kind==='reed'),null,{timeout:18500})
   const stage=await capture('stage')
   assert(stage.steps.length&&stage.steps.every(n=>n>10.05&&n<13.25))
   assert(stage.groups('note').some(e=>Math.abs(e.duration-.56)<.001),'Brushes should play at the bandstand')
