@@ -7,7 +7,6 @@ import {ground,hit,disc} from './ground.js'
 import {pavement} from './paving.js'
 import {rearPaving} from './church.js'
 import {mahogany,elm,timber} from './pubJoinery.js'
-import {flowers} from './architecture.js'
 import {iron,lead,ivory,brass,blockStone,render,roofTile,artwork,plate,caption,wallFrame,masonry,
   slabRoof,elevation,pipe,stack} from './masonry.js'
 
@@ -23,7 +22,6 @@ const ball=(g,m,x,y,z,r,h=r,d=r)=>{
 const between=([x,z],[X,Z],t)=>[lerp(x,X,t),lerp(z,Z,t)]
 const lintel=paint(0xdedacf,.67)
 const centre=(g,y,z,w,h,d,m)=>box(g,m,g.len/2,y,z,w,h,d)
-const foliage=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.8})
 
 // The two hinge posts are on different levels. The gates meet at a
 // horizontal latch while the lower rail clears the rising setts.
@@ -100,32 +98,6 @@ function signpost(parent,x,z){
   }
   disc(x,z,.139)
 }
-function trough(g,a,b,k){
-  const [x,z]=between(a,b,.5),rot=-Math.atan2(b[1]-a[1],b[0]-a[0])
-  const w=Math.hypot(b[0]-a[0],b[1]-a[1])-.34
-  const q=place(g,group(),x,ground(x,z),z,rot)
-  hit(x,z,w+.049,.577,rot)
-  box(q,green,0,.35,0,w,.527,.509)
-  for(const s of [-1,1]){
-    box(q,green,s*(w/2-.139),.071,0,.159,.165,.437)
-    const f=place(q,group(),0,.349,s*.257,s<0?PI:0)
-    for(const t of [-1,1]){
-      box(f,green,t*(w*.5-.046),0,0,.086,.52,.035)
-      box(f,green,0,t*.219,0,w,.067,.039)
-      box(f,bronze,0,t*.175,0,w-.17,.01,.024)
-      for(const r of [-1,1])ball(f,bronze,t*(w*.5-.049),r*.217,.023,.013)
-    }
-    caption(f,'THE  PANTILES',0,0,.025,1.021,.182,'#213633','#e3c489',{track:.041})
-  }
-  box(q,sable,0,.622,0,w+.057,.073,.573)
-  box(q,0x40372d,0,.656,0,w-.027,.013,.47)
-  const rand=random(k)
-  for(const s of [-1,1]){
-    const box=mesh(q,flowers(w-.153,rand),foliage,0,.764,s*.103)
-    box.rotation.y=s<0?PI:0
-    box.scale.set(1.04,1.25,1.32)
-  }
-}
 // Right jamb of the bank’s clipped doorway.
 const flank=[110.417,17.7],returnPost=[109.8824,20.0742],left=[107.832,20.444],right=[105.264,23.881]
 const wing=[107.095,25.248],knuckle=[107.464,26.302],elbow=[107.106,28.793],end=[105.533,28.78]
@@ -144,8 +116,6 @@ function gate(parent){
   cyl(q,gilt,.164,.76,.061,.027,.027,.12,10)
   box(q,bronze,.006,.977,.038,.117,.044,.052)
   for(const [a,b] of [[flank,returnPost],[returnPost,left],[right,wing],[wing,knuckle],[knuckle,elbow],[elbow,end]])panelRun(g,a,b)
-  trough(g,returnPost,left,675)
-  trough(g,right,wing,318)
   signpost(g,107.509,20.294)
 }
 
@@ -314,11 +284,11 @@ function bedroom(g){
   box(g,0xb5a386,w/2,.437,-1.911,1.561,.018,2.907)
   for(const s of [-1,1])box(g,0x704c37,w/2+.667*s,.448,-1.911,.039,.008,2.794)
 }
-function boutique(q){
+const textiles=[0xb68886,0xd2c2ab,0xabc1b2,0xe3d5be,0x80969f,0xbfac81,0x853e52,0x6a7867]
+function fabricShop(q){
   const d=6.425,w=q.len
   shopFloor(q,.151,2.924,[[0,0],[w,0],[w,-d],[-.659,-d],[-.837,-1.622]],[1,2])
-  // Low cabinets follow the two sides. The angled door looks down a real
-  // aisle towards a wall of jewellery cases, with a till off to one side.
+  // Folded lengths of cloth line the cabinets behind the till.
   for(const [x,z,yaw,length] of [[2.51,-5.986,0,4.479],[4.523,-3.393,-PI/2,4.458]]){
     const p=place(q,group(),x,0,z,yaw)
     dresser(p,0,0,length,.15)
@@ -333,14 +303,9 @@ function boutique(q){
       for(let j=0;j<3;j++){
         const y=1.026+.462*j
         box(p,gilt,t,y,.043,1.441,.032,.299)
-        for(let k=0;k<4;k++){
-          const x=t+(k-1.5)*.323
-          if(j===1&&k%2===0)jewellery(p,x,y+.017,.038,i+k)
-          else{
-            box(p,j%2?enamel:0x69403a,x,y+.063,.061,.22,.092,.16)
-            box(p,gilt,x,y+.112,.066,.197,.009,.155)
-            box(p,j%2?enamel:0x764d43,x,y+.141,.055,.218,.054,.172)
-          }
+        for(const side of [-1,1])for(let k=0;k<3;k++){
+          const m=textiles[(i+2*j+k+side+1)%textiles.length]
+          box(p,m,t+.337*side,y+.078+k*.112,.061,.586,.107,.227)
         }
       }
     }
@@ -351,7 +316,6 @@ function boutique(q){
   box(till,sable,.563,.934,0,.382,.183,.316)
   box(till,ink,.563,1.083,0,.319,.158,.221)
   box(till,0x86999d,.563,1.088,.119,.258,.102,.011)
-  for(let k=0;k<3;k++)jewellery(till,-.813+.35*k,.853,0,k+5)
   box(q,0x81634b,1.595,.161,-2.588,1.751,.018,2.317)
 }
 const panes=[]
@@ -470,53 +434,68 @@ function jewellery(g,x,y,z,k){
   ball(q,gem[k%4],0,.112,.086,.016,.023,.012)
   box(q,ivory,.077,.045,.101,.052,.029,.004).rotation.x=-.31
 }
-function jeweller(g,corner=false){
+// The May view shows an unlettered, muted pink fascia and lamps amongst
+// the fabric samples. The chamfer still carries the original street plate.
+const mauve=paint(0x775e65,.56)
+const shade=new T.CylinderGeometry(.169,.238,.228,36,1,true)
+const rim=shade.attributes.position
+for(let i=0;i<rim.count;i++){
+  const angle=Math.atan2(rim.getZ(i),rim.getX(i))
+  rim.setY(i,rim.getY(i)-.028*cos(6*angle))
+}
+shade.computeVertexNormals()
+const shades=[0xffb14d,0xc2234b].map(color=>{
+  const mat=new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.56,side:T.DoubleSide})
+  mat.userData.light='pendant'
+  return mat
+})
+function fabricWindow(g,corner=false){
   const w=g.len
   const [left,right]=g.ends
-  const sill=.834,lid=2.936
+  const sill=.681,lid=2.936
   if(corner){
-    doorSet(g,w/2,.169,w-.419,2.427,rosewood)
+    doorSet(g,w/2,.169,w-.419,2.427,sable)
     for(const s of [-1,1]){
-      box(g,rosewood,w/2+s*(w/2-.143),1.44,-.089,.251,2.9,.467)
-      ribbedPier(g,w/2+s*(w/2-.116),teal,lid,.227,.188)
+      box(g,sable,w/2+s*(w/2-.143),1.44,-.089,.251,2.9,.467)
+      ribbedPier(g,w/2+s*(w/2-.116),mauve,lid,.227,.188)
     }
     plate(g,pane(4),w/2,2.77,-.083,w-.347,.415)
     centre(g,.096,.002,w,.099,.18,blockStone)
   }else{
-    displayBase(g,teal,sill,3)
+    displayBase(g,mauve,sill,3)
+    centre(g,sill,.081,w,.081,.217,sable)
     plate(g,glass,w/2,(lid+sill)/2,.054,w-.03,lid-sill)
-    for(const y of [sill+.101,sill+.592,sill+1.135]){
-      centre(g,y,-.223,w-.106,.037,.463,0x665446)
-      centre(g,y,-.017,w-.127,.018,.028,brass)
-    }
+    const width=(w-.184)/3
     for(let j=0;j<=3;j++){
-      const x=.092+(w-.184)*j/3
-      box(g,teal,x,1.855,.086,j%3===0?.184:.056,2.258,.13)
-      if(j===3)continue
-      const mid=x+(w-.184)/6
-      caption(g,'GLITTERATI',mid,2.756,-.006,(w-.184)/3-.033,.378,'#c7bcac','#504437',
-        {border:false,size:.589,font:'Arial,sans-serif',track:.073})
-      box(g,lamp,mid,2.517,-.211,.764,.038,.058)
-      for(const s of [-1,1])box(g,bronze,mid+.354*s,2.722,-.209,.012,.392,.016)
-      for(let k=0;k<4;k++){
-        const u=mid+(k-1.5)*.302,n=k+j*4
-        jewellery(g,u,1.445,-.183,n)
-        if(k!==j)jewellery(g,u,1.988,-.203,n+3)
-        const p=place(g,group(),u,.994,-.203,n*.074-.291)
-        box(p,n%2?ink:enamel,0,0,0,.236,.064,.173)
-        for(const s of [-1,1]){
-          box(p,n%2?enamel:ink,s*.052,.041,0,.084,.028,.104)
-          cyl(p,brass,s*.052,.058,0,.024,.024,.011,8)
-          ball(p,gem[(n+2)%4],s*.052,.067,0,.013)
+      const x=.092+width*j
+      box(g,sable,x,(sill+lid)/2,.086,j%3===0?.184:.056,lid-sill,.13)
+      if(j===3)break
+      const mid=x+width/2
+      box(g,textiles[3+j],mid,.418,.123,width-.253,.314,.013)
+      if(j===1){
+        for(let k=0;k<18;k++){
+          box(g,ivory,mid,2.878-.078*k,-.731,width-.091,.065,.035).rotation.x=-.36
         }
+        for(const s of [-1,1])box(g,sable,mid+s*.465,2.216,-.729,.012,1.43,.014)
+      }else{
+        cyl(g,brass,mid,1.327,-.457,.017,.017,.947,10)
+        cyl(g,brass,mid,.868,-.457,.141,.141,.038,16)
+        mesh(g,shade,shades[left&&j===2?1:0],mid,1.755,-.457)
+        ball(g,lamp,mid,1.759,-.457,.072)
+      }
+      const samples=place(g,group(),mid,.862,-.355)
+      samples.rotation.x=.441
+      box(samples,sable,0,0,0,width-.153,.072,.72)
+      for(let k=0;k<6;k++){
+        const dx=(width-.174)/6,u=(k-2.5)*dx
+        box(samples,textiles[(k+j*3)%textiles.length],u,.077,0,dx-.008,.078,.679)
+        box(samples,ivory,u,.119,.169,dx-.028,.007,.096)
       }
     }
   }
-  band(g,teal,3.296,.784,-.148,.192,left,right)
-  band(g,teal,2.935,.057,-.106,.226,left,right)
-  band(g,lead,3.721,.084,-.063,.243,left,right)
-  caption(g,corner?['GLITTERATI','~DESIGNER JEWELLERY']:'GLITTERATI',w/2,3.298,.225,w-.149,.673,
-    '#407c7d','#f2eee2',{border:false,size:corner?.83:.72,font:'Arial,sans-serif',track:.073})
+  band(g,mauve,3.296,.784,-.148,.192,left,right)
+  band(g,sable,2.935,.116,-.106,.226,left,right)
+  band(g,sable,3.721,.084,-.063,.243,left,right)
   const x=corner?w/2:left?w-1.396:1.395
   const cuts=[[x,4.123,1.075,1.975,'void'],[x,6.986,1.056,1.297,'void']]
   elevation(g,plaster,3.748,9.155,cuts)
@@ -853,9 +832,9 @@ function terrace(g,footprints){
   const p=make(townhouse,head,0,turn,'And So To Bed')
   const c=make(head,alley,turn,0,'And So To Bed corner')
   const t=make(frontage,townhouse,0,0,'3 The Pantiles')
-  const left=make(side,door,0,a,'Glitterati return')
-  const entry=make(door,tip,a,b,'Glitterati entrance')
-  const right=make(tip,frontage,b,0,'Glitterati')
+  const left=make(side,door,0,a,'No. 1 return')
+  const entry=make(door,tip,a,b,'No. 1 entrance')
+  const right=make(tip,frontage,b,0,'No. 1')
   andSoToBed(p,5)
   // Finish with a corner stile just inside the wall of Pink Alley.
   c.len-=.093
@@ -863,10 +842,10 @@ function terrace(g,footprints){
   box(c,green,c.len-.034,1.809,.058,.213,3.833,.136)
   andSoToBed(c,1)
   numberThree(t)
-  boutique(right)
-  jeweller(left)
-  jeweller(entry,true)
-  jeweller(right)
+  fabricShop(right)
+  fabricWindow(left)
+  fabricWindow(entry,true)
+  fabricWindow(right)
   const backA=[97.611,29.662],backB=[94.727,27.507]
   const roofs=[
     [8.439,[townhouse,head,alley,[85.24,22.14],[92.56,27.1],backB]],

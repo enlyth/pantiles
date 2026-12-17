@@ -1,11 +1,12 @@
 import * as T from 'three'
+import {hedgeBuilder,leafLitter} from './west.js'
 import {upperLinks} from './swan.js'
 import {brick as redBrick,blockStone,masonry,brass,lead,caption} from './masonry.js'
 import {plank} from './timber.js'
 import {pavement} from './paving.js'
-import {box,bar,cyl,group,mesh,place,paint,pbr,PI,lerp} from './core.js'
+import {textureFile,random,box,bar,cyl,group,mesh,place,paint,pbr,PI,lerp} from './core.js'
 import {ground,upper,lower,hit,disc} from './ground.js'
-import {lamp,planter,bollard,railing} from './furniture.js'
+import {railing} from './furniture.js'
 
 const iron=paint(0x222729,.41,.38)
 function plate(text){
@@ -27,7 +28,7 @@ function sign(g,text,x,y,z,angle,w){
   box(o,iron,0,0,0,w,w*.193,.046)
   mesh(o,new T.PlaneGeometry(w,w*.193),plate(text),0,0,.026)
 }
-// A recessed pair of ledged gates between the Corn Exchange and Maddisons.
+// A recessed pair of ledged gates between the Corn Exchange and Royal Victoria House.
 // Stop where the leaves meet the stone threshold. The little court beyond
 // still has depth when seen through the grating over the doors.
 function goodsEntrance(g){
@@ -76,7 +77,7 @@ export function streets(g,plant){
     const z=(i===6||i===7?-54:-43)+5*Math.cos(i)
     plant(-90+i*11,z,1.55+i%3*.18,true)
   }
-  for(const [x,z] of [[141.6,15.5],[-92,-3],[-93,13],[63,33]])plant(x,z,1.26,true)
+  for(const [x,z] of [[141.6,15.5],[63,33]])plant(x,z,1.26,true)
   const park=pbr('gravelly_sand',0x779755)
   box(g,park,0,.2,-67,240,.67,50)
   const stone=pavement(pbr('stone_pavers',0xeae7e2,.36),'stone_pavers',.7)
@@ -87,28 +88,29 @@ export function streets(g,plant){
   brick.color.setRGB(1.7,1.79,1.73)
   const angle=-Math.atan2(6.73,51)
   for(let k=0;k<51;k++){
-    const x=-69+k+.5,z=lerp(17.7,24.43,(x+69)/51)-.83,y=lower(x,z)
+    const x=-69+k+.5,z=lerp(17.7,24.43,(x+69)/51)-1.07,y=lower(x,z)
     const o=place(g,group(),x,y,z,angle)
-    const slab=new T.BoxGeometry(1.012,.13,1.9)
+    const slab=new T.BoxGeometry(1/Math.cos(angle),.13,2.67)
     const uv=slab.attributes.uv
-    for(let i=0;i<uv.count;i++)uv.setXY(i,(k+uv.getX(i))/4,uv.getY(i)*.475)
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(k+uv.getX(i))/4,uv.getY(i)*.6675)
     mesh(o,slab,brick,0,.006,0)
-    box(o,stone,0,.004,-.96,1.005,.144,.15)
+    box(o,stone,0,.004,-1.35,1/Math.cos(angle),.144,.15)
   }
-  for(const [a,b] of [[-45.5,-40.5],[-37.5,-25]]){
-    const x=(a+b)/2,z=lerp(21.6,24.4,(x+46)/27.6)-.64
-    place(g,railing(b-a),x,lower(x,z)+.065,z,-.1)
-    hit(x,z,b-a,.07,-.1)
+  for(const [a,b] of [[-45.8,-41.79],[-39.8,-28.17],[-25.21,-18.6],[-15.56,-12.13],[-8.57,-4.34]]){
+    const x=(a+b)/2,corn=x> -18,angle=corn?.0176:-.1011
+    const z=(corn?lerp(24.1,23.88,(x+16.6)/12.5):lerp(21.6,24.4,(x+46)/27.6))-.81
+    const y=lower(x,z),length=(b-a)/Math.cos(angle)
+    box(g,iron,x,y+.102,z,length,.267,.191,angle)
+    place(g,railing(length),x,y+.222,z,angle)
+    hit(x,z,length,.19,angle)
   }
-  // The western tip of the promenade
-  for(const [x,z] of [[-83,7.7],[-83,-.5]]){
-    place(g,lamp(),x,ground(x,z),z);disc(x,z,.13)
-  }
-  for(const [x,z] of [[-82,7],[-82,5.7],[-82,4.4],[-82,3.1],[-82,1.8],[-82,.5]]){
-    place(g,bollard(),x,ground(x,z),z);disc(x,z,.11)
-  }
-  place(g,planter({seed:-616}),-76.9,ground(-76.9,7.7),7.7);disc(-76.9,7.7,.38)
-  for(const [x,z,w,a,text] of [[-62,10.518,1.24,0,'UPPER WALK'],[-14,10.53,1.25,0,'LOWER WALK'],[54,-.232,1.45,0,'BATH SQUARE'],[33.64,-.232,1.27,0,'FISH MARKET']]){
+  // Clipped hedge across the gap between Sussex House and the old hotel.
+  const leaf=new T.MeshStandardMaterial({map:textureFile('trees/foliage.webp'),alphaTest:.45,
+    side:T.DoubleSide,roughness:.94,vertexColors:true})
+  const hedge=hedgeBuilder(g,random(51053),leaf,leafLitter())
+  hedge(-50.28,19.38,-46.14,19.91,1.26,2.13,.07)
+  hedge(-51,19.29,-50.21,19.37,.861,.64,.06)
+  for(const [x,z,w,a,text] of [[54,-.232,1.45,0,'BATH SQUARE'],[33.64,-.232,1.27,0,'FISH MARKET']]){
     sign(g,text,x,upper(x)-.25,z,a,w)
     if(z<0)hit(x,z,w,.045,a,false)
   }

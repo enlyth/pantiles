@@ -49,10 +49,8 @@ function rearEntry(g){
     lampBracket(q,front+s*2.453,3.411,.064)
     box(q,ivory,front+s*1.911,5.038,.422,.166,3.987,.121)
   }
-  box(q,ivory,front,3.294,.517,4.13,.559,.494)
-  caption(q,'SHOPPING CENTRE',front,3.31,.77,3.882,.485,'#e7ddcc','#553233',{font:'Arial',track:.049,border:false,size:.53})
-  box(q,0x713331,front,4.122,.507,4.22,.994,.538)
-  caption(q,'The Corn Exchange',front,4.127,.779,4.147,.959,'#7b343a','#f4ead5',{size:.486})
+  // The April 2026 rear entrance has a plain white spandrel.
+  box(q,ivory,front,3.855,.517,4.13,1.669,.494)
   glazedBay(q,front,4.703,3.66,2.234,3).position.z=.423
   // Semicircular plaster pediment with the wheel of recessed rosettes.
   const top=place(q,group(),front,6.859,.446)
@@ -250,12 +248,7 @@ function rearTerrace(g){
   elevation(head,honey,-1.066,4.017,[[1.917,-.586,1.469,2.664,'service']])
   elevation(wallFrame(g,-37.883,40.07,-37.883,35.228,true),brick,-1.016,4.066)
   pitched(g,-42.279,35.147,-42.279,40,4.061,4.446,1.042)
-  const old=wallFrame(g,-68.889,28.846,-47.443,34.295,true)
-  const sash=[]
-  for(let i=0;i<8;i++)for(let j=0;j<3;j++)sash.push([1.476+i*2.676,.171+3.07*j,1.278,1.776,'sash'])
-  elevation(old,honey,-1.325,9.44,sash,{soldiers:true})
-  for(const x of [.135,7.078,17.563])pipe(old,x,-.451,9.544)
-  box(old,lead,old.len/2,9.468,.149,old.len,.137,.291)
+  // The tile-hung backs beyond the gate are part of the Linden Park return.
 }
 export function exchange(g,footprints){
   footprints.push(hall(g),[[-31,36],[-14.52,35],[-14.5,49],[-32,50]],

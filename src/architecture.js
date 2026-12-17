@@ -6,6 +6,7 @@ import {opening,clearPane} from './dukeEntry.js'
 import {fishRoom} from './dukeRoomsFish.js'
 import {shopRoom} from './shopRooms.js'
 import {textureFile} from './core.js'
+import {victoriaFront,victoriaLevel,cornFront,terraceDoor} from './lowerHouses.js'
 import {hangingBasket} from './furniture.js'
 
 // All dimensions in metres. Street is +Z. The upper walk arcade is built
@@ -45,6 +46,9 @@ const css = c => '#'+new T.Color(c).getHexString()
 // Shop identities from the street photographs. Frame, lettering, fascia, lettering style.
 // Some signboards are a different colour to the paint on the door and stallrisers.
 const fronts={
+  'La Casa Vecchia':[0x272420,0x292925,0xf8f5ec,'serif'],
+  'The Pantiles News':[0xece8da,0x223629,0xf8f5ec,'serif'],
+  'Taw':[0xf4eee4,0x242627,0xf5f1e8,'serif'],
   'Catherine Hills':[0xf4f1e8,0x393735,0xf4f1e8,'hills'],
   'Collared':[0x73442e,0xf5be5c,0x724531,'gilt'],
   'Eggs Eleven':[0x272a32,0xf9f4e8,0x211e21,'eggs'],
@@ -642,7 +646,8 @@ export function building({
   // The survey envelope of the Bath House overlaps the upper stair
   // landing at Framptons. Keep the party wall continuous to the roof.
   if(bath)d=8.512
-  const special=corn||victoria||bath, blackSash=victoria||(!bath&&/house|duke|hotel|frampton|jenner/i.test(name))
+  const sussex=name==='Sussex House',society=name==='Tunbridge Wells Art Society',houses=sussex||society
+  const special=corn||victoria||bath, blackSash=victoria||(!bath&&/duke|hotel|frampton|jenner/i.test(name))
   const camera=name==='Pantiles Cameras',cocktail=name==='Charlotte’s'
   const eggs=number===11,pet=number===9,ripples=number===13,sweets=number===15
   const kitchen=/mottram/i.test(name)&&!!number,jewel=number===39,jenner=number===43
@@ -659,7 +664,7 @@ export function building({
   if (victoria) floors=4
   if (bath||duke) floors=2
   const grand=arcade&&floors===4&&bay
-  const half=w/2, first=3.95, rise=duke?2.5:bath?3.8:victoria?3.24:grand?3.094:pet?3.15:eggs?3.35:ripples?3.18:bakehouse?2.615:2.72+rng()*.38
+  const half=w/2, first=3.95, rise=duke?2.5:bath?3.8:victoria?3.24:sussex?3:society?2.82:grand?3.094:pet?3.15:eggs?3.35:ripples?3.18:bakehouse?2.615:2.72+rng()*.38
   const H=first+(floors-1)*rise
   const store=shopColor??pick(frames)
   const ink=trim??(new T.Color(store).g>.4?0x222a2b:pick([0xede1c4,0xf9f3db,0xdabc83]))
@@ -677,7 +682,7 @@ export function building({
   const frame=blackSash?iron:cream
   const darkSill=blackSash&&!duke||clapboard||corn
   const roofParapet=grand||eggs||ripples||sweets||number===33||number===35||number===37||jewel||
-    pediment||special||(!pet&&!clapboard&&!duke&&rng()<.34)
+    pediment||special||houses||(!pet&&!clapboard&&!duke&&rng()<.34)
   // Preserve the independent sequence of blinds and window layouts
   // after removing the former shop panorama selection.
   rng()
@@ -688,12 +693,13 @@ export function building({
     // A hollow surround. The previous solid frame ended 2.5 mm behind
     // the glass, less than a depth step across the street on some GPUs.
     // Keep every backing well away from the pane, even on the small sashes.
-    if(shade!=='taproom')box(0,0,.006,W+.065,height+.075,.032,outer===iron?iron:0x756f65,g)
+    if(shade!=='taproom'&&shade!=='house')box(0,0,.006,W+.065,height+.075,.032,outer===iron?iron:0x756f65,g)
     for(const s of [-1,1]){
       box(s*(W-surround)/2,0,.062,surround+.003,height,.093,outer,g)
       box(0,s*(height-.075)/2,.062,W-2*surround,.078,.093,outer,g)
     }
     if(shade==='taproom')face(0,0,.066,W-2*surround+.008,height-.143,clearPane,g)
+    else if(shade==='house')face(0,0,.095,W-2*surround,height-.15,glass(0),g)
     else face(0,0,.095,W-2*surround,height-.15,glazing(shade,true),g)
     box(0,-height/2-.01,.11,W+.17,.085,.21,darkSill?iron:cream,g)
     if (details) {
@@ -1439,7 +1445,7 @@ export function building({
   }
 
   function arcadeBrand(){
-    if(!arcade||!front||/buzz/i.test(name))return
+    if(!arcade||!front||/buzz|la casa|pantiles news|^taw$/i.test(name))return
     // The beam and rail span a whole row. Account for its common datum where
     // a shopfront stands a few centimetres above or below its neighbours.
     const offsets={'The Ragged Trousers':-.04,'The Pantiles Café':-.028,'The Wine Rooms':-.017,'Hattons':-.005,
@@ -1688,8 +1694,6 @@ export function building({
   }
 
   function portico(){
-    const W=corn?3.05:2.65
-    const x0=victoria?-w*.196:0
     // The Bath House turns around the Pharmacy and its neighbouring bar.
     // Keep the street wall intact and pull its service core back from both.
     if(bath){
@@ -1697,38 +1701,46 @@ export function building({
       block((3.07-w)/2,first/2-.14,-d*.5-.054,3.07,first+.28,d-.108,stucco)
     }else block(0,first/2-.14,-d/2,w,first+.28,d,stucco)
     block(0,first,-.144,w-.082,.185,.151,stucco)
-    if(bath) return // The spring enclosure has its own ground-floor openings.
+    if(victoria)victoriaFront(group,w,H,glazing(0),sash,flowerbox)
+    if(corn)cornFront(group,glazing(0),sash)
+  }
+
+  // The white return to Linden Park Rd has individual fanlight doors
+  // and domestic sashes. Keep the existing furnished rooms behind them.
+  function house(){
+    const openings=[],recess=5.15
+    block(0,first/2-.12,-(d+recess)/2,w-.019,first+.24,d-recess,wall)
+    for(const s of [-1,1])block(s*(half-.08),first/2-.1,-recess/2,.157,first+.2,recess+.01,wall)
+    let left=-half
     for(let i=0;i<n;i++){
       const x=(i+.5)*unit-half
-      if(Math.abs(x-x0)<1)continue
-      sash(group,x,1.986,0,Math.min(corn?2:1.37,unit*.62),2.04,corn?5:3,5,cream)
+      if(i===(sussex?1:2)){
+        terraceDoor(group,x,sussex)
+        continue
+      }
+      const a=x-.619,b=x+.619
+      openings.push([a,b])
+      block((left+a)/2,first/2-.12,-.12,a-left,first+.24,.24,wall)
+      block(x,.259,-.12,b-a,1.02,.24,wall)
+      block(x,3.442,-.12,b-a,1.016,.24,wall)
+      sash(group,x,1.854,0,1.35,2.244,3,4,cream,true,'house')
+      left=b
     }
-    box(x0,1.46,.087,2.18,2.92,.19,iron)
-    for(const s of [-1,1]){
-      face(x0+s*.477,1.45,.188,.846,2.38,glazing(0))
-      rod(x0+s*.16,1.1,.23,.04,.31,brass)
-      const x=x0+s*(W/2-.16)
-      box(x,1.53,.59,.285,3.06,.33,cream)
-      box(x,.19,.59,.369,.38,.41,victoria?iron:chalk)
-      for(const y of [2.88,2.98,3.055])box(x,y,.59,.41+(y-2.88),.084,.446+(y-2.88),chalk)
-    }
-    box(x0,3.27,.34,W+.39,.47,.99,cream)
-    box(x0,3.54,.34,W+.54,.079,1.14,stoneGrey)
-    letter(corn?'Pantiles Arcade':'Royal Victoria House',cream,iron,x0,3.267,.839,W,.369,0)
-    if(corn) {
-      for(let i=0;i<10;i++) for(let j=0;j<4;j++) box((i-4.5)*.235,.014,.12+j*.235,.235,.026,.235,(i+j)%2?cream:iron)
-    }
-    if(victoria){
-      box(0,.295,.048,w,.59,.124,iron)
-      railing(3.718,1.02,w)
-    }
+    block((left+half)/2,first/2-.12,-.12,half-left,first+.24,.24,wall)
+    for(const y of [3.337,3.418,3.455])box(0,y,.031,w,.061,.134,cream)
+    shopRoom(group,{name,seed,width:w-.32,height:3.26,depth:recess-.025,openings,windowSide:0})
   }
   if(special)portico()
+  else if(houses)house()
   else if(duke)tavernFront()
   else if(name==='Framptons')framptons(group)
   else if(camera||cocktail||name==='Hattons'||name==='The Wine Rooms'||name==='The Ragged Trousers')arcadeBrand()
   else if(!kitchen&&name!=='Odey’s')shopfront()
 
+  // Nos. 70 and 72 share a tile-hung frontage above the two ground floors.
+  if(name==='La Casa Vecchia')return group
+  // No. 39 meets the cross roof at the back of its shallow upper storeys.
+  if(jewel)d=2.035
   const spanD=d+(veranda?0:P)
   if(floors>1) {
     const line=veranda?0:P
@@ -1754,12 +1766,17 @@ export function building({
     for(let level=1;level<floors;level++) {
       const bottom=first+(level-1)*rise
       const y=bottom+rise*.515
-      const tall=(level===1&&arcade)||victoria
+      const tall=level===1&&arcade
       const wh=Math.min(rise-.55,(tall?2.05:1.76)-(level>1?.18:0))
       const z=veranda&&level>1?0:P
       if(level>1&&!clapboard&&style==='stucco'){
         box(0,bottom,z+.029,w,.088,.123,cream)
         box(0,bottom-.064,z+.026,w,.032,.097,stoneGrey)
+      }
+      if(victoria){
+        if(level>1)for(const dy of [-.114,.089])box(0,bottom+dy,.055,w,.041,.123,chalk)
+        victoriaLevel(group,w,y,level,sash)
+        continue
       }
       if(duke){
         for(const x of [-1.487,1.487])sash(group,x,y,.014,1.293,1.722,1,2,cream)
@@ -1837,7 +1854,7 @@ export function building({
         } else {
           const W=corn&&i!==1?1.91:bath?1.81:Math.min(1.35,unit*.58)
           sash(group,x,y,z,W,wh,corn&&i!==1?5:cols,rows,frame)
-          if(level===1&&((corn&&i!==1)||/bella vou|söderberg|grey lady|hotel|pantiles tap/i.test(name)))
+          if(level===1&&/bella vou|söderberg|grey lady|hotel|pantiles tap/i.test(name))
             flowerbox(x,y-wh/2+.074,z+.08,W)
         }
       }
@@ -1897,6 +1914,22 @@ export function building({
     for(const y of [.24,1.9,3.42])rod(downX,y,.26,.092,.081,iron)
   }
 
+  if(jewel){
+    box(0,H+.291,eave-.023,w,.52,.211,cream)
+    box(0,H+.57,eave-.017,w+.046,.069,.283,stoneGrey)
+    box(0,H+.063,-d/2,w+.018,.146,d+.115,lead)
+    return group
+  }
+  if(jenner){
+    // A shallow flat canopy over the shop. The stepped rear elevation
+    // and tall pitched roof overlooking Lower Walk are in tap.js.
+    box(0,H+.046,-d/2,w+.119,.137,d+.192,lead)
+    const side=pivot(half,0,-d/2,Math.PI/2)
+    sash(side,0,2.04,.015,d-.39,1.979,5,2,cream)
+    sash(side,0,5.409,.015,d-.53,2.343,4,2,iron)
+    box(0,3.312,.047,d,.417,.116,cream,side)
+    return group
+  }
   if(duke){
     pubRoof()
     box(0,3.808,.083,w-.05,.461,.193,cream)
@@ -1957,8 +1990,9 @@ export function building({
     box(0,7.53,.093,w+.062,.115,.266,cream)
     box(0,7.646,.083,w+.177,.088,.419,cream)
   }
-  if(pediment||victoria||corn) {
-    const W=Math.min(w*.76,6.6), ht=victoria?1.37:.72
+  if(victoria)return group // Crown and scrolls are part of the frontage.
+  if(pediment||corn) {
+    const W=Math.min(w*.76,6.6), ht=.72
     box(0,H+.53+ht/2,eave-.03,W,ht,.318,cream)
     box(0,H+.548+ht,eave-.033,W+.13,.075,.363,cream)
     for(const s of [-1,1]) {
@@ -1967,10 +2001,7 @@ export function building({
       rod(s*(W*.5+.109),H+1.235,eave-.016,.297,.093,cream)
       box(s*W*.26,H+.746+ht,eave-.027,.655,.175,.234,cream)
     }
-    if(victoria){
-      letter('ROYAL',cream,iron,0,H+1.56,eave+.137,W-.48,.609,1)
-      letter('VICTORIA',cream,iron,0,H+.929,eave+.137,W-.48,.642,1)
-    } else letter('Corn Exchange',cream,iron,0,H+.906,eave+.137,W-.48,.514,1)
+    letter('Corn Exchange',cream,iron,0,H+.906,eave+.137,W-.48,.514,1)
     if(corn){
       box(0,H+1.463,eave-.03,2.48,.361,.375,cream)
       box(0,H+1.463,eave+.162,2.29,.286,.027,0x52665b)

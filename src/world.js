@@ -12,7 +12,8 @@ import {cameraShop} from './cameras.js'
 import {marketStreet} from './marketStreet.js'
 import {pinkAlley} from './pink.js'
 import {nevill} from './nevill.js'
-import {dukeTerrace} from './duke.js'
+import {lowerWalk} from './lowerWalk.js'
+import {dukeTerrace,folded} from './duke.js'
 import {treeGround} from './treeGround.js'
 import {tapTerrace} from './tap.js'
 import {passage} from './passage.js'
@@ -25,6 +26,7 @@ import {building} from './architecture.js'
 import {context} from './context.js'
 import {tree,streetTrees} from './trees.js'
 import {arcade} from './arcade.js'
+import {caption} from './masonry.js'
 import * as F from './furniture.js'
 
 // Endpoints trace each terrace in the rotated OSM grid. Unit breaks and names
@@ -100,7 +102,7 @@ export function* worldSteps(){
       const manor=name==='Royal Victoria House'
       for(const s of [-1,1]){
         const dx=(manor?-width*.196:0)+s*(manor?1.165:1.365)
-        hit(a+cos(rot)*dx+sin(rot)*.59,b-sin(rot)*dx+cos(rot)*.59,.369,.41,rot,false)
+        hit(a+cos(rot)*dx+sin(rot)*1.32,b-sin(rot)*dx+cos(rot)*1.32,.369,.41,rot,false)
       }
     }
     footprints.push([[x,z],[X,Z],[X-d*sin(rot),Z-d*cos(rot)],[x-d*sin(rot),z-d*cos(rot)]])
@@ -117,11 +119,12 @@ export function* worldSteps(){
   yield 'The Upper Walk and its colonnade'
   const col={arcade:true,sideWindows:false}
   row(-84,-6.1,-40,-7.1,13,[
-    [-77,'The Grey Lady',ink,2,plaster,{number:72}],[-71,'La Casa Vecchia',wine,3,plaster],
-    [-66,'Taw',green,3,plaster],[-59,'The Pantiles News',blue,3,timber],
-    [-47,'Essence',0x333632,3,plaster,{bay:true}],[-40,'Kirthon',wine,3,plaster]
+    [-77,'The Grey Lady',ink,2,plaster,{number:72}],[-71,'La Casa Vecchia',ink,3,plaster,{number:70}],
+    [-66,'Taw',white,3,timber,{bays:2,projection:3.34}],[-59,'The Pantiles News',white,3,plaster,{projection:3.34}],
+    [-47,'Essence',0x333632,3,plaster,{projection:3.34}],[-40,'Kirthon',wine,3,plaster,{projection:3.34}]
   ],col)
-  arcade(g,-84,-6.1,-40,-7.1,15)
+  const endArcade=arcade(g,-71,-6.1-13/44,-40,-7.1,11,0,true)
+  caption(endArcade,'The Pantiles News',-7,3.766,3.541,3.7,.207,'#faf5e9','#262320',{border:false})
   unit(-40,-7.1,-33,-7.51,14,'The Tunbridge Wells Hotel',white,4,timber,{...col,number:58,projection:3.3})
   unit(-33,-7.51,-21.75,-8.33,6.81,'The Tunbridge Wells Hotel',0x343530,4,plaster,{...col,projection:3.3,number:56})
   arcade(g,-40,-7.1,-33,-7.51,2,0,true)
@@ -190,7 +193,7 @@ export function* worldSteps(){
     [17.7,'Trevor Mottram',green,3,plaster,{number:33,bay:true}],
     [12.3,'Trevor Mottram',blue,3,plaster,{number:35,bay:true}],
     [4.8,'Trevor Mottram',ink,3,brick,{number:37}],
-    [1.4,'The Diamond Setter',ink,2,timber,{number:39}],[-3.25,'Peter Jenner',white,2,timber,{number:43}]
+    [1.4,'The Diamond Setter',ink,2,timber,{number:39,sideWindows:false}],[-3.25,'Peter Jenner',white,2,timber,{number:43,sideWindows:false,depth:3.38}]
   ])
   mottram(g)
   tapTerrace(g,footprints)
@@ -203,8 +206,9 @@ export function* worldSteps(){
     [18.6,'The Pantiles',white,3,plaster]
   ])
   unit(-4.1,23.88,-16.6,24.1,10.3,'Corn Exchange',white,3,plaster,{pediment:true,number:49})
-  row(-18.4,24.4,-46,21.6,11,[[-24,'Maddisons',white,3,plaster],[-46,'Royal Victoria House',ink,4,plaster,{pediment:true}]])
-  row(-47.5,20.4,-69,17.7,11,[[-59,'Sussex House',white,3,plaster,{balcony:true}],[-69,'Tunbridge Wells Art Society',ink,3,plaster]])
+  seed++ // Former shop split, now part of the full Royal Victoria frontage.
+  unit(-18.4,24.4,-46,21.6,11,'Royal Victoria House',ink,4,plaster,{pediment:true})
+  row(-47.5,20.4,-69,17.7,11,[[-59,'Sussex House',white,3,plaster,{sideWindows:false}],[-69,'Tunbridge Wells Art Society',ink,3,plaster,{sideWindows:false}]])
   yield 'Lime trees and the ginkgo'
   // Lime trees and ginkgo from the 2025 tree survey. The diameter (in metres)
   // sets the clear soil around each trunk and the collision radius.
@@ -218,8 +222,10 @@ export function* worldSteps(){
     t.scale.set(scale,scale*(.95+rng()*.15),scale)
     return t
   }
-  seed=148
-  for(const [x,z] of [[-102,3.1],[-97,-10],[-93,21],[-95,31],[-99.6,-14.92],[120,9],[120,-7],[110,-16],[57,38],[65,40],[92,-24],[-77,-31],[-65,-32],[87,43]])plant(x,z,1.38,true)
+  // Keep the tree and café sequences stable after opening up the Linden approach.
+  seed=150
+  for(let i=0;i<4;i++)rng()
+  for(const [x,z] of [[-93,21],[-95,31],[-99.6,-14.92],[120,9],[120,-7],[110,-16],[57,38],[65,40],[92,-24],[-77,-31],[-65,-32],[87,43]])plant(x,z,1.38,true)
   const prop=(o,x,z,r=0,angle=0)=>{
     if(r)disc(x,z,r)
     place(g,o,x,ground(x,z),z,angle)
@@ -243,7 +249,7 @@ export function* worldSteps(){
     disc(-32.52+s*3.528,6.364,.111)
     disc(-32.52+s*2.136,9.198,.151)
   }
-  for(const [x,z] of [[-84,4.4],[-69.1,.22],[-54.25,6.83],[-41,.26],[-23,.5],[-12.7,-.88],[2,-.99],[16,-1.24],[29,-1.38],[44,-1.4],[59.1,-1.15],[70.65,-.88],[83,3.1],[87,11.3],[39.8,19.8],[20.9,21],[-11,21.7],[-32,12],[-54,12],[-75,12]])prop(F.lamp(),x,z,.14)
+  for(const [x,z] of [[-69.1,.22],[-54.25,6.83],[-41,.26],[-23,.5],[-12.7,-.88],[2,-.99],[16,-1.24],[29,-1.38],[44,-1.4],[59.1,-1.15],[70.65,-.88],[83,3.1],[87,11.3],[39.8,19.8],[20.9,21],[-14,21.7],[-30,21.65],[-54,17.65]])prop(F.lamp(),x,z,.14)
   for(const [x,z,r] of [
     [-66.86,9.7,PI],[-59,9.65,PI],[-48,9.6,PI],[-18,9.62,PI],[-15,-.98,PI],[7,-1.14,PI],[22,-1.27,PI],
     [38,-1.12,PI],[50.71,-1.1,PI],[65.71,-1.21,PI],[28.2,20.92,PI],[77.5,4.29,0],
@@ -260,7 +266,7 @@ export function* worldSteps(){
   const parasols=[0xe7d6b1,0x2c393b,0xded3b3,0xf2ead6,0x343d50,0xcbb399]
   // Preserve the later seeded placements when the clock terraces replace tables.
   for(const [x,z,n,step,color,covered,slots=n] of [
-    [-81,-1.47,3,2.6,1,2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,3],
+    [-81,-1.47,3,2.6,1,-2],[-57,-2,4,2.8,0,3],[-38,-2.25,3,2.64,2,3],
     [-30.94,-2.62,4,2.789,4,3],[-4,-4.27,3,2.55,2,2],
     [37.7,-4.86,3,2.55,1,3,4],[51.7,-3.55,1,2.65,0,0,3],
     [64.3,-2.64,2,2.33,3,2],[74.48,1.38,3,2.69,3,2],[79.3,6.82,3,2.6,1,3],
@@ -269,17 +275,15 @@ export function* worldSteps(){
   ]){
     for(let i=0;i<slots;i++){
       const id=seed++,v=z+rng()*.28,a=rng()*1.3
-      if(i<n)prop(F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id}),x+i*step,v,.84,a)
+      if(i>=n)continue
+      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id})
+      if(covered<0&&i%covered===0)folded(table.children[0],paint(0x433637,.93),paint(0x261e1d,.64))
+      prop(table,x+i*step,v,.84,a)
     }
   }
-  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[85.43,7.7]])prop((x===4?odeyBoard:F.menu)({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
-  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[5.93,-4.75],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8],[-23,21.9],[-41,20.4]])prop(F.planter({seed:seed++}),x,z,.37)
-  for(let x=-78;x<-12;x+=5.5)prop(F.bollard(),x,11.31,.12)
-  // Follow both runs of the Lower Walk shop line around the dogleg.
-  for(let x=-61;x<=-19;x+=5.5){
-    const z=x< -47.5?16.56+(x+69)*.12558:20.38+(x+46)*.10145
-    prop(F.bollard(),x,z,.12)
-  }
+  for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[85.32,8.041]])prop((x===4?odeyBoard:F.menu)({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
+  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[5.93,-4.75],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8]])prop(F.planter({seed:seed++}),x,z,.37)
+  lowerWalk(g)
   dukeTerrace(g)
   treeGround(g,streetTrees)
   yield 'Coach and Horses Passage and Sussex Mews'

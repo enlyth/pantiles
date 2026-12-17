@@ -142,6 +142,51 @@ function outsideTable(g,x,z,seed,yaw=0){
   }
   hit(x,z,1.31,1.64,yaw)
 }
+// Seen square-on from below the bandstand, the cellar has a low brick
+// bay beside the steps and a recessed, tile-hung block across both wings.
+function westElevation(g){
+  const bay=wallFrame(g,-3.424,6.511,-3.424,10.76)
+  elevation(bay,honey,-.36,4.515,[
+    [.652,2.36,.478,1.391,'office'],[2.064,1.943,1.175,1.87,'sash'],[3.571,2.36,.467,1.391,'office']
+  ])
+  cornice(bay,4.472,0,lead)
+  pipe(bay,4.168,-.082,4.522)
+  caption(bay,'LOWER WALK',.738,.816,.034,1.219,.259,'#171e20','#f8f4e4',{style:'bold',font:'Arial'})
+  const shop=wallFrame(g,-3.308,3.256,-3.478,6.622)
+  // The window frame projects over the last few steps.
+  hit(-3.404,4.899,3.57,.223,-Math.atan2(3.366,-.17),false)
+  caption(shop,'PETER  JENNER',1.693,4.185,.112,3.281,.39,'#efe9d8','#302b26',{track:.081,border:false})
+  slabRoof(g,lead,[[-3.47,6.544],[-3.47,10.76],[1.2,10.76],[1.2,6.544]],4.417,.142)
+  for(const f of [bay,wallFrame(g,-3.42,10.737,1.076,10.737)]){
+    box(f,0x233e31,f.len/2,5.013,-.106,f.len,.91,.064)
+    box(f,iron,f.len/2,5.463,-.047,f.len,.055,.064)
+    for(let j=0;j<=26;j++)box(f,iron,j*f.len/26,5.021,-.061,.028,.959,.03)
+  }
+  const front=wallFrame(g,.851,5.33,.851,16.108)
+  const openings=[]
+  for(const u of [4.347,6.589,8.758]){
+    for(const y of [5.036,7.452])openings.push([u,y,.944,1.429,'sash'])
+  }
+  elevation(front,wallTile,4.47,9.481,openings)
+  elevation(wallFrame(g,.851,16.108,4.325,16.36),wallTile,4.465,9.507,[[1.63,5.055,1.112,1.461],[1.63,7.393,1.112,1.47]])
+  elevation(wallFrame(g,5.951,5.33,.851,5.33),wallTile,7.298,9.49)
+  for(const u of [.103,10.682])pipe(front,u,4.452,9.506)
+  box(front,ivory,5.391,9.217,.046,10.789,.462,.12)
+  const roof=pitched(g,.851,5.33,.851,16.108,9.468,5.1,2.243,wallTile)
+  for(const u of [4.693,7.833]){
+    const face=wallFrame(roof,u-.682,-.227,u+.682,-.227)
+    elevation(face,lead,9.586,10.849,[[.682,9.735,1.181,1.024,'sash']])
+    for(const sign of [-1,1])box(face,lead,.682+sign*.669,10.209,-.73,.069,1.222,1.512)
+    box(face,lead,.682,10.88,-.736,1.524,.108,1.68)
+  }
+  stack(roof,2.676,9.945,-1.237,1.12,1.775,3)
+  stack(roof,10.153,10.321,-1.772,.925,1.77,2)
+  const screens=wallFrame(g,-2.087,10.68,-2.087,18.674)
+  for(const u of [.716,5.714,7.182]){
+    box(screens,dark,u,.679,.037,1.424,.899,.042)
+    emblem(screens,u,.68,.062,.382)
+  }
+}
 function taproom(g){
   // The chamfered entrance faces into the beer garden.
   const flank=wallFrame(g,2.716,10.49,2.716,14.735,true)
@@ -182,9 +227,10 @@ function taproom(g){
   // Close the gap to the upper parade with the first-storey rooms above
   // the outdoor seating, as seen in the laser returns at about +4.5 m.
   masonry(g,honey,-.298,2.246,10.408,6.178,4.59,.146)
-  const side=wallFrame(g,-3.22,10.76,2.763,10.76,true)
+  const side=wallFrame(g,-3.424,10.76,2.763,10.76,true)
   elevation(side,honey,-.604,4.526,[[1.277,.574,1.118,1.6,'sash'],[4.173,.575,1.188,1.6,'sash']])
   cornice(side,4.531)
+  westElevation(g)
   // Narrow continuation of the weatherboard bay on the Upper Walk.
   const wing=wallFrame(g,1.075,10.771,1.075,15.998)
   elevation(wing,worn,2.491,4.47,[[1.29,2.766,1.03,1.31,'office'],[3.817,2.766,1.03,1.31,'office']])

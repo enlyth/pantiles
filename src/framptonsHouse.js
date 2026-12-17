@@ -197,6 +197,13 @@ export function frontage(g){
   for(const [x,w] of [[1.065,1.683],[3.664,1.574],[6.207,1.584]])glass(side,x,w,4)
   for(const x of [.222,1.804,2.915,4.398,5.469,6.971])pilaster(side,x)
   for(const x of [2.378,4.932])print(side,'FRAMPTONS',x,3.375,.153,1.105,.225)
+  // The square cornice wraps the corner above the splayed entrance.
+  // Carry each course out to both faces to conceal the ceiling slab.
+  for(const [y,h,d] of [...cornice,[3.833,.183,.22]]){
+    const over=.04+d/2,span=clip+over
+    const mat=y===3.368?blue:y===3.833?coal:high
+    box(g,mat,end+span/2,y,-clip+span/2,span,h,span)
+  }
   opening(part(g,half-clip/2,0,-clip/2,PI/4))
   outsidePew(g)
 }

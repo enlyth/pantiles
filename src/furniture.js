@@ -125,9 +125,9 @@ export function bench(){
   box(g,brass,0,.798,-.232,.214,.058,.006).rotation.x=-.229
   return g
 }
-export function railing(width=2){
+export function railing(width=2,ornate=false){
   const g=group('Spear railings')
-  const count=Math.ceil(width/.15),step=width/count
+  const count=Math.ceil(width/(ornate?.234:.15)),step=width/count
   for(const y of [.093,.87])box(g,iron,0,y,0,width,.036,.041)
   for(let i=0;i<=count;i++){
     const x=-width*.5+step*i
@@ -136,6 +136,14 @@ export function railing(width=2){
     cyl(g,iron,x,.47,0,r,.94,r,6)
     cyl(g,iron,x,.916,0,.032,.037,.021,6)
     cyl(g,major?gold:iron,x,.99,0,.031,major?.165:.12,0,5)
+    if(ornate){
+      cyl(g,iron,x,.487,0,.027,.05,.016,6)
+      if(i<count){
+        const u=x+.5*step
+        turned(g,iron,u,0,0,[[0,.013],[.165,.013],[.18,.026],[.206,.015],[.222,.023],[.305,0]],5)
+      }
+      for(const sign of [-1,1])ring(g,iron,x+sign*.037,.911,0,.031,.007,7)
+    }
   }
   return g
 }
@@ -710,6 +718,23 @@ function backdrop(g){
     g.add(side);side.position.set(2.885*s,1.973,-2.092);side.rotation.y=-s*.503
     box(side,white,0,0,0,1.665,2.855,.155)
     panel(side,charcoal,0,0,.083,1.632,2.84)
+    if(s<0){
+      // Defibrillator on the splayed face beside the stair.
+      box(side,iron,0,-.481,-.092,.759,.949,.036)
+      box(side,0xe6b11e,0,-.579,-.209,.594,.572,.224)
+      panel(side,painted('AED',256,256,c=>{
+        c.fillStyle='#f6cb34';c.fillRect(0,0,256,256)
+        c.fillStyle='#165942';c.fillRect(37,32,182,180)
+        c.fillStyle='#fff';lines(c,['AED'],128,191,34,'bold Arial')
+        c.beginPath();c.moveTo(128,144);c.bezierCurveTo(-6,57,108,22,128,72)
+        c.bezierCurveTo(148,22,262,57,128,144);c.fill()
+        c.fillStyle='#165942';c.beginPath();c.moveTo(144,61);c.lineTo(106,106)
+        c.lineTo(127,103);c.lineTo(117,133);c.lineTo(151,89);c.lineTo(132,92);c.fill()
+      }),0,-.579,-.323,.576,.554,PI)
+      box(side,iron,-.257,-.579,-.337,.041,.17,.034)
+    }
+    cyl(g,white,s*2.144,1.99,-2.58,.046,2.809)
+    box(g,iron,s*1.864,3.183,-2.66,.218,.141,.154).rotation.x=-.35
     for(let i=-1;i<=1;i++){
       box(side,brass,0,.866*i,.091,1.188,.61,.022)
       box(side,charcoal,0,.866*i,.105,1.104,.531,.019)

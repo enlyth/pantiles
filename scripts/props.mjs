@@ -55,18 +55,24 @@ async function inspect(){
     if(!shape)throw Error('Missing footprint for '+o.name)
     shape.label=o.name
     let up=0,down=0
-    const p=new T.Vector3(),q=new T.Vector3()
+    const p=new T.Vector3(),q=new T.Vector3(),instance=new T.Matrix4()
     const supports=o.userData.cafe?o.children:[o]
     for(const support of supports){
       const inv=new T.Matrix4().copy(support.matrixWorld).invert()
       support.traverse(m=>{
         if(!m.isMesh)return
         const v=m.geometry.attributes.position
-        for(let i=0;i<v.count;i++){
-          p.fromBufferAttribute(v,i).applyMatrix4(m.matrixWorld)
-          if(q.copy(p).applyMatrix4(inv).y>(support.userData.feet?.[2]??0)+.008)continue
-          const distance=p.y-ground(p.x,p.z)
-          up=max(up,distance);down=min(down,distance)
+        // A planter's leaves and branches are instanced in the crown.
+        // Their shared source geometry is centred on the origin.
+        for(let j=0;j<(m.isInstancedMesh?m.count:1);j++){
+          if(m.isInstancedMesh)m.getMatrixAt(j,instance)
+          const matrix=m.isInstancedMesh?instance.premultiply(m.matrixWorld):m.matrixWorld
+          for(let i=0;i<v.count;i++){
+            p.fromBufferAttribute(v,i).applyMatrix4(matrix)
+            if(q.copy(p).applyMatrix4(inv).y>(support.userData.feet?.[2]??0)+.008)continue
+            const distance=p.y-ground(p.x,p.z)
+            up=max(up,distance);down=min(down,distance)
+          }
         }
       })
     }

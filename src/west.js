@@ -2,9 +2,11 @@
 // octagonal hall is replaced here using the 17 November 2018 LiDAR flight.
 import * as T from 'three'
 import {potteryDisplay,potteryGlass} from './shopRoomsPotteries.js'
-import {textureFile,group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
+import {pavement} from './paving.js'
+import {textureFile,pbr,group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
 import {ground,hit,disc} from './ground.js'
 import {bench,lamp} from './furniture.js'
+import {terraceBacks,lindenFlats,mewsSigns} from './linden.js'
 import {auctionFront,auctionYard,auctionSigns,westEdge} from './auction.js'
 
 const ink=0x20292b,trim=0xe5e3d8,lead=0x434944
@@ -123,6 +125,7 @@ function auctionHouse(g,footprints,kit){
   const amber=paint(0x758d95,.2,.38)
   const lerpPoint=(p,q,t)=>p.map((n,i)=>lerp(n,q[i],t))
   const point=([x,z],f,y)=>[lerp(cx,x,f),y,lerp(cz,z,f)]
+  const corner=([x,z],y,out=0)=>[cx+Math.sign(x-cx)*(4.12+out),y,cz+Math.sign(z-cz)*(4.12+out)]
   for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length]
     const len=hypot(b[0]-a[0],b[1]-a[1])
@@ -140,27 +143,38 @@ function auctionHouse(g,footprints,kit){
     for(let j=-6;j<=6;j++)box(side,0x815c48,j*len/16,3.88,.052,.17,.2,.124)
     cyl(side,ink,-len*.46,1.72,.19,.056,.056,4.79,8)
     auctionFront(side,i,kit,ring,cx,cz)
-    // Octagonal tiled roof, a raised white clerestory and its glazed pyramid.
+    // Four hips and four triangular returns connect the octagonal walls
+    // to the square timber lantern. Each return ends at a corner post.
     const v=roof.length/3
-    roof.push(...point(a,1.035,4.26),...point(b,1.035,4.26),...point(b,.448,6.43),...point(a,.448,6.43))
-    uv.push(0,0,len/3,0,len*.724/3,1.8,len*.276/3,1.8)
-    idx.push(v,v+2,v+1,v,v+3,v+2)
-    bar(hall,0x564f48,point(a,1.04,4.27),point(a,.44,6.47),.058,6)
-    const p=point(a,.45,6.81),q=point(b,.45,6.81)
-    box(hall,trim,(p[0]+q[0])/2,6.81,(p[2]+q[2])/2,len*.46,.88,.18,rot)
-    box(hall,windowGlass,(p[0]+q[0])/2+sin(rot)*.11,6.8,(p[2]+q[2])/2+cos(rot)*.11,len*.44,.58,.03,rot)
+    roof.push(...point(a,1.035,4.26),...point(b,1.035,4.26),...corner(b,6.43))
+    idx.push(v,v+2,v+1)
+    bar(hall,0x564f48,point(a,1.04,4.27),corner(a,6.47),.058,6)
+    if(i%2){
+      uv.push(0,0,len/3,0,len/6,1.55)
+      continue
+    }
+    roof.push(...corner(a,6.43))
+    idx.push(v,v+3,v+2)
+    uv.push(0,0,len/3,0,(len+8.24)/6,1.8,(len-8.24)/6,1.8)
+    const p=corner(a,6.81),q=corner(b,6.81)
+    const yaw=PI-Math.atan2(q[2]-p[2],q[0]-p[0])
+    const frame=place(hall,group(),(p[0]+q[0])/2,6.81,(p[2]+q[2])/2,yaw)
+    box(frame,trim,0,0,0,8.42,.88,.18)
+    box(frame,windowGlass,0,0,.097,8.12,.58,.03)
+    for(let j=-4;j<5;j++)box(frame,trim,j*1.015,0,.114,.057,.677,.063)
     const apex=[cx,9.27,cz]
-    const p0=point(a,.463,7.21),p1=point(b,.463,7.21)
+    const p0=corner(a,7.25,.11),p1=corner(b,7.25,.11)
     const index=panes.length/3
     panes.push(...p0,...p1,...apex);coords.push(0,0,1,0,.5,1);glazing.push(index,index+2,index+1)
     bar(hall,trim,p0,p1,.066,6)
-    for(let j=0;j<4;j++){
-      const v=lerpPoint(p0,p1,j/4)
+    for(let j=0;j<8;j++){
+      const v=lerpPoint(p0,p1,j/8)
       bar(hall,trim,v,apex,j===0?.045:.026,5)
-      bar(hall,trim,[v[0],6.41,v[2]],v,.042,5)
+      if(!j)bar(hall,trim,[v[0],6.41,v[2]],v,.069,5)
     }
   }
-  mesh(hall,buffers(roof,idx,uv),slate)
+  const tile=slate.clone();tile.color.set(0xc09884)
+  mesh(hall,buffers(roof,idx,uv),tile)
   mesh(hall,buffers(panes,glazing,coords),amber)
   cyl(hall,steel,cx,9.35,cz,.11,.054,.26,7)
 }
@@ -219,8 +233,8 @@ export function hedgeBuilder(g,rng,leaf,core){
 }
 
 // Two parked cycles on the raised pavement, clear of both garage ramps.
-function cycleStand(g,x,z){
-  const base=ground(x,z)+.067,stand=place(g,group(),x,base,z,PI/2)
+export function cycleStand(g,x,z,lift=.067){
+  const base=ground(x,z)+lift,stand=place(g,group(),x,base,z,PI/2)
   stand.rotation.z=-Math.atan((ground(x,z+1)-ground(x,z-1))/2)
   const black=0x28282a
   for(const s of [-1,1]){
@@ -282,7 +296,7 @@ function streetFixtures(g,sign){
     disc(x,z,r*1.4)
     return y
   }
-  for(const [x,z,rot] of [[-83.3,20.6,1.64],[-75.1,34.7,-1.58],[-71.4,48.2,-1.99],[-43.17,53.45,1.6]]){
+  for(const [x,z,rot] of [[-83.3,20.6,1.64],[-74.3,21.7,-1.58],[-73.05,50.4,-1.99],[-43.17,53.45,1.6]]){
     const y=post(x,z,5.62,.073)
     const head=place(g,group(),x,y+5.65,z,rot)
     box(head,metal,0,0,.21,.24,.12,.67)
@@ -290,11 +304,11 @@ function streetFixtures(g,sign){
     opal.userData.light='street'
     box(head,opal,0,-.058,.275,.174,.052,.43)
   }
-  for(const [x,z,rot] of [[-74.6,41.1,-1.94],[-43.22,47.4,-.38],[-42.9,57.4,1.38]]){
+  for(const [x,z,rot] of [[-43.22,47.4,-.38],[-42.9,57.4,1.38]]){
     const y=post(x,z,2.68)
     sign(g,3,x+sin(rot)*.057,y+2.32,z+cos(rot)*.057,.63,rot)
   }
-  for(const [x,z,rot] of [[-69.5,48.05,PI],[-46.93,70.55,-PI/2]]){
+  for(const [x,z,rot] of [[-46.93,70.55,-PI/2]]){
     const y=ground(x,z)
     const machine=place(g,group(),x,y,z,rot)
     box(machine,lead,0,.09,0,.64,.18,.58)
@@ -310,7 +324,7 @@ function streetFixtures(g,sign){
     cyl(machine,metal,.74,.89,0,.036,.036,1.8,8)
     hit(x+.38*cos(rot),z-.38*sin(rot),1.55,.5,rot)
   }
-  for(const [x,z,rot] of [[-73.1,27.8,-1.55],[-43.3,39.75,.04]]){
+  for(const [x,z,rot] of [[-43.3,39.75,.04]]){
     const seat=place(g,bench(),x,ground(x,z),z,rot)
     seat.scale.setScalar(.91);hit(x,z,1.72,.65,rot)
   }
@@ -328,7 +342,7 @@ function streetFixtures(g,sign){
 }
 
 function approaches(g,{brick,stone,sign,hedge}){
-  const curb=0xaaa69a,yellow=0xc8a341,chalk=0xcccac0
+  const curb=0x817e74,yellow=0xc8a341
   const doubleYellow=path=>{
     for(const o of [-.07,.07])course(g,yellow,path,o,.071,.018)
   }
@@ -345,13 +359,14 @@ function approaches(g,{brick,stone,sign,hedge}){
   // The loop below the old hotel, including the retained portion of the
   // former rear court and the double yellow lines outside the mews.
   lowWall(-72,19.4,-72.35,35.7,.42,.34)
-  lowWall(-72.35,35.7,-69.3,39.1,.49,.39)
   lowWall(-69.3,39.1,-48.5,40.7,.64,.36)
   lowWall(-48.5,40.7,-48.2,34.8,.74,.35)
   lowWall(-72,19.4,-68.6,18.8,.44,.34)
-  hedge(-71.1,20,-71.5,35,1.5,1.45,.24)
-  hedge(-71,35.5,-68.3,38.3,1.21,1.5,.24)
-  hedge(-69.15,38.48,-49.2,40.1,1.42,1.22,.39)
+  hedge(-71.1,20,-71.2,22.9,1.25,1.08,.19)
+  hedge(-71.5,29.9,-71.51,35.4,1.36,1.08,.19)
+  hedge(-68.48,35.95,-67,38.3,2.24,3.06,.31)
+  hedge(-68.89,38.48,-61.2,39.1,1.68,2.62,.39)
+  hedge(-61.1,39.1,-49.2,40.1,1.42,1.22,.39)
   hedge(-48.98,39.4,-48.95,34.65,1.32,1.05,.42)
   // Gated access to the service yard at the back of the lower terrace.
   for(let j=0;j<=8;j++){
@@ -361,30 +376,30 @@ function approaches(g,{brick,stone,sign,hedge}){
   }
   for(const h of [.21,1.06])box(g,metal,-44.88,ground(-45,35.2)+h,35.2,6.5,.065,.049)
   barrier(-48.16,35.2,-41.6,35.2,.11)
-  sign(g,0,-70.53,ground(-70.53,38.04)+.31,38.04,1.36,-.84)
+  sign(g,0,-65.73,ground(-65.73,39.69)+.344,39.69,1.36,-.077)
   sign(g,1,-72.29,ground(-72.29,23.1)+.25,23.1,1.77,-PI/2-.02)
+  const bricks=pavement(pbr('brick_pavement_04',0xffffff,.59),'brick_pavement_04')
+  bricks.color.setRGB(1.74,1.43,1.36)
   const lindenLeft=[[-82.65,11.4],[-83.26,19.8],[-84.13,29.1],[-84,32.3],[-84.9,34.1],[-86.3,35]]
-  const lindenRight=[[-68.9,15.85],[-71.4,15.9],[-73.4,16.5],[-74.2,18.2],[-75.8,28.1],[-75.7,36.9],[-74.3,39.25],[-71.6,40.9],[-67.3,41.44]]
+  const lindenRight=[[-68.9,15.85],[-71.4,15.9],[-73.4,16.5],[-74.2,18.2],[-75.8,28.1],[-75.7,36.9],[-75.4,37.86],[-74.9,38.7],[-74.22,39.444],[-73.29,40.109],[-72.57,40.443],[-71.6,40.768],[-70.694,40.937],[-67.3,41.14]]
   const mewsSouth=[[-74.94,71.2],[-74.22,68.2],[-73.44,55.6],[-74.68,47.64],[-74.6,46.49],[-73.2,46.04],[-43,47.58],[-42.51,48.15],[-42.83,56.75]]
   const lindenFar=[[-85.45,42],[-83.85,43.1],[-82.77,45.3],[-81.4,50.8],[-80.81,55.5],[-81.63,64],[-82.4,69.1],[-83.4,73.73],[-84.4,76.8]]
+  // Rising brick drive between the two blocks behind the Linden Close gate.
+  const drive=place(g,group(),-85.52,ground(-85.52,39.61),39.61,.114)
+  drive.rotation.z=-.082
+  slab(drive,bricks,-10.53,-.138,0,21.1,.351,5.616,0,2.06)
+  for(const side of [-1,1])slab(drive,stone,-10.53,.078,side*2.765,21.1,.123,.176)
   for(const [path,dir] of [[lindenLeft,1],[lindenRight,-1],[mewsSouth,1],[lindenFar,1]]){
     course(g,curb,path,0,.165,.083,.127)
-    course(g,stone,path,dir*.78,1.38,.067,.095)
+    course(g,path===lindenRight?bricks:stone,path,dir*.78,1.38,.067,.095)
     course(g,0x504d46,path,dir*1.482,.036,.068)
   }
-  doubleYellow([[-74.92,36.6],[-74.07,38.9],[-71.55,40.42],[-67,40.92],[-48.15,42.3],[-46.3,42.05]])
-  doubleYellow([[-72.6,45.76],[-43.36,47.18],[-42.2,47.9],[-42.46,56.8]])
+  doubleYellow([[-74.53,39.588],[-73.431,40.365],[-72.604,40.754],[-71.695,41.058],[-70.691,41.217],[-69.1,41.34]])
+  doubleYellow([[-75.21,49.1],[-75.37,47.31],[-74.76,46.4],[-73.67,45.9],[-70.6,45.91]])
+  doubleYellow([[-45,47.1],[-43.36,47.18],[-42.2,47.9],[-42.46,56.8]])
   doubleYellow([[-42.37,61.35],[-42.43,67.29],[-41.77,68.79],[-40.46,69.46],[-38.56,69.68]])
   doubleYellow([[-38.42,66.97],[-39.54,66.09],[-39.86,63.78],[-39.53,51.16]])
-  const centre=z=>z<55.5?lerp(-79.4,-77.22,(z-43)/12.5):lerp(-77.22,-79.81,(z-55.5)/19.65)
-  for(let j=0;j<9;j++){
-    const z=43+j*3.6
-    course(g,chalk,[[centre(z),z],[centre(z+1.74),z+1.74]],0,.103,.021)
-  }
-  for(let j=0;j<7;j++){
-    const z=41.2+j*.65
-    for(const x of [-74.4,-74.16])course(g,chalk,[[x,z],[x,z+.44]],0,.094,.023)
-  }
+  doubleYellow([[-83.41,43.3],[-82.43,45.3],[-81.06,50.8],[-80.49,55.5],[-81.31,64],[-82.08,69.1],[-83.08,73.73],[-84.08,76.8]])
 }
 
 // A small seamless understorey material keeps holes in the leaf sprays from
@@ -478,7 +493,7 @@ function woodedRise(g,rng,leaf,core){
     crown(x,3.2+rng()*1.9,z,4.6+rng(),4.3+rng()*1.6)
     crown(x,9+3*cos(x*.14)+3*rng(),z+13,6+rng()*2,6+rng()*3)
   }
-  for(let z=52;z<80;z+=4.4)crown(-94-rng()*2,1.8+rng()*1.8,z,3.4+rng()*1.3,3.7+rng()*1.5)
+  for(let z=57;z<80;z+=4.4)crown(-94-rng()*2,1.8+rng()*1.8,z,3.4+rng()*1.3,3.7+rng()*1.5)
   for(let z=26;z<80;z+=7.1)crown(-111-rng()*4,4.2+rng()*4,z,6.7+rng()*2,7+rng()*4)
   mesh(g,buffers(v,idx,u,norm,rgb),leaf)
 }
@@ -486,40 +501,8 @@ function woodedRise(g,rng,leaf,core){
 // Keep the service-side walls of Sussex House in scale with the occupied
 // floors on the Lower Walk. Pipework follows the step in the rear elevation.
 function serviceYard(g,{brick,slate}){
-  const foot=ground(-68.8,17.7)
+  terraceBacks(g)
   const door=paint(0x344346,.61,.07)
-  function casement(parent,x,y,w=1.16,h=1.45){
-    box(parent,lead,x,y,0,w+.22,h+.19,.08)
-    box(parent,trim,x,y,.04,w+.16,h+.13,.085)
-    box(parent,windowGlass,x,y,.095,w,h,.072)
-    box(parent,trim,x,y,.14,.049,h,.046)
-    for(const s of [-.48,0,.48])box(parent,trim,x,y+s*h,.139,w+.02,.043,.05)
-    box(parent,0xc2c1b4,x,y-h/2-.084,.123,w+.4,.113,.41)
-  }
-  function pipe(parent,x,h){
-    cyl(parent,ink,x,h*.45,.14,.057,.057,h*1.12,8)
-    for(const y of [.15,2.2,h*.6,h-.25])cyl(parent,metal,x,y,.14,.076,.076,.076,7)
-  }
-  const end=place(g,group(),-69.69,foot,23.16,-PI/2-.125)
-  for(const x of [-3.09,-.47,2.65])casement(end,x,1.46,1.13,1.32)
-  for(const x of [-4.63,4.68])pipe(end,x,8.45)
-  box(end,0x595852,0,-.02,.025,10.84,.63,.08)
-  const back=place(g,group(),-59.617,foot,29.977,-.125)
-  for(let j=0;j<8;j++){
-    const x=-9.18+j*2.62
-    if(j!==2&&j!==6)casement(back,x,1.37,1.13,1.52)
-    else{
-      box(back,trim,x,1.07,.065,1.53,2.47,.18)
-      box(back,door,x,1,.17,1.25,2.30,.075)
-      box(back,windowGlass,x,1.53,.217,.98,.93,.042)
-      for(const t of [-.33,0,.33])box(back,door,x+t,1.53,.24,.047,.958,.04)
-      box(back,0xaaa18c,x+.47,.92,.24,.124,.085,.117)
-      box(back,lead,x,2.49,.285,1.87,.13,.69)
-      box(back,0x767773,x,-.103,.38,1.5,.22,.8)
-    }
-    if((j&3)===0)pipe(back,x-1.22,8.75)
-  }
-  box(back,0x514e46,0,-.17,.035,21.5,.49,.09)
   // Low brick projection and storage doors below the main eaves.
   slab(g,brick,-50.6,.96,34.47,3.48,3.89,6.46,-.029)
   slab(g,slate,-50.6,3.04,34.47,3.77,.33,6.73,-.029)
@@ -530,7 +513,7 @@ function serviceYard(g,{brick,slate}){
   }
   hit(-50.6,34.47,3.52,6.51,-.029)
   // A gated bin recess on the opposite side of the yard.
-  for(const [x,z] of [[-71.04,32],[-70.12,32.06],[-69.2,32.13],[-68.3,32.2]]){
+  for(const [x,z] of [[-69.8,31.45],[-68.91,31.51],[-68.04,31.61]]){
     const y=ground(x,z)
     box(g,ink,x,y+.61,z,.75,.92,.74)
     box(g,0x295047,x,y+1.122,z,.82,.122,.83)
@@ -618,9 +601,11 @@ export function west(g,footprints,plant){
   serviceYard(section,{brick,slate})
   potteries(section,{stone,brick,sign,hedge})
   streetFixtures(section,sign)
+  mewsSigns(section)
+  lindenFlats(section,kit)
   woodedRise(section,rng,leaf,core)
-  for(const [x,z,s] of [[-66.7,35.3,.71],[-52.4,37,.64],[-68.45,51.9,.74],
-    [-88.8,36.6,.68],[-88.9,57,1.1],[-88.9,73.17,1.18],[-90.83,84.61,1.3],
+  for(const [x,z,s] of [[-52.4,37,.64],
+    [-88.8,36.6,.68],[-89.67,58.4,1.32],[-88.9,73.17,1.18],[-90.83,84.61,1.3],
     [-67.2,84.5,1.4],[-45.2,82.4,1.09],[-39.5,78.4,1.34]]){
     plant(x,z,s,true)
     if(z<48&&x>-86)disc(x,z,.24*s)

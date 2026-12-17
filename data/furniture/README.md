@@ -9,6 +9,12 @@
 * [Jazz on the Pantiles photographs](https://lightninginabottle.co.uk/laura-co-jazz-on-the-pantiles-tunbridge-wells-kent/) show the covered lights, the contrast with dark trees and the tables around the stage at night. The night preset is a quieter, empty evening with a low moon. It uses a rotated [Qwantani Moonrise HDR sky](https://polyhaven.com/a/qwantani_moonrise_puresky) from Poly Haven under CC0. It represents a lighting condition, without an astronomical date.
 * Photographs span different events and repaintings. The backdrop combines a framed design with the live-music theme. It omits sponsor logos.
 
+## The wall and Polar Dance
+
+The supplied views from both sides of the railings show [Tessa Campbell Fraser’s *Polar Dance*](https://www.itv.com/news/meridian/update/2017-06-16/polar-bear-in-tunbridge-wells/). [The model](../../src/polarDance.js) uses tapered sections to shape the two figures. The Upper Walk views establish which leg the bear lifts, the position of the dancer’s palms and the clipped corners of the grey base. The dimensions, patina and facial details are estimates.
+
+The April 2026 views from the road also show marked bays, iron spearheads, stone piers, the yellow cabinet on the bandstand and two stair openings. The riser counts fit the model’s existing levels and estimated runs. The broad western approach has five steps and the flight beside the bandstand has fifteen. Run `node scripts/stairs.mjs` to compare the rendered steps to the walking surface.
+
 ## Upper and Lower Walk
 
 * Street photographs 18 and 23 show the square table tops, pedestal bases, woven oval chairs, golden tubular frames, clipped bay trees, crossbars and opal panes in the lamps. Photographs 25, 29 and 37–39 show parasols, chalkboards and planters.

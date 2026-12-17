@@ -4,6 +4,18 @@
 
 For shop identities, the [retail directory](https://thepantiles.com/eat-drink-shop/) and [estate directory](https://thepantiles.com/wp-content/uploads/2026/05/The-Pantiles-Store-Directory.pdf) are useful. Directory unit IDs do not necessarily correspond to postal addresses. The [heritage record](https://heritage.kent.gov.uk/Monument/MKE151) gives context on the Upper Walk. The street views on pages 3–4 of the [bandstand management plan](https://docs.planning.org.uk/20251024/238/T46EWYTYJ6W00/gyjo880ro5f95jgf.pdf) show the Royal Victoria façade and the buildings opposite it.
 
+## Spring 2026 street views
+
+The supplied April and May views locate the doors, balcony, crown and dark sash surrounds of Royal Victoria House along the full frontage. The crest is a simplified relief. The photo facing the taproom locates two dormers, chimneys, a brick bay, a screened terrace and the side window of Peter Jenner. The western arcade starts beside the tile-hung restaurant. The Nevill Street view shows the glazed return opposite Framptons. Temporary scaffolding, passing vehicles and roadworks are omitted. The trees retain their summer canopy.
+
+The six aerial views were used to check roof alignment, the spacing of the western approaches, and the relationship between Sussex Mews and the Old Auction House. The model covers the walking area. The surrounding blocks, concealed roofs and gardens have less detail.
+
+To repeat the approximate views with the development server running, use the following command. The first twelve names follow the supplied street views in order. The last two show the sculpture from the promenade.
+
+```sh
+CLEAN=1 W=1050 H=576 node scripts/shots.mjs lowerWest lowerEast tapRoof wallSteps victoria bearRear potteriesApproach mewsMouth lindenFlats lindenBend lowerPlate nevillGate bearFront bearAngle
+```
+
 ## Features modelled from the photographs
 
 - The Bath House has pale masonry, strong horizontal cornices, a low parapet and a recessed central entrance. The old Fish Market has a steep decorated gable, a central glazed door and black timber posts on red-brick plinths.

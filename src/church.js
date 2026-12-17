@@ -463,6 +463,17 @@ function kerb(g,line,facing,from,to){
     if(i>=from&&i<=to){
       const o=.239*facing
       rails(g,[x-sin(angle)*o,z-cos(angle)*o],[X-sin(angle)*o,Z-cos(angle)*o])
+      if(line===nearKerb&&i===5){
+        const sign=art('Nevill Street',768,254,(ctx,w,h)=>{
+          ctx.fillStyle='#ecebe4';ctx.fillRect(0,0,w,h)
+          ctx.textAlign='center';ctx.fillStyle='#1c2630'
+          ctx.font='80px Georgia';ctx.fillText('NEVILL STREET',w/2,85,w-34)
+          ctx.font='bold 56px Arial';ctx.fillText('LEADING TO',w/2,158)
+          ctx.fillText('FRANT ROAD',w/2,228)
+        })
+        box(q,iron,2.61,footY+.842,.044-o,1.156,.397,.035)
+        panel(q,sign,2.61,footY+.842,.064-o,1.136,.377)
+      }
     }
   }
 }
@@ -641,7 +652,7 @@ function furniture(g,church){
   }
   box(g,0x787f7f,119.521,1.299,36.647,.381,1.323,.937,.139)
   for(const [x,z,a,seed] of [[118.227,28.858,-.955,75],[121.083,27.263,-1.181,50],[114.802,34.333,-.401,24],
-    [112.349,38.855,-.646,98],[110.203,41.4,-.64,39],[113.794,21.786,-.606,74],[109.098,28.011,-.642,592]]){
+    [112.349,38.855,-.646,98],[110.203,41.4,-.64,39]]){
     flowerBox(g,x,footY+1.062,z,a+PI/2,seed)
   }
 }

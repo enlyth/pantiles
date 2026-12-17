@@ -102,6 +102,7 @@ function terrace(parent, {id,name,points,lidar}) {
   // Head heights of the five shopfronts built in greyLady.js and west.js.
   // Preserve the upper flats, including the shortened lights on the slope.
   const retail=modern?{2:4.582,3:3.855,4:3.451,5:3.152,6:2.88}:null
+  const buff = modern && stone('yellow_brick',0xf7e2c7)
   const wall = modern ? stone('white_stucco_02',0xfff0db) : [
     stone('yellow_brick'), stone('red_bricks_04'), stone('red_bricks_04',0xd1c4bd),
     stone('white_stucco_02'),stone('white_stucco_02',0xeee6d5)
@@ -116,14 +117,14 @@ function terrace(parent, {id,name,points,lidar}) {
     const tile=modern?4:2.7
     // Deep skirt for the side streets at different elevations.
     const base=retail?.[i]!==undefined?retail[i]-y:-10
-    panel(side,wall,span,h-base,0,(h+base)/2,0,span/tile,(h-base)/tile)
+    panel(side,modern&&i>=2&&i<=4?buff:wall,span,h-base,0,(h+base)/2,0,span/tile,(h-base)/tile)
     if (span<1.8) continue
     box(side,ivory,0,h-.12,0,span+.12,.24,.27)
     const close=modern || (Math.abs(x)<140 && z<55 && z>-40)
     const bays=max(1,round(span/(modern?3:2.75)))
     const level=h/n, width=min(modern?2.23:1.26,span/bays*.7)
     for(let floor=0;floor<n;floor++){
-      if(modern&&level*floor-.115>base) box(side,floor===1 ? 0x866c50 : ivory,0,level*floor,.09,span,.23,.33)
+      if(modern&&level*floor-.115>base) box(side,ivory,0,level*floor,.05,span,.086,.12)
       for(let col=0;col<bays;col++) {
         const wx=((col+.5)/bays-.5)*span
         const variant=Math.floor(rand()*4)
@@ -139,8 +140,14 @@ function terrace(parent, {id,name,points,lidar}) {
       }
     }
     if(modern) {
-      box(side,lead,0,h+.93,-.82,span,2,.4)
-      box(side,metal,0,h+1.96,-.82,span,.12,.66)
+      // Low parapets, with open pergola frames above the roof terraces.
+      box(side,i>=2&&i<=4?buff:ivory,0,h+.371,-.165,span,.787,.35)
+      box(side,ivory,0,h+.775,-.165,span+.12,.075,.432)
+      if(i>=2&&i<=6){
+        const n=Math.ceil(span/3.3)
+        for(let j=0;j<=n;j++)box(side,metal,(span-1.8)*(j/n-.5),h+1.17,-1.083,.09,2.34,.118)
+        box(side,metal,0,h+2.319,-1.083,span-1.52,.11,.152)
+      }
     }
   }
   if(modern) {
@@ -172,6 +179,8 @@ export function context() {
   for(const id of [1168303605,1168303606,1168303607])detailed.add(id)
   // Frant Road and the stucco terrace at the bend into Nevill Street.
   for (const id of [1168303619,1167364723,1167364724,1167364725,1167364726,1167364727,1167364728]) detailed.add(id)
+  // Linden Close now has a flat-roofed block opposite the auction hall.
+  detailed.add(639972230)
   for (const building of surroundings) {
     if (detailed.has(building.id)) continue
     if (building.id===162961896) church(g)

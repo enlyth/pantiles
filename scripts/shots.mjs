@@ -27,7 +27,17 @@ const photoShop=(u,v,a,pitch)=>[...cameraPoint(u,v),a+shopYaw,pitch]
 const r=(u,v,a=1.571,t=-.083)=>[...raggedPoint(u,v),a+raggedYaw,t]
 const w=(u,v,a=1.571,t=-.083)=>[...winePoint(u,v),a+wineYaw,t]
 const l=(u,v,a,t)=>[...loungePoint(u,v),a+loungeYaw,t]
+// Street View approximations. The fifth number is eye height above the
+// paving, the optional sixth is vertical field of view in degrees.
+const street=(x,z,yaw,pitch)=>[x,z,yaw,pitch,2.51,61]
 const views={
+  lowerWest:street(-59.3,14.5,.095,-.065),lowerEast:street(-36.1,16.1,.091,.087),
+  tapRoof:street(-22.4,16.86,.365,.041),wallSteps:street(-22.4,16.86,2.523,-.039),
+  victoria:street(-22.6,18.1,-2.32,.42),bearRear:[-44,15.7,1.812,.277,2.5,47],
+  potteriesApproach:street(-79,11.6,2.015,.086),mewsMouth:street(-79.83,43.58,-.132,.031),
+  lindenFlats:street(-78.5,44.7,-2.44,.42),lindenBend:street(-79.6,43.54,.745,.038),
+  lowerPlate:street(-76.4,14.3,1.195,.11),nevillGate:street(114.7,30.8,2.36,.21),
+  bearFront:[-45.55,3.93,-1.57,.014,1.73,41],bearAngle:[-42.91,4.1,-2.04,.011,1.7,39],
   glwide:l(-1.3,12.9,1.529,.265),glangle:l(7.87,8,2.251,.185),glstreet:l(.18,5.29,1.538,.171),
   gldoor:l(2.565,2.501,1.567,.197),glsign:l(1.842,2.342,1.813,.414),glup:l(2.566,.04,1.571,.452),
   glbottom:l(2.482,-1.797,1.571,.521),glmid:l(2.566,-3.863,1.571,.306),glposter:l(2.334,-3.488,.061,-.111),
@@ -227,9 +237,16 @@ const views={
 }
 if(process.env.LIGHT)await pg.evaluate(t=>pantiles.setTime(t),process.env.LIGHT)
 if(process.env.CLEAN)await pg.keyboard.press('u')
+const initialFov=await pg.evaluate(()=>pantiles.camera.fov)
 for(let key of (process.argv.length>2?process.argv.slice(2):Object.keys(views))){
   let a=views[key]
-  if(a)await pg.evaluate(v=>{pantiles.view(...v);pantiles.draw()},a)
+  if(a)await pg.evaluate(([v,initialFov])=>{
+    const {camera,view,draw}=pantiles
+    camera.fov=v[5]??initialFov
+    camera.updateProjectionMatrix()
+    view(...v.slice(0,5))
+    draw()
+  },[a,initialFov])
   await pg.waitForTimeout(process.env.CLEAN?420:135)
   await pg.screenshot({path:'screenshots/'+(process.env.PREFIX||'')+key+'.jpg',quality:94,timeout:25000})
   console.log(key,Date.now()-start)

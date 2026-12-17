@@ -34,7 +34,7 @@ For a standalone file, run `npm run portable`, then open **release/The Pantiles.
 - Select **Performance** under **H** for a lower drawing resolution. On desktop this also reduces texture and shadow sizes. Phones use smaller textures, lighting grids and shadows at every setting. **High detail** still increases drawing resolution on phones.
 - On touchscreens use the left stick, swipe to look, pinch to zoom and tap the ground to walk.
 
-The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. The Chalybeate Spring is by the Bath House at the opposite end.
+The opening viewpoint looks southwest along the Lower Walk. The steps on the right lead up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. On the map, choose **Polar Dance** for a view of the bear and dancer from the Upper Walk. The steps beside the bandstand connect to the road below. The Chalybeate Spring is by the Bath House at the opposite end.
 
 [Market Street](data/views/market.jpg) · [Inside the Sussex Arms](data/views/bar.jpg) · [Coach and Horses Passage](data/views/passage.jpg) · [The Sussex Arms at dusk](data/views/sussex.jpg) · [Bandstand](data/views/bandstand.jpg) · [Bath House](data/views/bath.jpg) · [Clock](data/views/clock.jpg) · [Colonnade](data/views/arcade.jpg)
 

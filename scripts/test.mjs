@@ -80,7 +80,7 @@ try{
   await pg.keyboard.press('m')
   await snap(pg,'map')
   assert(await pg.locator('#panel').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-  assert.equal(await pg.locator('#places button').count(),28)
+  assert.equal(await pg.locator('#places button').count(),29)
   for(const kind of ['shop','pub','street','all']){
     await pg.click('#categories [data-kind='+kind+']')
     const count=await pg.locator('#places button:visible').count()
@@ -99,6 +99,11 @@ try{
       await snap(pg,kind+'-map')
     }
   }
+  await pg.locator('#places').getByText('Polar Dance',{exact:true}).click()
+  const [bearX,,bearZ]=await pos(pg)
+  assert(Math.hypot(bearX+44.62,bearZ-5.75)<.08)
+  await snap(pg,'polar-dance')
+  await pg.keyboard.press('m')
   await pg.locator('#places button').first().click()
   assert((await pos(pg))[0]<-20)
   await pg.mouse.click(330,380)

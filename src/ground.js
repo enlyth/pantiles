@@ -18,7 +18,7 @@ import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clam
 import {pavement,pavingUniforms} from './paving.js'
 import {railing} from './furniture.js'
 import {pubFloor} from './pubFloor.js'
-import {grade,linden,diagonal,patioHeight,garageRamp} from './grades.js'
+import {grade,linden,diagonal,lindenSteps,wallSteps,patioHeight,garageRamp} from './grades.js'
 
 // Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
 const promenade=[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36],[88,.936]]
@@ -28,7 +28,7 @@ const frontage=[[-80,-6],[-40,-7],[0,-10],[40,-10],[70,-7]]
 export const upper=x=>profile(x,promenade)
 const lane=(x,z)=>lerp(profile(x,laneFront),profile(x,laneBack),ramp(z,2,21))
 export const lower=(x,z)=>grade(x,z,lerp(lane(x,z),.11,ramp(z,2,6.7)*ramp(x,3,-3)))
-const lindenHead=(x,z)=>lerp(lerp(upper(x),linden(z),ramp(z,-.4,1.15)),lower(x,z),ramp(z,5.6,10.5))
+export const lindenHead=(x,z)=>lerp(lerp(upper(x),linden(z),ramp(z,-.4,1.15)),lower(x,z),ramp(z,5.6,10.5))
 const edge=-.4
 // The raised walk turns the corner at Flat House Passage. At the mitre
 // the two runs of steps meet at equal offsets from the upper landing.
@@ -93,6 +93,10 @@ export function ground(x,z){
     if(x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return patioHeight(x)
     return exchangeFloor(x,z,lower)??lower(x,z)
   }
+  if(x>=wallSteps.left&&x<=wallSteps.right&&z>=wallSteps.head&&z<wallSteps.foot)
+    return lerp(upper(x),lower(x,wallSteps.foot),ramp(z,wallSteps.head,wallSteps.foot))
+  if(x>=lindenSteps.left&&x<lindenSteps.right&&z>=edge&&z<=lindenSteps.foot)
+    return lerp(upper(x),lindenHead(x,lindenSteps.foot),ramp(z,lindenSteps.head,lindenSteps.foot))
   if(x< -68&&z>=edge&&z<10.5&&z>diagonal(x))return lindenHead(x,z)
   // The bandstand's three side steps are on its south-west face.
   const dx=abs(x+32.52),dz=abs(z-6.91)
@@ -175,8 +179,14 @@ export function terrain(){
   // The lowest visible floor is now the Sussex Arms basement landing.
   patch(-225,225,-140,155,()=>-4.1,road,4)
   patch(-91,-12,-18,-.4,upper,flags,3.75,true)
-  patch(-68,-12,-.4,10.5,upper,gravel,3.4)
-  patch(-94,-68,-.4,10.5,lindenHead,setts,1.98)
+  const {left:L,right:R,head:landing}=wallSteps
+  patch(-68,L,edge,10.5,upper,gravel,3.4)
+  patch(L,R,edge,landing,upper,gravel,3.4)
+  patch(R,-12,edge,10.5,upper,gravel,3.4)
+  patch(lindenSteps.left,lindenSteps.right,edge,lindenSteps.head,upper,gravel,3.4)
+  // Continue the same mesh under the Potteries forecourt. The old seam at
+  // x = -94 sampled two different slopes between the steps and the road.
+  patch(-113,-68,edge,10.5,(x,z)=>lerp(lindenHead(x,z),.754,ramp(-x,98.31,106.7)),setts,1.98)
   // Back the mitre where the long diagonal meets the pavers of Upper Walk.
   patch(-68.28,-67.73,edge,10.5,x=>upper(x)-.046,gravel,3.4)
   patch(-84.1,-67.9,edge-.28,edge+.22,x=>upper(x)-.051,flags,3.75)
@@ -184,7 +194,7 @@ export function terrain(){
   {
     const v=[],idx=[],uv=[],col=[]
     for(let i=0;i<=40;i++){
-      const x=lerp(-84,-68,i/40),k=i*2
+      const x=lerp(lindenSteps.right,-68,i/40),k=i*2
       for(const z of [edge,diagonal(x)]){
         v.push(x,upper(x),z);uv.push(x/3.4,-z/3.4);col.push(1,1,1)
       }
@@ -193,8 +203,12 @@ export function terrain(){
     mesh(g,buffers(v,idx,uv,null,col),gravel)
   }
   patch(-12,71,-18,edge,upper,flags,3.75,true)
-  patch(-94,-75,10.5,42,lower,setts,1.98)
-  patch(-75,-12,10.5,27,lower,road,3.1)
+  patch(-94,-75,10.5,27,lower,setts,1.98)
+  patch(-94,-69.15,27,40.85,lower,bricks,2.06)
+  patch(-94,-69.15,40.85,42,lower,asphalt,4)
+  patch(-75,-68,10.5,27,lower,setts,1.98)
+  patch(-68,-16,10.5,27,lower,asphalt,4)
+  patch(-16,-12,10.5,27,lower,red,3.9)
   patch(-12,76,edge,10.53,lower,red,3.9)
   patch(-12,-2.05,10.53,18.75,lower,red,3.9)
   // The back of the sunken taproom sits below the surrounding pavement.
@@ -203,8 +217,10 @@ export function terrain(){
   patch(13.86,76,10.53,18.75,lower,red,3.9)
   patch(-12,76,18.75,23.5,lower,red,3.9)
   patch(-2.05,4.94,10.53,17.56,()=>-.48,bricks,2.06)
-  patch(-75,-12,27,42,lower,asphalt,4)
-  patch(-94,-42,42,91,lower,asphalt,4)
+  patch(-69.15,-12,27,42,lower,asphalt,4)
+  patch(-94,-73,42,49.8,lower,asphalt,4)
+  patch(-73,-42,42,49.8,lower,setts,1.98)
+  patch(-94,-42,49.8,91,lower,asphalt,4)
   patch(-42,-12,42,62,lower,setts,1.98)
   patch(-12,49.86,23.5,49,lower,bricks,2.06)
   patch(49.86,76,23.5,49,lower,red,3.9)
@@ -263,6 +279,8 @@ export function terrain(){
   }
   const sandstone=pbr('sandstone_blocks_05',0xc7c0ba,.84)
   sandstone.vertexColors=true
+  const weathered=pbr('sandstone_blocks_05',0x948e82,1.12)
+  weathered.vertexColors=true
   function wall(x,z,X,Z,f,h=0,mat=sandstone){
     const v=[],u=[],i=[],c=[]
     const len=Math.hypot(X-x,Z-z),n=Math.ceil(len*2)
@@ -272,7 +290,10 @@ export function terrain(){
       const age=.87+.092*cos(a*.46+b)+.047*sin(a*1.62)
       v.push(a,bottom,b,a,y,b)
       u.push(k*len/n/1.87,.985+(bottom-y)/1.79,k*len/n/1.87,.985)
-      c.push(.41*age,.46*age,.36*age,age,age,age)
+      if(mat===weathered){
+        const moss=.5+.25*cos(1.7*a+b)+.25*sin(3.2*a-4.1*b)
+        c.push(age*(.52-.36*moss),age*(.59-.24*moss),age*(.47-.34*moss),age*.91,age,age*.98)
+      }else c.push(.41*age,.46*age,.36*age,age,age,age)
       if(k)i.push(2*k-2,2*k,2*k+1,2*k-2,2*k+1,2*k-1)
     }
     mat.side=T.DoubleSide
@@ -285,8 +306,15 @@ export function terrain(){
   for(const x of [.45,11.2])for(let i=1;i<apron.length;i++){
     wall(x,apron[i-1],x,apron[i],lower)
   }
-  wall(-68,10.5,-12,10.5,upper);wall(-84,edge,-68,10.5,upper)
-  wall(-12,10.5,-12,edge,upper)
+  const retaining=(x,z,X,Z)=>wall(x,z,X,Z,upper,0,weathered)
+  const end=lindenSteps.right
+  retaining(end,diagonal(end),-68,10.5)
+  retaining(end,lindenSteps.head,end,diagonal(end))
+  retaining(-68,10.5,L,10.5)
+  retaining(L,10.5,L,landing)
+  retaining(R,landing,R,10.5)
+  retaining(R,10.5,-12,10.5)
+  retaining(-12,10.5,-12,edge)
   wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)
   const curb=pavement(pbr("stone_pavers",0xffffff,.3),"stone_pavers",.66),iron=paint(0x232426,.38,.56)
   function fence(x,z,X,Z,rail=true){
@@ -301,11 +329,21 @@ export function terrain(){
         uv.setXY(k,(a+(k<8?d:u))/2.3,((k>=8&&k<16?-d:v)+b)/2.3)
       }
       mesh(g,coping,curb,a,y+.04,b+(rail?0:.109),rot)
-      if(rail)place(g,railing(w),a,y+.11,b,rot)
+      if(rail){
+        const gate=place(g,railing(w,x< -12&&z>0),a,y+.11,b,rot)
+        gate.rotation.order='YXZ'
+        gate.rotation.z=Math.atan((upper(a+w*.5*cos(rot))-upper(a-w*.5*cos(rot)))/w)
+      }
     }
     hit((x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.23,rot)
   }
-  fence(-83.86,edge-.14,-67.95,10.35);fence(-67.95,10.35,-12.15,10.35);fence(-12.15,10.35,-12.15,-.4)
+  fence(end+.1,diagonal(end)-.11,-67.95,10.35)
+  hit(end+.07,1.72,.18,1.46)
+  fence(-67.95,10.35,L-.135,10.35)
+  fence(L-.135,10.35,L-.135,landing+.06)
+  fence(R+.135,landing+.06,R+.135,10.35)
+  fence(R+.135,10.35,-12.15,10.35)
+  fence(-12.15,10.35,-12.15,edge)
   fence(-3.05,6.7,-3.05,edge)
   wall(-3,edge,-3,6.7,upper)
   const treadMat=pavement(pbr('stone_pavers',0xffffff,.42),'stone_pavers',.71)
@@ -319,6 +357,22 @@ export function terrain(){
     }
     mesh(g,geo,treadMat,x,y-h/2,z,angle)
   }
+  // Fit the nosings to a smooth eye-height profile between the landings.
+  // Each stone has a half tread at the top and bottom of the run.
+  function insetFlight({left,right,head,foot,count},bottom){
+    const d=(foot-head)/count,n=Math.ceil((right-left)/1.58),w=(right-left)/n
+    const level=(x,i)=>lerp(upper(x),bottom(x,foot),i/count)
+    for(let i=0;i<count;i++)for(let j=0;j<n;j++){
+      const x=left+w*(j+.5),z=head+i*d
+      const slope=(level(x+w/2,i)-level(x-w/2,i))/w
+      const y=level(x,i),depth=i===0?d/2:d
+      block(x,y,z+(d-depth)/2,w-.002,depth+.002,Math.max(.23,y-bottom(x,z)+.13),slope)
+      block(x,y+.002,z+d/2-.014,w-.003,.041,.035,slope)
+    }
+    if(bottom===lower)block((left+right)/2,lower((left+right)/2,foot),foot-d/4,right-left,d/2+.01,.152)
+  }
+  insetFlight(wallSteps,lower)
+  insetFlight(lindenSteps,lindenHead)
   function flight(a,b,n,length){
     // Each end follows the survey profile. Slabs overlap below the riser.
     const height=(x,k)=>lerp(upper(x),lower(x,edge+length),k/n)

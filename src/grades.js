@@ -6,7 +6,10 @@ import {ramp,lerp,profile} from './core.js'
 
 const west=[[0,1.9],[2,1.53],[3,1.35],[5,1.24],[8.33,1.01],[12.33,.71],[20,0],[23.7,-.28],[29.4,-.70],[35.3,-1.06],[39.2,-1.18],[43.3,-1.15]]
 export const linden=z=>profile(z,west)
-export const diagonal=x=>-.4+(x+84)*10.9/16
+// The short Linden flight ends against the first pier of the sloping wall.
+export const lindenSteps={left:-84.82,right:-79.8,head:1.04,foot:2.8,count:5}
+export const diagonal=x=>x<lindenSteps.right?lindenSteps.head:-.4+(x+84)*10.9/16
+export const wallSteps={left:-27.62,right:-26.14,head:6.32,foot:10.5,count:15}
 const returnRoad=[[-78,-1.15],[-72,-1.02],[-65,-.91],[-52,-.81],[-47,-.92],[-41,-.83]]
 const serviceLane=[[35,-.32],[45,-.83],[55,-.97],[59.2,-.98],[64,-1.03],[68,-.97],[71,-.9]]
 const lane=[[-42,-.99],[-38,-.89],[-34,-.79],[-30,-.65],[-25,-.4],[-20,-.25],[-18.4,-.23],[-14,-.04],[-12,0],[-10,.38],[-8,.46],[-2,.69],[.5,.784]]

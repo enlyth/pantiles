@@ -15,7 +15,7 @@ try{
   pg.on('console',msg=>{if(msg.text().startsWith('check '))console.log(msg.text())})
   const rows=await pg.evaluate(measure,!!process.env.DETAIL)
   console.table(rows)
-  for(const [name,n] of Object.entries({'Framptons lower':10,'Framptons upper':10,'Grey Lady':22,'Sussex WC':13,'Auction House':10,'Sussex terrace':5,'Sussex garden':3,'Pink Alley porch':4,'Pantiles House':3,'PRIVATE':5,'Corn Exchange':6})){
+  for(const [name,n] of Object.entries({'Bandstand wall':15,'Linden entrance':5,'Framptons lower':10,'Framptons upper':10,'Grey Lady':22,'Sussex WC':13,'Auction House':10,'Sussex terrace':5,'Sussex garden':3,'Pink Alley porch':4,'Pantiles House':3,'PRIVATE':5,'Corn Exchange':6})){
     assert(rows.find(r=>r.stair===name)?.treads>=n,name+' visible treads')
   }
   for(const r of rows){
@@ -63,6 +63,8 @@ async function measure(detail){
   console.log('check Linden Park ramp, narrowest opening '+opening.toFixed(3)+' m')
   if(opening<3)throw Error('Narrow lower car park entrance')
   const flights=[
+    ['Bandstand wall',[-26.88,10.92],[-26.88,5.91]],
+    ['Linden entrance',[-83.51,3.28],[-83.51,.69]],
     ['Framptons lower',b(-5.101,-6.698),b(-2.048,-7.163)],
     ['Framptons turn',b(-2.048,-7.163),b(-2.048,-8.072)],
     ['Framptons upper',b(-2.048,-8.072),b(-5.126,-8.072)],

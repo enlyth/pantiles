@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {potteryDisplay,potteryGlass} from './shopRoomsPotteries.js'
 import {group,place,mesh,box,bar,cyl,paint,buffers,textureFile,pbr,PI,sin,cos,ramp,lerp,random} from './core.js'
-import {ground,upper,hit,disc} from './ground.js'
+import {ground,upper,hit,disc,lindenHead} from './ground.js'
 import {artwork,caption,wallFrame,elevation,masonry,pipe,iron,lead,ivory,zinc,
   render,brick,blockStone,roofTile} from './masonry.js'
 import {pavement} from './paving.js'
@@ -20,9 +20,9 @@ const streetLevel=x=>3.345+(x+94.49)*.0305
 const kerb=x=>street(x)+5.65
 
 // The approach to the A26 climbs from the colonnade to around 84 m AOD.
-// Join the cut edges of the flags at x = −91 and the brick walk at x = −94.
+// Join the cut edges of the flags at x = −91 and the brick walk at z = −0.4.
 function plazaLevel(x,z){
-  if(z>=-.4)return lerp(ground(-94,z),.754,ramp(-x,98.31,106.7))
+  if(z>=-.4)return lerp(lindenHead(-94,z),.754,ramp(-x,98.31,106.7))
   const base=upper(x)
   const t=ramp(-z,.4,18)*ramp(-x,91,98)
   const arrival=lerp(base,streetLevel(x)-.38,t)
@@ -34,7 +34,7 @@ function surface(g,x0,x1,start,end,mat,repeat){
   const n=Math.ceil(x1-x0),m=24
   for(let j=0;j<=m;j++){
     for(let i=0;i<=n;i++){
-      const x=lerp(x0,x1,i/n),z=lerp(start(x),end(x),j/m),k=p.length/3
+      const x=lerp(x0,x1,i/n),z=j===m?end(x):lerp(start(x),end(x),j/m),k=p.length/3
       p.push(x,plazaLevel(x,z),z);u.push(x/repeat,-z/repeat)
       if(i&&j)idx.push(k-1,k,k-n-2,k,k-n-1,k-n-2)
     }
@@ -43,9 +43,10 @@ function surface(g,x0,x1,start,end,mat,repeat){
 }
 function approach(g,plant,road){
   road(g,-148,-41.44,street,streetLevel,kerb)
-  surface(g,-113,-94,()=>-.4,()=>10.5,pavers,1.98)
   surface(g,-113,-91,()=>-18,()=>-.4,pavers,2.63)
   surface(g,-135,-61,kerb,()=>-18,pavers,2.63)
+  // Bed the end of the channel below the joint on the crossfall.
+  box(g,lead,-94.655,1.796,-.4,7.34,.123,.165)
   // A slotted surface drain follows the change from stone flags to setts.
   const grate=artwork(256,64,(ctx,w,h)=>{
     ctx.fillStyle='#62665f';ctx.fillRect(0,0,w,h)
@@ -132,34 +133,36 @@ function sideElevation(g){
   box(vent,black,0,0,0,.488,.194,.05)
   for(let j=0;j<5;j++)box(vent,lead,0,-.073+j*.035,.029,.462,.016,.02)
 }
-// The café windbreaks follow the photographed charcoal fabric and the
-// gold notices. A double-sided sheet hangs a little lower between clips.
+// The charcoal restaurant screens and red terrace panels sag between clips.
 function canvasPanels(g){
-  const fabric=artwork(768,308,(ctx,w,h)=>{
-    ctx.fillStyle='#252526';ctx.fillRect(0,0,w,h)
-    ctx.textAlign='center';ctx.fillStyle='#f3e9ce';ctx.font='italic 55px Georgia'
-    ctx.fillText('La Casa Vecchia & The Grey Lady',w/2,58,690)
-    ctx.font='39px Georgia'
-    ctx.fillText('01892 544700',w/2,111)
-    ctx.font='29px Georgia'
-    ctx.fillStyle='#d5af6b'
-    ctx.fillText('The FOOD',143,179)
-    ctx.fillText('The MUSIC',521,179)
-    ctx.fillStyle='#f3e9ce'
-    ctx.fillText('Mediterranean cooking',331,179,213)
-    ctx.fillText('ON The Pantiles',672,179,142)
-    ctx.font='35px Georgia'
-    ctx.fillText('www.thegreylady.co.uk',w/2,269)
+  const fabrics=['La Casa Vecchia','The Grey Lady','Essence'].map(name=>artwork(768,308,(ctx,w,h)=>{
+    ctx.fillStyle=name==='Essence'?'#ab3732':'#252526'
+    ctx.fillRect(0,0,w,h)
+    if(name==='Essence'){
+      ctx.strokeStyle='#edc3a2';ctx.lineWidth=6
+      for(const [x,y,r,s] of [[384,151,87,2],[406,163,62,1.65],[427,179,41,1.42]]){
+        ctx.beginPath();ctx.arc(x,y,r,0,s*PI);ctx.stroke()
+      }
+    }else{
+      ctx.textAlign='center';ctx.fillStyle='#f3e9ce';ctx.font='bold 55px Georgia'
+      ctx.fillText(name,w/2,65,690)
+      ctx.fillRect(90,77,588,2)
+      ctx.font='bold 36px Arial'
+      ctx.fillText(name==='La Casa Vecchia'?'Mediterranean Restaurant':'Bar, Live Music & Private Functions',w/2,121,676)
+      ctx.font='bold 27px Arial'
+      ctx.fillText('01892 544700',w/2,212)
+      ctx.fillText('www.70-72thepantiles.co.uk',w/2,262)
+    }
     const r=random(611)
     for(let i=0;i<29000;i++){
       ctx.fillStyle=r()<.5?'#00000020':'#f9f1d40d'
       ctx.fillRect(r()*w,r()*h,2+r()*4,1)
     }
     ctx.strokeStyle='#67625a';ctx.setLineDash([5,4]);ctx.strokeRect(11,11,w-22,h-22)
-  })
-  fabric.side=T.DoubleSide
+  }))
+  for(const fabric of fabrics)fabric.side=T.DoubleSide
   const orb=new T.SphereGeometry(.059,12,8)
-  function run(start,origin,dx,dz,count){
+  function run(start,origin,dx,dz,count,design=0){
     const angle=Math.atan2(-dz,dx),spacing=Math.hypot(dx,dz)
     for(let i=0;i<=count;i++){
       const x=start+dx*i,z=origin+dz*i,y=ground(x,z)
@@ -181,7 +184,7 @@ function canvasPanels(g){
         pos.setXYZ(j,.079+u*(spacing-.158),height,ripple)
       }
       geom.computeVertexNormals()
-      mesh(q,geom,fabric)
+      mesh(q,geom,fabrics[design])
       for(const d of [.217,.926]){
         for(const s of [0,1]){
           const t=s?spacing-.104:.104
@@ -197,6 +200,8 @@ function canvasPanels(g){
   // Three more panels across the tables, with a clear walk round either
   // end from Linden Park Road to the stair and restaurant entrances.
   run(-82.214,.387,1.843,-.041,3)
+  run(-75.43,.235,1.843,-.041,2,1)
+  run(-58,.04,1.71,-.039,6,2)
   // The last tub and the menu on the short return close the gap beside
   // the end column. A second pair of tables is set on the far side.
   for(const [X,Z,n] of [[-84.789,-5.957,42],[-84.303,-5.802,173]]){
@@ -209,17 +214,6 @@ function canvasPanels(g){
     const t=place(g,cafe({seed:n,umbrella:n===14,color:0x2b3838}),-86.423,upper(-86.423),z,n*.107)
     t.scale.setScalar(.893)
     t.rotation.order='ZYX';t.rotation.z=.02
-  }
-}
-
-function garden(g){
-  // The clipped hedge continues into the neighbouring Linden Park section.
-  const x=-85.098
-  for(let i=0;i<5;i++){
-    const z=-.364+.873*(i+.5),level=ground(x,z)
-    masonry(g,brick,x,level+.15,z,.493,.692,.87)
-    masonry(g,flags,x,level+.48,z,.552,.079,.869)
-    hit(x,z,.535,.875)
   }
 }
 
@@ -281,23 +275,29 @@ function courtyard(g){
     }
     masonry(q,render,l/2,top+.202,.193,l+.079,.418,.67)
     box(q,bronze,l/2,top+.434,.314,l+.091,.079,.491)
-    if(i===0)caption(q,'1887  ·  THE PANTILES',l*.48,top+.204,.544,4.021,.313,'#eee8dc','#594a38',{border:false,track:.14})
+    if(i===0){
+      for(const [u,label] of [[.115,'OPTICIAN'],[.326,'PANTILES EYE CENTRE'],[.685,'OPTOMETRIST']]){
+        caption(q,label,l*u,top+.204,.544,2.656,.297,'#eeeae2','#544b3c',{border:false,track:.074})
+      }
+    }
+    if(i===1)caption(q,'THE POTTERIES',l*.48,top+.204,.544,3.147,.307,'#eeeae2','#544b3c',{border:false,track:.087})
   }
 }
 
 function fountain(g){
-  const x=-98.68,z=1.98
+  const x=-97.27,z=2.43
   const p=place(g,group(),x,plazaLevel(x,z),z,PI/2)
   const pale=paint(0xe8e8e3,.32)
-  const water=paint(0x748d91,.127,.72)
-  for(const [i,radius] of [2.362,2.042,1.741].entries()){
-    cyl(p,flags,0,i*.149-.046,0,radius,radius,.362,8)
-    cyl(p,pale,0,i*.149+.138,0,radius+.025,radius+.025,.043,8)
+  // Three broad receding steps below the plinth. The end of the piazza
+  // actually meets the slope here, below the flats at The Potteries.
+  const riser=paint(0x697373,.53,.17)
+  for(let i=0;i<3;i++){
+    const d=5.02-i*.654
+    box(p,riser,0,-.31+i*.226,-.202,d+2,.86,d)
+    box(p,lead,0,.13+i*.226,-.202,d+2.008,.036,d+.012)
   }
-  cyl(p,water,0,.471,0,1.53,1.53,.043,8)
-  cyl(p,lead,0,.501,0,.922,.922,.047,8)
-  // An interpretation of the water feature. Three folded, brushed steel
-  // faces rise above the tiled basin with different heights at the edges.
+  box(p,pale,0,.707,-.41,2.72,.238,2.26)
+  box(p,lead,0,.839,-.41,2.49,.047,2.081)
   const steel=artwork(256,704,(ctx,w,h)=>{
     const r=random(284)
     ctx.fillStyle='#d6d7d3';ctx.fillRect(0,0,w,h)
@@ -312,8 +312,8 @@ function fountain(g){
   })
   steel.color.set(0xb8b8b7);steel.metalness=.66;steel.roughness=.237;steel.side=T.DoubleSide
   for(let i=0;i<3;i++){
-    const q=place(p,group(),0,.523,0,2*PI*i/3+.911)
-    const h=[4.612,3.715,4.286][i]
+    const q=place(p,group(),0,.863,-.41,2*PI*i/3+.816)
+    const h=[3.774,2.656,3.274][i]
     const panel=buffers([-.741,.185,.43,.741,.573,.43,-.741,h,.43,.741,h-.579,.43],
       [0,1,2,1,3,2],[0,0,1,0,0,1,1,1])
     mesh(q,panel,steel)
@@ -365,7 +365,7 @@ function furniture(g){
     const x=-89.664-j*.368,z=-6.211-j*2.123
     place(g,bollard(),x,plazaLevel(x,z)-.059,z)
   }
-  for(const [x,z] of [[-92,-3],[-97,-10],[-99.6,-14.92],[-102,3.1]]){
+  for(const [x,z] of [[-99.6,-14.92]]){
     const q=place(g,group(),x,plazaLevel(x,z)-.051,z)
     cyl(q,bronze,0,.074,0,.821,.811,.351,16)
     cyl(q,black,0,.245,0,.766,.766,.046,16)
@@ -396,7 +396,6 @@ export function greyLady(g,plant,road){
   approach(west,plant,road)
   sideElevation(west)
   canvasPanels(west)
-  garden(west)
   courtyard(west)
   fountain(west)
   furniture(west)

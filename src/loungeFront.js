@@ -1,7 +1,7 @@
 // The tile-hung projecting bay is independent of the lower arcade. The
 // existing white return on Linden Park Road is in greyLady.js.
 import {box,bar,cyl,paint} from './core.js'
-import {masonry,render,ivory,roofTile,pitched,stack,wallFrame,elevation,pipe} from './masonry.js'
+import {masonry,render,ivory,roofTile,pitched,stack,caption,wallFrame,elevation,pipe} from './masonry.js'
 import {ink,mahogany,part,timber,fumed,brass,steel} from './pubJoinery.js'
 import {shopRoom} from './shopRooms.js'
 import {windowGlass,doorHandle} from './raggedFit.js'
@@ -9,26 +9,61 @@ import {label} from './camerasGraphics.js'
 import {bill,logo} from './loungeArt.js'
 import {loungeLevel as top,threshold} from './loungeFloor.js'
 const tileRed=roofTile.clone()
-tileRed.color.setRGB(1.032,.555,.373)
+tileRed.color.setRGB(2.14,.821,.481)
 const black=paint(0x242425,.385),white=paint(0xf9f4e7,.52)
-function upperBay(q){
-  const a=wallFrame(q,-3.494,3.508,3.487,3.508)
-  elevation(a,tileRed,6.534,10.746,[
-    [3.527,6.918,1.721,1.934],[3.541,9.272,1.251,1.326]
-  ],{scale:2.73,jamb:render})
-  masonry(a,tileRed,3.494,8.635,-.341,6.968,4.213,.27,2.73)
-  for(const s of [0,1])masonry(a,tileRed,s*6.936+.029,8.634,-1.907,.103,4.217,3.808,2.73)
-  for(const [x,y,len] of [[3.527,6.891,1.883],[3.541,9.238,1.464]]){
-    box(a,black,x,y,.085,len,.078,.168)
+// From Linden Park Road the two tile-hung houses read as separate bays.
+// The public steps to the lounge sit behind the lower, western one.
+function upperBay(q,solid){
+  const c=wallFrame(q,-3.5,3.318,9.502,3.318)
+  const west=wallFrame(c,1.674,0,7,0),east=wallFrame(c,7,.131,c.len,.131)
+  const side=wallFrame(c,0,-3.44,0,0)
+  const pane=(a,windows,h,m=tileRed)=>{
+    elevation(a,m,5.965,h,windows.map(w=>[...w,'carpet']),{scale:3.62,jamb:black})
+    for(const [x,y,w,b] of windows){
+      for(const s of [-1,1]){
+        box(a,black,x+s*w*.5,y+b*.5,.013,.076,b+.089,.082)
+        box(a,black,x,y+b*.5+s*b*.5,.009,w+.124,.065,.079)
+      }
+      box(a,black,x,y-.059,.056,w+.177,.072,.23)
+    }
+    bar(a,black,[-.027,h,.086],[a.len+.027,h,.086],.069)
   }
-  pipe(a,.349,6.514,10.734)
-  box(a,ivory,3.498,10.726,.081,7.102,.122,.127)
-  bar(a,ink,[-.043,10.724,.185],[7.056,10.724,.185],.082)
-  // Only the void above the ceiling is filled. The stage volume beneath
-  // remains open for baked lighting as well as walking.
-  masonry(q,render,-.024,9.889,-4.966,7.022,1.817,16.068)
-  pitched(q,-3.667,3.565,3.52,3.565,10.833,16.51,2.337)
-  stack(q,-3.175,11.987,-4.451,1.142,2.022,3)
+  pane(side,[[1.83,6.283,1.36,1.777]],8.069,render)
+  const end=wallFrame(c,0,0,1.674,0)
+  pane(end,[[.915,6.26,.908,1.712]],8.056,render)
+  masonry(end,render,end.len/2,9.438,-.188,end.len,2.836,.282)
+  masonry(side,render,side.len/2,9.445,-.11,side.len,2.815,.242)
+  caption(end,'The Pantiles',.815,5.793,.112,1.625,.232,'#202627','#f0eddf',{style:'italic'})
+  pane(west,[[2.516,6.476,1.187,1.821],[2.679,8.939,1.222,1.338]],10.778)
+  pane(east,[[3.032,6.567,1.703,2.041],[3.049,9.233,1.34,1.713]],11.278)
+  for(const [x,y,z,w,d,h] of [[.121,8.377,1.538,6.777,3.074,4.799],[6.508,8.655,-4.936,5.999,16.345,5.384]]){
+    masonry(q,render,x,y,z,w,h,d)
+  }
+  // A short tile skirt projects over the fascia, stepped round the sash.
+  for(const [x,w] of [[.891,1.786],[4.287,2.071]]){
+    masonry(west,tileRed,x,6.269,.184,w,.094,.835,3.62).rotation.x=.893
+  }
+  masonry(west,tileRed,2.517,6.158,.269,1.47,.096,.617,3.62).rotation.x=.777
+  pipe(east,.112,2.124,11.25,.152)
+  // Continuous soffit, offset fascias and the three white square piers
+  // replace the regular colonnade and roof rail in front of the restaurant.
+  box(c,white,6.503,5.778,-1.689,13.01,.41,3.617)
+  for(const [a,copy] of [[west,'La Casa Vecchia'],[east,'Restaurant and Bar']]){
+    box(a,white,a.len/2,5.795,.062,a.len,.395,.173)
+    caption(a,copy,a.len*.5,5.788,.155,a.len-.451,.323,'#f7f3e8','#221f1b',
+      {border:false,style:a===west?'italic':'normal',font:a===west?'Georgia':'Arial'})
+    for(const u of [.48,a.len-.49])box(a,black,u,5.798,.169,.122,.249,.053)
+  }
+  for(const [x,w] of [[-3.299,.402],[3.453,.401],[9.337,.332]]){
+    box(q,white,x,3.792,3.282,w,3.597,.398)
+    box(q,black,x,2.194,3.282,w+.047,.433,.441)
+    solid(x,3.282,w+.045,.44)
+  }
+  // Leave the stage below the roof and the stairwell clear.
+  masonry(q,render,0,9.889,-6.496,7.002,1.817,13.01)
+  pitched(q,-3.498,3.387,3.52,3.387,10.833,16.397,2.337,tileRed)
+  pitched(q,3.52,3.475,9.51,3.475,11.326,16.475,2.117)
+  stack(q,3.097,11.083,1.299,.68,1.41,1)
 }
 function foldedLeaf(g){
   // Fixed open, lying flat alongside the near jamb.
@@ -49,7 +84,7 @@ function foldedLeaf(g){
 }
 export function frontage(room){
   const {solid}=room,q=part(room.g,0,-top,0)
-  upperBay(q)
+  upperBay(q,solid)
   // The neighbouring restaurant is visible through this pane, but is
   // separate from the street entrance to the music venue.
   const restaurant=part(q,-1.186,2.054,-.107)
@@ -95,5 +130,4 @@ export function frontage(room){
   box(e,white,0,3.362,.018,6.998,.44,.181)
   logo(e,-.622,3.363,.119,3.16,.389,true)
   box(e,black,0,3.107,.033,6.951,.078,.231)
-  logo(q,-.124,6.324,3.561,2.422,.218,true)
 }

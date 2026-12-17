@@ -16,13 +16,13 @@ const glass=new T.MeshStandardMaterial({color:0x96b4bb,roughness:.114,metalness:
 const lamp=new T.MeshStandardMaterial({color:0xffe7a6,roughness:.45})
 lamp.userData.light='street'
 
-// Two medallions, venue menu, low-level wayfinding and temporary street
+// Two medallions, venue menu, low-level wayfinding and car park
 // notices share one alpha-tested canvas. The logo lettering is drawn here.
 export function auctionSigns(){
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
   canvas.width=1024;canvas.height=1024
   c.textAlign='center';c.textBaseline='middle'
-  const white='#f4f0df',ink='#17211e',red='#a6221c'
+  const white='#f4f0df',ink='#17211e'
   const text=(str,x,y,size,color=white,w=470,f='Arial',weight=700)=>{
     c.fillStyle=color;c.font=weight+' '+size+'px '+f;c.fillText(str,x,y,w)
   }
@@ -54,8 +54,6 @@ export function auctionSigns(){
   fill(0,512,512,142,ink);fill(6,518,500,130,white);fill(9,521,494,124,ink)
   text('OLD AUCTION HOUSE',256,560,44)
   text('Café   ·   Terrace upstairs',256,608,35,white,445,'Georgia')
-  fill(0,658,512,146,red);fill(8,666,496,130,white);fill(14,672,484,118,red)
-  text('ROAD CLOSED',256,735,75)
   fill(0,818,512,191,'#1f4571');fill(6,824,500,179,white);fill(11,829,490,169,'#1f4571')
   text('Linden Park',256,865,51)
   text('Lower car park',256,916,34)
@@ -70,7 +68,7 @@ export function auctionSigns(){
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   const mat=new T.MeshStandardMaterial({map,roughness:.69,alphaTest:.48})
   const slots={disc:[0,0,512,512],rust:[512,0,512,512],cafe:[0,512,512,142],
-    road:[0,658,512,146],exit:[0,818,512,191],entry:[0,818,512,123],menu:[528,526,478,491]}
+    exit:[0,818,512,191],entry:[0,818,512,123],menu:[528,526,478,491]}
   return (g,id,x,y,z,width,rot=0)=>{
     const [a,b,w,h]=slots[id],geo=new T.PlaneGeometry(width,width*h/w),uv=geo.attributes.uv
     for(let i=0;i<4;i++)uv.setXY(i,(a+1+(w-2)*uv.getX(i))/1024,1-(b+1+(h-2)*(1-uv.getY(i)))/1024)
@@ -504,19 +502,21 @@ export function auctionFront(side,i,{brand,slab,brick,metal,steel,sign},ring,cx,
       box(side,0x283335,x+.389*s,2.53,.108,.521,.354,.021)
     }
     gooseneck(side,x,3.35)
-  }else if(i===6){
-    brand(side,'rust',0,2.08,.032,1.72)
-    gooseneck(side,0,3.51)
-    for(const x of [-1.24,1.24])slab(side,brick,x,1.31,.025,.31,5.22,.17)
+    if(i===4){
+      brand(side,'rust',-1.835,2.08,.032,1.72)
+      gooseneck(side,-1.835,3.51)
+    }
+  }else if(i===5){
+    gooseneck(side,1.45,3.51)
+    box(side,black,1.45,1.66,.034,1.348,2.357,.067)
+    slab(side,wood,1.45,1.661,.096,1.271,2.245,.084,0,1.7)
   }else if(i===7){
     // A small service grille below the blind brick panel.
     box(side,black,.48,.183,.032,1.5,.61,.081)
     for(let j=0;j<8;j++)box(side,metal,.48,-.062+j*.069,.079,1.43,.033,.078)
     for(const x of [-1.17,1.17])slab(side,brick,x,1.36,.027,.33,5.18,.17)
   }else {
-    box(side,0x292e2d,-.11,1.42,.035,1.57,2.48,.09)
-    slab(side,wood,-.11,1.366,.096,1.415,2.24,.084,0,1.7)
-    gooseneck(side,-.11,3.216)
+    for(const x of [-1.37,1.37])slab(side,brick,x,1.31,.025,.31,5.22,.17)
   }
 }
 
@@ -767,72 +767,40 @@ function timberGate(g,x,z,w,yaw,{metal,barrier,slab}){
   barrier(x-dx,z-dz,x+dx,z+dz,.267)
 }
 
-function roadClosure(g,{brand,barrier,metal}){
-  // The crown and crossfall are apparent under the outer supports.
-  function setOnRoad(x,z,r){
-    const obj=place(g,group(),x,ground(x,z)-.009,z,r)
-    const grade=(dx,dz)=>Math.atan(ground(x+.5*dx,z+.5*dz)-ground(x-.5*dx,z-.5*dz))
-    obj.rotation.order='YXZ'
-    obj.rotation.z=grade(cos(r),-sin(r))
-    obj.rotation.x=-grade(sin(r),cos(r))
-    return obj
-  }
-  // Linden Park continues up the hill. A short line of interlocked highway
-  // barriers turns walkers onto the upper car park entrance before the bend.
+// Model boundary at the uphill bend. Keep the road visible between the
+// posts and the route into the upper car park clear of the chain.
+function uphillBoundary(g,{barrier,metal}){
   const x=-85.1,z=78.63,X=-71.83,Z=77.66,n=7
-  const yaw=-Math.atan2(Z-z,X-x),step=hypot(X-x,Z-z)/n
-  const red=paint(0xd74f18,.52),white=paint(0xe8e0d4,.45,.12)
-  for(let j=0;j<n;j++){
-    const t=(j+.5)/n,a=lerp(x,X,t),b=lerp(z,Z,t)
-    const panel=setOnRoad(a,b,yaw+.04*sin(j*2))
-    for(const side of [-1,1]){
-      const u=side*(step/2-.093)
-      box(panel,black,u,.046,0,.19,.092,.628)
-      box(panel,red,u,.545,0,.075,.987,.082)
-      box(panel,red,u,.189,0,.094,.235,.144)
-      box(panel,metal,u,.867,0,.043,.06,.149)
-    }
-    for(const h of [.251,.701])box(panel,red,0,h,0,step,.073,.071)
-    for(let k=-5;k<=5;k++)box(panel,red,k*step/13,.474,0,.042,.417,.039)
-    box(panel,red,0,.883,0,step-.04,.236,.087)
-    for(let k=-2;k<=2;k++){
-      const xx=k*step*.18
-      const strip=box(panel,k%2?0xb52d1e:white,xx,.883,-.048,step*.177,.147,.014)
-      strip.rotation.z=.023*cos(k)
-    }
-    if(j===1||j===5){
-      cyl(panel,black,.515,1.036,0,.076,.057,.116,9)
-      cyl(panel,0xffb61d,.515,1.127,0,.056,.052,.113,9)
+  const post=j=>{
+    const a=lerp(x,X,j/n),b=lerp(z,Z,j/n)
+    return [a,ground(a,b)+.801,b]
+  }
+  for(let j=0;j<=n;j++){
+    const p=post(j),[a,y,b]=p
+    cyl(g,black,a,y-.376,b,.065,.055,.967,10)
+    cyl(g,metal,a,y+.078,b,.083,.08,.071,10)
+    cyl(g,black,a,y-.705,b,.094,.085,.241,10)
+    if(!j)continue
+    const q=post(j-1)
+    let last=q
+    for(let k=1;k<=8;k++){
+      const t=k/8,next=q.map((v,i)=>lerp(v,p[i],t))
+      next[1]-=.961*t*(1-t)
+      bar(g,metal,last,next,.019,5)
+      last=next
     }
   }
-  barrier(x,z,X,Z,.613)
-  const sx=-79.46,sz=76.64
-  const board=setOnRoad(sx,sz,PI+.123)
-  for(const side of [-1,1]){
-    const q=.594*side
-    bar(board,metal,[q,0,-.401],[q,1.131,.029],.024)
-    bar(board,metal,[q,0,.16],[q,1.131,.029],.024)
-    box(board,black,q,.044,-.119,.19,.088,.68)
-  }
-  box(board,metal,0,.929,.098,1.55,.492,.049)
-  brand(board,'road',0,.929,.126,1.51)
-  hit(sx,sz,1.57,.91,.123)
-  for(const [a,b] of [[-83.09,76.51],[-80.89,76.67],[-77.987,76.17],[-75.65,76.4]]){
-    const cone=setOnRoad(a,b,.21*a)
-    box(cone,black,0,.038,0,.36,.073,.36)
-    cyl(cone,red,0,.33,0,.155,.041,.55,9)
-    cyl(cone,white,0,.351,0,.109,.081,.134,9)
-    cyl(cone,black,0,.608,0,.024,.024,.008,8)
-    disc(a,b,.222)
-  }
+  barrier(x,z,X,Z,.184)
 }
 
 export function westEdge(g,kit){
   const {hedge,metal,sign,slab,brick,stone,barrier}=kit,wall=walls(g,kit)
   const level=h=>(x,z)=>ground(x,z)+h
   timberGate(g,-46.764,21.63,1.945,PI,kit)
-  wall(-85.098,4,-85.098,10.89,level(.46),.42,level(-.27))
-  hedge(-85.36,-.31,-85.36,10.23,.80,.91,.45)
+  // Keep a low kerb along the model boundary without screening the
+  // steps and sculpture across the road with an invented hedge.
+  kit.course(g,stone,[[-85.098,-.31],[-85.098,10.89]],0,.29,.138,.289)
+  barrier(-85.098,-.31,-85.098,10.89,.312)
   // The planted rails pick up the bronze mullions of the Potteries. Retain
   // the clear footway between this set-back frontage and the kerb.
   const bronze=paint(0x493f35,.44,.52)
@@ -874,7 +842,7 @@ export function westEdge(g,kit){
     hedge(-85.69,a,-85.69,b,1.43,h,.656)
   }
   sign(g,1,-84.899,ground(-85.1,44.04)+.549,44.04,1.71,PI/2)
-  roadClosure(g,kit)
+  uphillBoundary(g,kit)
   // Keep the ascending continuation visible through the barriers. The
   // road bends out of sight behind the retained, wooded bank.
   const bend=[[-80.33,78.9],[-82.12,83.25],[-83.58,86.6],[-85.46,90.29],[-89.52,94.92],[-95.47,99.44]]
