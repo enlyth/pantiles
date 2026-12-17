@@ -60,15 +60,30 @@ function tenor(ctx){
   }
 }
 
+// Yield to input and painting while the recordings download. A message
+// task avoids nested timer delays on engines without scheduler.yield().
+function nextTask(){
+  if(globalThis.scheduler?.yield)return scheduler.yield()
+  return new Promise(resolve=>{
+    const {port1,port2}=new MessageChannel()
+    port1.onmessage=()=>{port1.close();port2.close();resolve()}
+    port2.postMessage(null)
+  })
+}
+
 // A single low note for each instrument, transposed by the audio hardware.
 // Higher partials die away first. A little stretch in the overtones and a
 // sharp drop in string tension give the attacks their different colours.
-function voice(ctx,base,overtones,decay,bend,noise){
+async function voice(ctx,base,overtones,decay,bend,noise){
   const rate=24000
   const note=ctx.createBuffer(1,rate*3.8,rate),a=note.getChannelData(0)
   const pitch=2*Math.PI*440*2**((base-69)/12)
-  let r=0
+  let r=0,deadline=0
   for(let i=0;i<a.length;i++){
+    if(i%256===0&&performance.now()>=deadline){
+      await nextTask()
+      deadline=performance.now()+2
+    }
     const t=i/rate,f=pitch*(t+bend*(1-Math.exp(-44*t)))
     const v=Math.exp(-t/decay)
     r=.55*r+.45*(Math.random()-.5)
@@ -89,10 +104,10 @@ function voice(ctx,base,overtones,decay,bend,noise){
   }
 }
 
-export function instruments(ctx){
-  const bass=voice(ctx,38,[.54,.30,.15,.09,.07,.05,.04],.37,.0015,.25)
-  const keys=voice(ctx,58,[.61,.13,.092,.074,.026,.06],.83,.00009,.037)
-  const lead=voice(ctx,69,[.53,.26,.115,.074,.051,.012],.62,.00035,.122)
+export async function instruments(ctx){
+  const bass=await voice(ctx,38,[.54,.30,.15,.09,.07,.05,.04],.37,.0015,.25)
+  const keys=await voice(ctx,58,[.61,.13,.092,.074,.026,.06],.83,.00009,.037)
+  const lead=await voice(ctx,69,[.53,.26,.115,.074,.051,.012],.62,.00035,.122)
   return {bass,keys,lead}
 }
 

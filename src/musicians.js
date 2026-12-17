@@ -3,7 +3,7 @@ import {sin,cos,PI,place} from './core.js'
 import {upper} from './ground.js'
 import {stations,tenor,upright,spectacles,saxKeys} from './bandstand.js'
 import {batch} from './batch.js'
-import {performer} from './performer.js'
+import {CastGroup,performer} from './performer.js'
 import {bandScore} from './bandScore.js'
 import {bass} from './strings.js'
 import {keys,drums} from './rhythm.js'
@@ -114,7 +114,7 @@ const players=await Promise.all(cast.map(async([role,where,play])=>{
 }))
 
 export function musicians(scene){
-  const stage=place(scene,new T.Group(),-32.52,upper(-32.52)+.55,6.91,PI)
+  const stage=place(scene,new CastGroup(),-32.52,upper(-32.52)+.55,6.91,PI)
   stage.name='Bandstand quartet'
   const bounds=new T.Sphere(stage.position.clone().add(new T.Vector3(0,1,0)),3.55)
   const clip=new T.Matrix4(),frustum=new T.Frustum()

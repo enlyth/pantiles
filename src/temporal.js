@@ -16,6 +16,11 @@ void main(){
   vec4 prev=oldClip*vec4(p,1.);
   vec2 q=prev.xy/max(.0001,prev.w)*.5+.5;
   if(reuse>0.&&prev.w>.1&&all(greaterThan(q,vec2(.001)))&&all(lessThan(q,vec2(.999)))){
+    // History has zero weight beyond the falloff. Keep the current
+    // sample for the next frame without fetching the five neighbours.
+    float speed=length((q-v)/pixel);
+    const float cutoff=21.;
+    if(speed>=cutoff){gl_FragColor=vec4(rgb,-p.z);return;}
     vec4 older=texture2D(prior,q);
     vec3 a=sampleNear(vec2(1.,0.)),b=sampleNear(vec2(-1.,0.));
     vec3 c=sampleNear(vec2(0.,1.)),d=sampleNear(vec2(0.,-1.));
@@ -23,13 +28,12 @@ void main(){
     vec3 lo=min(cur,min(min(a,b),min(c,d)));
     vec3 hi=max(cur,max(max(a,b),max(c,d)));
     vec3 old=clamp(protect(older.rgb),lo,hi);
-    float speed=length((q-v)/pixel);
     float disagreement=abs(older.a-prev.w)/max(prev.w,.2);
     float valid=1.-smoothstep(.01,.065,disagreement);
     // Fine edges often straddle a depth jump while panning slowly. A
     // mismatched sample must never follow a fast-moving post or doorway.
     float edge=.46*(1.-smoothstep(.65,2.5,speed));
-    float weight=reuse*mix(edge,1.,valid)*(1.-smoothstep(1.5,21.,speed));
+    float weight=reuse*mix(edge,1.,valid)*(1.-smoothstep(1.5,cutoff,speed));
     vec3 stable=mix(cur,old,weight);
     rgb=stable/max(.0001,1.-max(max(stable.r,stable.g),stable.b));
   }

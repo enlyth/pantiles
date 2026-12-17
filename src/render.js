@@ -144,11 +144,13 @@ async function warmScene(ready){
     type:T.HalfFloatType,samples:economy()?0:4,
     depthTexture:new T.DepthTexture(4,4,renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType)
   }):null
-  const culled=mobile?[]:staticScene.children.filter(o=>o.frustumCulled)
+  const culled=[],hidden=[]
   const previous=renderer.getRenderTarget()
   filterScene.reveal()
   try{
-    for(const o of culled)o.frustumCulled=false
+    if(!mobile)scene.traverse(o=>{
+      if(o.isMesh&&o.frustumCulled){culled.push(o);o.frustumCulled=false}
+    })
     lighting.renderShadows()
     renderer.setRenderTarget(target)
     ready('Preparing the first walk',76,'Compiling shaders')
@@ -170,8 +172,14 @@ async function warmScene(ready){
     if(mobile)return
     ready('Preparing the first walk',95,'Sending textures to the graphics card')
     await paint()
+    // Include the moving cast in this tiny colour pass. Cars, pigeons and
+    // drifting leaves may otherwise need their first upload during a turn.
+    scene.traverse(o=>{
+      if(!o.visible){hidden.push(o);o.visible=true}
+    })
     renderer.render(scene,camera)
   }finally{
+    for(const o of hidden)o.visible=false
     for(const o of culled)o.frustumCulled=true
     renderer.setRenderTarget(previous)
     target?.dispose()

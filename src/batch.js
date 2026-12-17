@@ -100,13 +100,15 @@ export function batch(root){
     let nv=0,ni=0
     const rest=[]
     for(const [geo,items] of parts){
-      if(items.length>=10&&!geo.attributes.color&&!m.userData.sash){
+      // Fold short runs of simple shapes into the shared material draw.
+      // On phones prefer the smaller buffers of separate instance draws.
+      const count=geo.attributes.position.count
+      if(items.length>=10&&(mobile||items.length*count>=1100)&&!geo.attributes.color&&!m.userData.sash){
         if(!imats.has(m)){const mat=m.clone();mat.vertexColors=false;imats.set(m,mat)}
         const obj=new T.InstancedMesh(geo,imats.get(m),items.length)
         items.forEach((o,i)=>{obj.setMatrixAt(i,o.matrixWorld);obj.setColorAt(i,o.material.color)})
         emit(obj,detail,items)
       }else{
-        const count=geo.attributes.position.count
         for(const o of items){rest.push(o);nv+=count;ni+=geo.index?.count??count}
       }
     }

@@ -102,6 +102,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/relight.mjs` | Measure frame delays while switching skies and check rapid changes of light. Set `FALLBACK=1` to run without workers |
 | `node scripts/idle.mjs` | Check that stationary views stop rendering, visible animations continue and keyboard input wakes the camera |
 | `node scripts/benchmark.mjs` | Time completed frames across 14 pans at a fixed drawing resolution. Use `REFERENCE=/path/to/old/dist` to alternate builds |
+| `node scripts/walk-fps.mjs` | Measure four walks and four full turns with animation and audio active on the dev server. Log each frame to `screenshots/walk-fps.json`. Set `REPS=2` for first and repeat visits or override `W`, `H`, `QUALITY`, `LIGHT` and `OUT` |
 | `node scripts/startup.mjs` | Measure loading through the first completed frame using fresh browser contexts |
 | `node scripts/firstVisit.mjs` | Compare the first and second turns and passage walks. Count shader programs, textures and geometries created during each trip |
 | `node scripts/windows.mjs` | Check individual upper panes for depth flicker out to 175 metres |
@@ -131,7 +132,7 @@ With clip control and multisampled floating point depth, the renderer uses rever
 
 The renderer groups static meshes by section and material and instances repeated geometry. It checks views through glazing and doorways in both directions. When the browser supports `WEBGL_multi_draw`, sections of one material share a submission. Other browsers draw ordinary meshes and trim hidden triangles at the ends of their index buffers. Sun shadows and panoramic captures keep the whole scene. Still views can rest once the image and exposure have settled. Visible leaves, water, flames and reflected movement keep their animation.
 
-Before the walk starts, the renderer compiles the materials and submits a small offscreen frame with every street and interior visible. This moves one-time GPU preparation into the loading screen so turning or walking into a new street needs less work.
+Before the walk starts, the renderer compiles the materials. On desktop it also draws a small offscreen frame with the streets, interiors and moving objects visible. This prepares the drifting leaves, passing traffic and characters before they first enter the view.
 
 On capable browsers, workers unpack the lighting grids and tile the reflection panoramas while the main thread builds the scene. Changing the time of day cancels stale requests. During startup the browser can decode full-size textures in parallel and release temporary bitmaps after their first upload. If the browser resets its graphics context, the walk pauses and redraws in place with a fresh shadow map.
 

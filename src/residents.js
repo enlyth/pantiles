@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {residents,guestModels} from './cast.js'
-import {loadModel,rig} from './performer.js'
+import {CastGroup,loadModel,rig} from './performer.js'
 import {terraceTables} from './world.js'
 import {customers,seated} from './customers.js'
 import {barCustomers} from './barCustomers.js'
@@ -23,7 +23,7 @@ export async function loadResidents(){
 }
 
 function terrace(parent,addPerson,[table,...chairs],pair){
-  const root=new T.Group()
+  const root=new CastGroup()
   root.name=['Spring terrace','Hattons terrace','Bandstand terrace'][pair]
   root.position.setFromMatrixPosition(table)
   parent.add(root)
@@ -52,7 +52,7 @@ function terrace(parent,addPerson,[table,...chairs],pair){
 }
 
 export function townLife(scene,route,addPerson,onStep,cat){
-  const parent=new T.Group()
+  const parent=new CastGroup()
   parent.name='Customers and pedestrians'
   scene.add(parent)
   const tables=terraceTables.map((table,i)=>terrace(parent,addPerson,table,i))

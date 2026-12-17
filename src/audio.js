@@ -78,14 +78,17 @@ function reflections(ctx,to){
 
 // Decode once in mono at the recording rate, independently of the device's
 // output rate. The portable build resolves the same URL to an embedded blob.
-async function loadBank(street=false){
+async function recording(decoder,street){
   const file=await fetch(DefaultLoadingManager.resolveURL(street?'./sounds/street.mp3':'./sounds/pantiles.mp3'))
   if(!file.ok)throw Error('Sound bank unavailable')
+  return decoder.decodeAudioData(await file.arrayBuffer())
+}
+async function loadBank(street=false){
   const decoder=new OfflineAudioContext(1,1,24000)
-  const buffer=await decoder.decodeAudioData(await file.arrayBuffer())
+  const [buffer,notes]=await Promise.all([recording(decoder,street),street?null:instruments(decoder)])
   const marker=buffer.getChannelData(0).findIndex(v=>v>.26)
   if(marker<0||marker>4800||buffer.duration<(street?152.7:81.5))throw Error('Incomplete sound bank')
-  return {buffer,offset:marker/buffer.sampleRate-.0496,notes:street?null:instruments(decoder)}
+  return {buffer,offset:marker/buffer.sampleRate-.0496,notes}
 }
 
 // Independent conversations continue as the listener turns, changes rooms

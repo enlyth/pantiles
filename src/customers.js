@@ -4,6 +4,7 @@ import {hattonsPoint,hattonsLevel,hattonsYaw} from './hattonsFloor.js'
 import {belowReturn} from './pubFloor.js'
 import {bankReturn} from './framptonsFloor.js'
 import {movingVisibility} from './visibility.js'
+import {CastGroup} from './performer.js'
 import {cup} from './hattonsFood.js'
 import {porcelain,clear} from './hattonsMaterials.js'
 import {turned,ring} from './pubJoinery.js'
@@ -153,7 +154,7 @@ export function seated(station,player,{
 // different angles. Keep bounds tight enough for the window sight lines.
 export function tablePairs(parent,addPerson,pairs){
   return function pair(name,role,start,[x,z],floor,yaw,seat,table,phase,chairs,options={}){
-    const root=place(parent,group(),x,floor,z,yaw)
+    const root=place(parent,new CastGroup(),x,floor,z,yaw)
     root.name=name
     const bounds=new T.Box3()
     const animate=chairs.map(([u,v,angle,side=-1,height=seat],partner)=>{
@@ -175,8 +176,8 @@ export function tablePairs(parent,addPerson,pairs){
 
 export function customers(parent,addPerson,pairs=[]){
   const [hx,hz]=hattonsPoint(-1.879,-1.212)
-  const hattons=place(parent,group(),hx,hattonsLevel,hz,hattonsYaw)
-  const sussex=place(parent,group(),-18.4-4.961,-.318,66.8+2.762,PI/2)
+  const hattons=place(parent,new CastGroup(),hx,hattonsLevel,hz,hattonsYaw)
+  const sussex=place(parent,new CastGroup(),-18.4-4.961,-.318,66.8+2.762,PI/2)
   for(const cafe of [true,false]){
     const root=cafe?hattons:sussex
     root.name=cafe?'Hattons window table':'Sussex Arms regulars'

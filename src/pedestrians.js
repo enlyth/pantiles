@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {ground} from './ground.js'
 import {movingVisibility} from './visibility.js'
+import {CastGroup} from './performer.js'
 import {walkerPose,stepPhase} from './walkerPose.js'
 
 const {min,max,abs,hypot,sin,cos,atan2,exp}=Math
@@ -100,7 +101,7 @@ function passing(p,yaw,people,route){
 }
 
 function walker(parent,route,addPerson,stops,i,onStep){
-  const station=new T.Group()
+  const station=new CastGroup()
   station.name='Promenade '+(i+1)
   parent.add(station)
   const player=addPerson(station,'walker'+i)

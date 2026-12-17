@@ -12,6 +12,14 @@ const yaw=a=>new T.Quaternion().setFromAxisAngle(up,a)
 const mix=(a,b,t)=>a.clone().slerp(b,t)
 const zero=[0,0,0]
 
+// Three updates even invisible descendants. Gate the whole rig at the
+// same group used for visibility, including guests seen in the mirror.
+export class CastGroup extends T.Group {
+  updateMatrixWorld(force){
+    if(this.visible)super.updateMatrixWorld(force)
+  }
+}
+
 // In these Biped rigs local X runs down each limb. Local Y points
 // towards the kneecap, back of the elbow or palm respectively.
 function frame(x,y){
@@ -42,6 +50,10 @@ export function rig(station,file,scene){
     if(o.isMesh){
       o.frustumCulled=false
       o.receiveShadow=true
+      // Sorting still asks for a sphere on first draw. Opaque parts can
+      // use the glTF bounds without skinning every vertex on the CPU.
+      if(o.isSkinnedMesh&&!o.material.transparent&&o.geometry.boundingSphere)
+        o.boundingSphere=o.geometry.boundingSphere.clone()
       if(o.morphTargetDictionary){
         const shapes={}
         for(const [name,index] of Object.entries(o.morphTargetDictionary))shapes[name.slice(6)]=index

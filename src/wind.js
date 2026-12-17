@@ -23,6 +23,10 @@ export function wind(parent){
   })
   const leaves=looseLeaves(drops.length)
   leaves.name='Drifting lime leaves'
+  // setColorAt normally creates instanceColor on the first falling leaf.
+  // Compile the coloured shader during loading, before we reach that tree.
+  leaves.setColorAt(0,drops[0].leaf.tint)
+  leaves.instanceColor.setUsage(T.DynamicDrawUsage)
   leaves.visible=false
   parent.add(leaves)
   return (dt,camera,time,reduced)=>{
