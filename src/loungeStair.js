@@ -42,7 +42,7 @@ function tread(g,i){
   timber(g,elm,centre,y-.021,v,1.642,.042,going+.018,0,i)
   timber(g,fumed,centre,y-.178,v-.008,1.636,.269,going-.021,0,i)
   cloth(g,centre,y+.003,v,1.126,going+.004,true)
-  cloth(g,centre,y-.085,v+going/2+.01,1.126,.174)
+  cloth(g,centre,y-rise/2,v+going/2+.01,1.126,rise+.002)
   box(g,brass,centre,y-.009,v+going*.5+.009,1.327,.028,.028)
   for(const s of [-1,1])cyl(g,ink,centre+s*.618,y+.007,v+going*.5+.004,.005,.003,.003,6)
   box(g,ink,centre,y-.033,v+going*.5+.01,1.568,.009,.014)

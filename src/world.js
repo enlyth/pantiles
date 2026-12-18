@@ -76,7 +76,7 @@ export function* worldSteps({terraces=true}={}){
   g.add(terrain(),context({terraces}))
   polygonBounds()
   const arcadeRooms=new Map([
-    ['Odey’s',odey],['The Grey Lady',lounge],['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
+    ['Odey’s',odey],['Charlotte’s',charlotte],['Pantiles Cameras',cameraShop],['Hattons',hattons],
     ['The Ragged Trousers',ragged],['The Wine Rooms',wineRooms]
   ])
   let seed=57
@@ -86,7 +86,9 @@ export function* worldSteps({terraces=true}={}){
     const openShop=name==='Trevor Mottram'
     const bank=name==='Framptons'
     const inn=bank||name==='Sankey’s'||name==='The Duke of York'
-    const y=opts.arcade?upper(a):openShop||inn?lower(a,b):ground(a,b)
+    // The raised Lower Walk footway meets the existing foundations.
+    const lowerRow=a< -12&&a>=-68&&b>17&&b<25
+    const y=opts.arcade?upper(a):openShop||inn||lowerRow?lower(a,b):ground(a,b)
     // Only the display rooms at 39 and 43 are solid at street level.
     // Mad Dog’s separate snug occupies the space behind the shop returns.
     const shopDepth=opts.depth??d
@@ -125,9 +127,11 @@ export function* worldSteps({terraces=true}={}){
   }
   yield 'The Upper Walk and its colonnade'
   const col={arcade:true,sideWindows:false}
-  row(-84,-6.1,-40,-7.1,13,[
-    [-77,'The Grey Lady',ink,2,plaster,{number:72}],[-71,'La Casa Vecchia',ink,3,plaster,{number:70}],
-    [-66,'Taw',white,3,timber,{bays:2,projection:3.34}],[-59,'The Pantiles News',white,3,plaster,{projection:3.34}],
+  // One restaurant across 72 and 70, with the Grey Lady upstairs.
+  lounge(g,footprints)
+  seed+=2
+  row(-71,-6.1-13/44,-40,-7.1,13,[
+    [-66,'68 The Pantiles',white,3,timber,{number:68,bays:2,projection:3.34}],[-59,'The Pantiles News',white,3,plaster,{projection:3.34}],
     [-47,'Essence',0x333632,3,plaster,{projection:3.34}],[-40,'Kirthon',wine,3,plaster,{projection:3.34}]
   ],col)
   const endArcade=arcade(g,-71,-6.1-13/44,-40,-7.1,11,0,true)
@@ -291,8 +295,8 @@ export function* worldSteps({terraces=true}={}){
       const id=seed++,v=z+rng()*.28,a=rng()*1.3
       if(i>=n)continue
       const pair=i===1?(x===64.3?0:x===-30.94?2:undefined):undefined
-      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id,pair,folding:true})
-      if(covered<0&&i%covered===0)folded(table.children[0],paint(0x433637,.93),paint(0x261e1d,.64))
+      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id,pair,folding:true,dark:covered<0})
+      if(covered<0&&i%covered===0)folded(table.children[0],paint(0x352f2d,.93),paint(0x261e1d,.64))
       prop(table,x+i*step,v,.84,a)
     }
   }

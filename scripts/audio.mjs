@@ -206,7 +206,7 @@ try{
   const lower=await capture('wc')
   assert(lower.groups('note').length>0)
   assert(lower.rms<pub.rms*.55,'The walls should damp sound on the WC landing')
-  await pose(-80.4244,-12.4929,1.76)
+  await pose(-75.4244,-12.6065,1.76)
   await wait(record?11100:2200)
   const lounge=await capture('lounge')
   assert.equal(lounge.groups('reed').length,0,'The outdoor sax should stay at the bandstand')

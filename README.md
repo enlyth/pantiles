@@ -64,7 +64,7 @@ At the Sussex Arms, climb the five shallow steps by the string lights or take th
 
 In the Fish Market, the [Duke of York and Sankey’s](data/architecture/dukeRooms.md) have separate public rooms. Enter the Duke through its corner doors, walk along the oak bar and return to the benches through the door by the steps. At Sankey’s the customer aisle wraps around the oyster bar. The [Mad Dog Taproom](data/architecture/taproom.md), formerly The Pantiles Tap, is down on the sunken terrace opposite the Corn Exchange. Go forward and left past the window shelf to reach the snug. On the right, the angled bar leads towards the brick fireplace.
 
-At No. 72, enter [The Grey Lady](data/architecture/lounge.md) through the right-hand door. Climb the 22 steps to the first-floor music room with its small stage, tables and bar. Continue east along the Upper Walk to [Odey’s](data/architecture/odey.md) at No. 48. Its coffee counter and cake case are on the right as you come in.
+At 70–72 The Pantiles, look through the window of La Casa Vecchia on the left. In the walk, the door beside the gig posters on the right leads upstairs to [The Grey Lady](data/architecture/lounge.md), with its small stage, tables and bar. Continue east along the Upper Walk to [Odey’s](data/architecture/odey.md) at No. 48. Its coffee counter and cake case are on the right as you come in.
 
 The central door at No. 44 opens into [The Ragged Trousers](data/architecture/ragged.md). Go between the tables to the dark timber bar and the view of the little yard. At [The Wine Rooms](data/architecture/wine.md), No. 40, go in through the left door, past the chandelier and along the bottle racks to the rear tables.
 

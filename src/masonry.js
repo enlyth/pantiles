@@ -175,7 +175,7 @@ function swungDoor(q,w,h,style,label){
   if(label)caption(q,label,0,h*.893,.03,w*.68,.102,'#141718','#ffefcb',{border:false,style:'italic'})
   box(q,blockStone,0,.02,.027,w,.054,.29)
 }
-function glazing(q,w,h,style,seed,label){
+function glazing(q,w,h,style,seed,label,cols,lines){
   if(style==='solid'||style==='service'){swungDoor(q,w,h,style,label);return}
   if(style==='void')return
   const office=style==='office'||style==='modern',heavy=style==='carpet',c=heavy?iron:ivory
@@ -186,8 +186,8 @@ function glazing(q,w,h,style,seed,label){
     box(q,c,0,h/2+s*(h/2-.038),-.104,w-.072,.075,.105)
     box(q,c,s*(w/2-.08),h/2,-.081,.026,h,.036)
   }
-  const columns=office?1:heavy?Math.max(3,Math.round(w/.36)):w>1.78?4:w<.8?2:3
-  const rows=office?2:h>1.76?5:4
+  const columns=cols??(office?1:heavy?Math.max(3,Math.round(w/.36)):w>1.78?4:w<.8?2:3)
+  const rows=lines??(office?2:h>1.76?5:4)
   for(let j=1;j<columns;j++)box(q,c,w*(j/columns-.5),h/2,-.093,.025,h-.12,.046)
   for(let j=1;j<rows;j++){
     const meeting=j===Math.floor(rows/2)
@@ -220,7 +220,7 @@ export function elevation(g,mat,bottom,top,openings=[],opts={}){
       if(j)idx.push(a-2,a-1,a,a-1,a+1,a)
     }
   }
-  const all=openings.map(([x,y,w,h,type='sash',label=''])=>({x,y,w,h,type,label}))
+  const all=openings.map(([x,y,w,h,type='sash',label='',cols,lines])=>({x,y,w,h,type,label,cols,lines}))
   const cuts=[0,length]
   for(const o of all)cuts.push(Math.max(0,o.x-o.w/2),Math.min(length,o.x+o.w/2))
   cuts.sort((a,b)=>a-b);all.sort((a,b)=>a.y-b.y)
@@ -237,7 +237,7 @@ export function elevation(g,mat,bottom,top,openings=[],opts={}){
     const wall=mesh(g,buffers(p,idx,u,null,c),mat)
     if(mat.map)wall.material.side=T.DoubleSide
   }
-  for(const {x,y,w,h,type,label} of all){
+  for(const {x,y,w,h,type,label,cols,lines} of all){
     const q=place(g,group(),x,y,z)
     const m=opts.jamb||mat
     for(const s of [-1,1]){
@@ -251,7 +251,7 @@ export function elevation(g,mat,bottom,top,openings=[],opts={}){
         box(q,color,w*((i+.5)/n-.5),h+.118,.005,w/n-.006,.211,.021)
       }
     }
-    glazing(q,w,h,type,x+g.position.x*7+y*13,label)
+    glazing(q,w,h,type,x+g.position.x*7+y*13,label,cols,lines)
   }
   return g
 }

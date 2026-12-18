@@ -3,9 +3,8 @@ import {hedgeBuilder,leafLitter} from './west.js'
 import {upperLinks} from './swan.js'
 import {brick as redBrick,blockStone,masonry,brass,lead,caption} from './masonry.js'
 import {plank} from './timber.js'
-import {pavement} from './paving.js'
 import {textureFile,random,box,bar,cyl,group,mesh,place,paint,pbr,PI,lerp} from './core.js'
-import {ground,upper,lower,hit,disc} from './ground.js'
+import {upper,lower,hit,disc} from './ground.js'
 import {railing} from './furniture.js'
 
 const iron=paint(0x222729,.41,.38)
@@ -32,7 +31,7 @@ function sign(g,text,x,y,z,angle,w){
 // Stop where the leaves meet the stone threshold. The little court beyond
 // still has depth when seen through the grating over the doors.
 function goodsEntrance(g){
-  const x=-17.47,z=24.49,y=ground(x,z)
+  const x=-17.47,z=24.49,y=lower(x,z)
   const f=place(g,group(),x,y,z,PI)
   f.name='Lower Walk service court'
   hit(x,z-.042,2.01,.251)
@@ -80,22 +79,8 @@ export function streets(g,plant){
   for(const [x,z] of [[141.6,15.5],[63,33]])plant(x,z,1.26,true)
   const park=pbr('gravelly_sand',0x779755)
   box(g,park,0,.2,-67,240,.67,50)
-  const stone=pavement(pbr('stone_pavers',0xeae7e2,.36),'stone_pavers',.7)
   // Top of Swan Passage and the two covered links beside Bath Square.
   upperLinks(g,plant)
-  // Lower Walk has a brick footway and a row of iron railings outside Royal Victoria House.
-  const brick=pavement(pbr('square_pavers',0xfff7e5,.8),'square_pavers')
-  brick.color.setRGB(1.7,1.79,1.73)
-  const angle=-Math.atan2(6.73,51)
-  for(let k=0;k<51;k++){
-    const x=-69+k+.5,z=lerp(17.7,24.43,(x+69)/51)-1.07,y=lower(x,z)
-    const o=place(g,group(),x,y,z,angle)
-    const slab=new T.BoxGeometry(1/Math.cos(angle),.13,2.67)
-    const uv=slab.attributes.uv
-    for(let i=0;i<uv.count;i++)uv.setXY(i,(k+uv.getX(i))/4,uv.getY(i)*.6675)
-    mesh(o,slab,brick,0,.006,0)
-    box(o,stone,0,.004,-1.35,1/Math.cos(angle),.144,.15)
-  }
   for(const [a,b] of [[-45.8,-41.79],[-39.8,-28.17],[-25.21,-18.6],[-15.56,-12.13],[-8.57,-4.34]]){
     const x=(a+b)/2,corn=x> -18,angle=corn?.0176:-.1011
     const z=(corn?lerp(24.1,23.88,(x+16.6)/12.5):lerp(21.6,24.4,(x+46)/27.6))-.81

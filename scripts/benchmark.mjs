@@ -42,7 +42,7 @@ async function prepare({reps,n,light}){
     ['Coach & Horses',7.42,26,-1.52,.03],['Sussex Mews',4.7,68,-3.05,.06],
     ['Sussex bar',-20.55,67.93,2.85,-.085],['Sussex WC',-28.146,63.724,0,-.51],
     ['Framptons',103.19666,12.7064,.25883,-.051],['Duke of York',45.3992,13.55754,.9906,-.123],
-    ['Odey’s',2.27975,-13.47324,-.615,-.126],['The Grey Lady',-80.4244,-12.4929,1.76,-.086],
+    ['Odey’s',2.27975,-13.47324,-.615,-.126],['The Grey Lady',-75.4244,-12.6065,1.76,-.086],
     ['Pantiles Cameras',68.2,-15.1,-1.63,-.13],['Wine Rooms',19.29304,-18.77054,-2.5181,-.074]
   ]
   const samples=cases.map(([name])=>({name,ms:[],calls:0,triangles:0}))

@@ -17,6 +17,8 @@ The April 2026 views from the road also show marked bays, iron spearheads, stone
 
 ## Upper and Lower Walk
 
+The supplied 2017 view looking west from the Corn Exchange guides the [Lower Walk kerbs and markings](../../src/lowerRoad.js). The brick footway continues past Royal Victoria House. Opposite, the pavement curves around the cycle stand and projects at the foot of the bandstand steps. The double yellow lines follow both returns and cross the asphalt at the bollards. The model estimates a 4.87 m opening there. The vehicles, street furniture and longer parking strip follow the more recent views.
+
 * Street photographs 18 and 23 show the square table tops, pedestal bases, woven oval chairs, golden tubular frames, clipped bay trees, crossbars and opal panes in the lamps. Photographs 25, 29 and 37–39 show parasols, chalkboards and planters.
 * Street photographs 24, 26 and 34 locate the projecting double-faced clock above the arcade at number 26. The black case has a gilt dial and a scrolled bracket.
 * The [Hattons](https://twu3ahighstreetproject.weebly.com/uploads/4/7/4/0/47406687/no-38-the-pantiles-hattons_orig.jpg) and [Wine Rooms](https://twu3ahighstreetproject.weebly.com/uploads/4/7/4/0/47406687/no-40-the-pantiles-the-wine-rooms_orig.jpg) screens are reproduced with canvas lettering, metal pins and rubber bases. The chairs, folded canopies, marble tops and menus use estimated proportions. The gaps leave a through route along the Upper Walk. Individual legs meet the sloped paving.

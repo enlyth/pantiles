@@ -247,11 +247,11 @@ export function streetClock(){
 
 function chair(variant) {
   const g=group('Woven bistro chair')
-  const frame=[brass,iron,cream,iron][variant]
+  const frame=[brass,iron,cream,iron,iron][variant]
   const cane=painted('rattan'+variant,256,256,c=>{
-    c.fillStyle=['#ded0ac','#665140','#bead8d','#172641'][variant];c.fillRect(0,0,256,256)
+    c.fillStyle=['#ded0ac','#665140','#bead8d','#172641','#242021'][variant];c.fillRect(0,0,256,256)
     for(let y=0;y<256;y+=8)for(let x=0;x<256;x+=8){
-      c.fillStyle=variant===3?((x+y)%16?'#1f3451':'#304465'):((x+y)%16?'#46301e':'#f3e6be')
+      c.fillStyle=variant===4?((x+y)%16?'#393332':'#1e1919'):variant===3?((x+y)%16?'#1f3451':'#304465'):((x+y)%16?'#46301e':'#f3e6be')
       c.fillRect(x,y,7,5)
       c.fillStyle='#4a3c285e';c.fillRect(x,y+5,8,2)
     }
@@ -364,7 +364,7 @@ const marble=painted('stone cafe top',256,256,(c,r)=>{
     c.fillRect(r()*256,r()*256,r()*4+.5,r()*3+.5)
   }
 },.4)
-export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair,folding=false}={}){
+export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair,folding=false,dark=false}={}){
   const setting=group('Café table'),g=group('Pedestal')
   setting.userData.cafe=true
   setting.userData.pair=pair
@@ -375,7 +375,7 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair,foldin
   const variant=Math.abs(Math.floor(seed))%3
   const num=!deli&&seed%4===0?4:2
   for(let i=0;i<num;i++){
-    const type=deli?3:variant
+    const type=dark?4:deli?3:variant
     const o=get('chair'+type,()=>chair(type)).clone()
     const a=TAU*i/num+(rand()-.5)*.157
     const r=.58+rand()*.115
@@ -388,8 +388,8 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair,foldin
     setting.add(o)
   }
   turned(g,iron,0,0,0,[[.005,.243],[.031,.243],[.053,.219],[.076,.097],[.106,.069],[.134,.055],[.14,.073],[.165,.054],[.192,.044],[.564,.039],[.59,.058],[.617,.053],[.635,.043],[.699,.139],[.731,.143]],12)
-  if(deli||variant===0){
-    box(g,marble,0,.743,0,.747,.041,.747)
+  if(dark||deli||variant===0){
+    box(g,dark?iron:marble,0,.743,0,.747,.041,.747)
   }else{
     cyl(g,variant===1?wood:marble,0,.743,0,.402,.041,.402,32)
     cyl(g,brass,0,.73,0,.405,.014,.405,32)

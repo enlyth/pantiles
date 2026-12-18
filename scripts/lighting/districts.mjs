@@ -66,9 +66,9 @@ export function district(x,z,below){
   }
   if(x<-33.46&&x>-42.&&z>60.85&&z<71.48)return 33
   if(x<-41.01&&x>-73.6&&z>60.1)return 34
-  if(x<-77.&&x>-84.3&&z<-6.2&&z>-19.3&&below(8.83)){
-    if(x>-79.&&z>-13.32)return 79
-    if(!below(6.07))return z<-13.7?77:78
+  if(x<-72.&&x>-79.3&&z<-6.31&&z>-19.42&&below(8.83)){
+    if(x>-74.&&z>-13.43)return 79
+    if(!below(6.07))return z<-13.81?77:78
   }
   if(x<-74.&&z<=7.)return 35
   if(x>18.46&&z>53.)return 43

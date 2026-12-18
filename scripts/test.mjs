@@ -279,7 +279,7 @@ try{
   // Cross each threshold using the same held W key as a player. Measure
   // forward progress along the door normal as well as the location label.
   for(const [pose,arrived,distance] of [
-    [[-77.898,-4.65,1.59352,.28],'The Grey Lady',8.46],
+    [[-72.898,-4.764,1.59352,.28],'The Grey Lady',8.46],
     [[109.593,18.971,1.79854,0],'Framptons',2.32],
     [[58.023,-5.42,1.444,0],'Charlotte’s',4.51],
     [[23.16,-8.62,1.5797,0],'Hattons',3.48],

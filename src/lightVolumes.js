@@ -11,7 +11,7 @@ export const rooms={
   market:{origin:[30,.125,3.5],size:[176,40,128],slot:[0,48,0]},
   bank:{origin:[98,-.875,4],size:[144,60,136],slot:[0,148,0]},
   clock:{origin:[52.5,.625,-22.875],size:[108,44,132],slot:[144,164,0]},
-  lounge:{origin:[-85,1.5,-20.25],size:[80,72,128],slot:[176,48,0]},
+  lounge:{origin:[-80,1.5,-20.25],size:[80,72,128],slot:[176,48,0]},
   north:{origin:[7,1.5,-27],size:[112,40,144],slot:[0,208,0]},
   odey:{origin:[-2.5,1.5,-17.25],size:[88,40,64],slot:[112,208,56]},
   snug:{origin:[0,-1.25,6.5],size:[40,32,44],slot:[216,208,0]},

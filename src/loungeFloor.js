@@ -1,8 +1,8 @@
-// No. 72. +u runs along the shopfront towards La Casa Vecchia, −v
-// away from the arcade. The stair well is enclosed from the restaurant.
+// 70–72 The Pantiles. +u runs east along the terrace and −v into No. 70.
+// The stairwell is enclosed from the downstairs restaurant.
 // The walk has only one accessible level at any point in plan.
-export const loungeX=-80.5,loungeZ=-6.179545454545455,loungeYaw=Math.atan(1/44)
-export const loungeLevel=6.111,threshold=2.152,steps=22,going=.264,porch=.948
+export const loungeX=-75.5,loungeZ=-6.1-8.5/44,loungeYaw=Math.atan(1/44)
+export const loungeLevel=6.111,threshold=2.277,steps=22,going=.264,porch=.948
 export const flight=steps*going,rise=(loungeLevel-threshold)/steps
 const c=Math.cos(loungeYaw),s=Math.sin(loungeYaw)
 export const loungePoint=(u,v)=>[loungeX+c*u+s*v,loungeZ-s*u+c*v]

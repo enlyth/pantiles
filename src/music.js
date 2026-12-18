@@ -1,6 +1,6 @@
 import {bandScore,quarter,swingBar,swingCycle} from './bandScore.js'
 
-// A separate 3/4 set for the small stage upstairs at No. 72. Short
+// A separate 3/4 set for the small stage upstairs at 70–72. Short
 // answers from the piano leave a little silence at every fourth bar.
 const waltz=[
   [36,51,55,58,62,[67,72,74,75]], [41,51,57,62,67,[74,72]],

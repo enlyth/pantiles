@@ -9,7 +9,7 @@ The supplied April 2026 street views show a van on Lower Walk below the sculptur
 | Upper parking deck, western bays | [Blue hatchback](https://mint.gg/free-3d-models/blue-hatchback-car) | −68.89, 71.84 |
 | Upper parking deck, eastern bays | [White crossover](https://mint.gg/free-3d-models/white-crossover-suv) | −49.18, 71.69 |
 
-Both vehicles on [Lower Walk](../../src/lowerWalk.js) sit in the long white parking strip. The yellow restriction, stair approach, short eastern bay and view up to the sculpture remain clear. The deck cars occupy marked bays on either side of the café terrace, leaving the through aisle open between Linden Park Road and the steps.
+Both vehicles on [Lower Walk](../../src/lowerRoad.js) sit in the long white parking strip. The yellow restriction, stair approach, recess by the cycles and view up to the sculpture remain clear. The deck cars occupy marked bays on either side of the café terrace, leaving the through aisle open between Linden Park Road and the steps.
 
 Local positive X points forwards. Each body follows the ground sampled across its wheelbase and track, with an 8 mm downward offset for tyre contact. Each collision box uses the vehicle's [dimensions](../../src/vehicleDimensions.js) over the mirrors, with an allowance for the front and rear plates. The plate mounts follow the bumper depth sampled at nine points.
 

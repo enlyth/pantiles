@@ -89,7 +89,7 @@ try{
   await pg.click('#close')
   for(const [label,pose,animated] of [
     ['Upper Walk trees',[68.95,2.87,2.83,.145],true],
-    ['The Grey Lady audience',[-80.4244,-12.4929,1.76,-.086],true],
+    ['The Grey Lady audience',[-75.4244,-12.6065,1.76,-.086],true],
     ['Hearth and mirror',[-20.55,67.93,2.85,-.085],true],
     ['Sussex WC',[-23.535,63.727,3.14,.326],false],
     ['Framptons landing',[104.56975,6.12715,-2.11302,-.28],false]

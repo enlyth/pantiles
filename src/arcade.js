@@ -49,6 +49,15 @@ export function balustrade(g,a,b,z,y,cross=false){
     }
   }
 }
+export function festoon(g,left,width,height,z,count=6,drop=.121){
+  const y=t=>height-drop*sin(t*PI)
+  for(let i=0;i<count;i++){
+    const p=i/count,q=(i+1)/count,x=left+p*width
+    bar(g,iron,[x,y(p),z],[left+q*width,y(q),z],.006,4)
+    cyl(g,iron,x,y(p)-.018,z,.015,.016,.042,6)
+    mesh(g,globe,bulb,x,y(p)-.058,z)
+  }
+}
 export function arcade(g,x1,z1,x2,z2,bays,type=0,project=false,depth=3.3){
   const angle=-Math.atan2(z2-z1,x2-x1),w=Math.hypot(x2-x1,z2-z1)
   const y=upper((x1+x2)/2),o=place(g,group(),(x1+x2)/2,y,(z1+z2)/2,angle)
@@ -65,13 +74,7 @@ export function arcade(g,x1,z1,x2,z2,bays,type=0,project=false,depth=3.3){
     disc(xx,zz,.292)
     box(o,trim,x,3.545,depth/2,.128,.095,depth+.33)
     if((j%3===0&&x1>0)||j%4===1) place(o,hangingBasket({seed:round(xx*17+1500)}),x+.49,3.55,depth+.19)
-    const l=x-w/bays/2
-    for(let k=0;k<6;k++){
-      const p=k/6,q=(k+1)/6,yd=t=>3.568-.121*sin(t*PI)
-      bar(o,iron,[l+p*w/bays,yd(p),depth+.28],[l+q*w/bays,yd(q),depth+.28],.006,4)
-      cyl(o,iron,l+p*w/bays,yd(p)-.018,depth+.28,.015,.016,.042,6)
-      mesh(o,globe,bulb,l+p*w/bays,yd(p)-.058,depth+.28)
-    }
+    festoon(o,x-w/bays/2,w/bays,3.568,depth+.28)
   }
   return o
 }

@@ -104,10 +104,10 @@ const indirect=`
     vec4 origin=roomRow(zone,0),dims=roomRow(zone,1);
     vec3 uvw=roomCoord(wp+wn*.084,origin.xyz,dims.xyz,roomRow(zone,2).xyz);
     tint=vec3(1.,origin.w,dims.w);
-    // Fixed gel washes above the low stage at No. 72. The room bake
+    // Fixed gel washes above the low stage at 70–72. The room bake
     // supplies the intensity and occlusion, these only colour the lamps.
-    if(wp.x< -76.8&&wp.y>6.06&&wp.z<-13.4){
-      vec2 rig=wp.xz-vec2(-81.555,-16.59);
+    if(wp.x< -71.8&&wp.y>6.06&&wp.z<-13.4){
+      vec2 rig=wp.xz-vec2(-76.555,-16.704);
       vec2 key=(rig-vec2(-1.57,.028))*vec2(.527,.595);
       vec2 fill=(rig-vec2(1.64,-.253))*vec2(.573,.594);
       float blue=1.-smoothstep(.051,1.79,dot(key,key));

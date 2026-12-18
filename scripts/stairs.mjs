@@ -19,6 +19,11 @@ try{
     assert(rows.find(r=>r.stair===name)?.treads>=n,name+' visible treads')
   }
   for(const r of rows){
+    if(['Stair kerb','Cycle apron','Cycle corner','Wall recess','Victoria footway'].includes(r.stair)){
+      assert.equal(r.treads,1,r.stair+' should cross exactly one kerb')
+      assert(r.step<.1&&r.offset<.055,r.stair+' kerb height')
+    }
+    if(r.stair==='Lower Walk end')assert(r.step<.02,'Keep the approach through the bollards flush')
     assert.equal(r.hit,0,r.stair+' blocked along the walk')
     assert.equal(r.gaps,0,r.stair+' has an unsupported tread')
     assert(r.head>=1.925,r.stair+' insufficient headroom')
@@ -64,6 +69,12 @@ async function measure(detail){
   if(opening<3)throw Error('Narrow lower car park entrance')
   const flights=[
     ['Bandstand wall',[-26.88,10.92],[-26.88,5.91]],
+    ['Stair kerb',[-26.88,13.65],[-26.88,10.86]],
+    ['Cycle apron',[-22.4,13.5],[-17.1,13.5]],
+    ['Cycle corner',[-19.74,17.22],[-19.74,14.55]],
+    ['Wall recess',[-25.45,11.53],[-23.84,11.53]],
+    ['Victoria footway',[-22.47,19.5],[-22.47,21.58]],
+    ['Lower Walk end',[-17.82,18.77],[-14.42,18.77]],
     ['Linden entrance',[-83.51,3.28],[-83.51,.69]],
     ['Framptons lower',b(-5.101,-6.698),b(-2.048,-7.163)],
     ['Framptons turn',b(-2.048,-7.163),b(-2.048,-8.072)],

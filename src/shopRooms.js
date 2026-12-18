@@ -17,10 +17,12 @@ const signs={
   wine:()=>board('WINE',['Pinot Noir','Malbec','Merlot','Shiraz','Pinot Grigio','Chardonnay'])
 }
 function theme(name,number){
+  if(number===68)return 'vacant'
+  if(name==='La Casa Vecchia')return 'casa'
   if(/cakeshed|söderberg|café|eggs/i.test(name))return 'cafe'
-  if(/essence|kirthon|vecchia|kumquat|buzz/i.test(name))return 'dining'
+  if(/essence|kirthon|kumquat|buzz/i.test(name))return 'dining'
   if(/hotel/i.test(name))return number===58?'hotel':'dining'
-  if(/taw|hodges/i.test(name))return 'hair'
+  if(/hodges/i.test(name))return 'hair'
   if(/bride/i.test(name))return 'bridal'
   if(/pharmacy/i.test(name))return 'pharmacy'
   if(/greens/i.test(name))return 'market'
@@ -38,7 +40,8 @@ function theme(name,number){
 function palette({name,style,seed}){
   // Walls, panelling, accent, timber flooring.
   const colors={
-    'La Casa Vecchia':[0x95372e,walnut,0x302827,0xb77752],
+    'La Casa Vecchia':[0x962719,walnut,0x2a2120,0x92603a],
+    '68 The Pantiles':[0xe3e2dd,white,ink,0x967155],
     'The Pantiles Café':[0xe1d7c6,0x254342,0x6d8c84,0x997353],
     'Essence':[0x38655c,0x213e3f,0xbd9167,0xf2e7ce],
     'Kirthon':[0xf1d6af,0x4b2a22,0x91433e,0x927158],
@@ -66,7 +69,7 @@ function roomShell(r){
   row(L,R,max(1,Math.round(w/(square?5.2:6.18))),(x,t)=>
     plane(x,0,B/2,t,d+.015,flooring,square?'checks':'boards',PI/2,.323))
   plane(0,h,B/2,w,d+.02,0xeee3d6,'plaster',-PI/2,.626)
-  const high=style==='art'||style==='bridal'
+  const high=style==='art'||style==='bridal'||style==='vacant'||style==='casa'
   function wallRun(span){
     row(-span/2,span/2,ceil(span/3.89),(x,t)=>
       plane(x,h/2,0,t,h,wall,'plaster',0,.386))
@@ -160,8 +163,12 @@ function chair(r,x,z,rot,col){
   const {place,box,bar,shade}=r
   place(x,0,z,rot,()=>{
     shade(0,0,.44,.44)
-    const bent=/grey|vecchia|essence|kumquat/i.test(r.name)
-    if(bent){
+    const bent=/grey|essence|kumquat/i.test(r.name)
+    if(r.style==='casa'){
+      fabric(r,0,.406,0,.459,.095,.458,col)
+      // Upholstered dining chairs with a full, curved back.
+      r.turned(0,.459,-.192,[[0,.205,.043],[.373,.232,.06],[.442,.22,.045]],col,10)
+    }else if(bent){
       fabric(r,0,.41,0,.472,.087,.437,col)
       const cane=r.name==='Essence'
       box(0,.709,-.187,.35,.209,.04,cane?ivory:col,cane?'cane':'weave')
@@ -175,9 +182,10 @@ function chair(r,x,z,rot,col){
       box(0,.445,0,.431,.078,.418,col,'weave')
       box(0,.723,-.179,.418,.205,.069,col,'weave')
     }
+    const legs=r.style==='casa'?ink:walnut
     for(const s of [-1,1]){
-      bar([.178*s,.024,.186],[.168*s,.418,.168],.021,walnut)
-      bar([.181*s,.02,-.171],[.187*s,bent?.85:.795,-.189],.02,walnut)
+      bar([.178*s,.024,.186],[.168*s,.418,.168],.021,legs)
+      bar([.181*s,.02,-.171],[.187*s,bent?.85:.795,-.189],.02,legs)
     }
   })
 }
@@ -200,14 +208,14 @@ function cup(r,x,y,z,col=ivory){
 }
 function table(r,x,z,dining=true){
   const {place,cyl,box,shade,accent,seed,name,bar,turned,rnd}=r
-  const kumquat=name==='Kumquat',essence=name==='Essence'
+  const kumquat=name==='Kumquat',essence=name==='Essence',casa=r.style==='casa'
   const cloth=dining&&(name==='Kirthon'||name.includes('Hotel'))
   place(x,0,z,(rnd()-.5)*.098,()=>{
     shade(0,0,.68,.62)
     cyl(0,.031,0,.29,.051,ink,9)
     cyl(0,.389,0,.043,.703,ink,7)
     if(dining&&!essence)box(0,cloth?.725:.753,0,.833,cloth?.124:.064,.664,
-      cloth||kumquat?ivory:oak,cloth?'weave':kumquat?'plain':'grain')
+      cloth||kumquat?ivory:casa?teak:oak,cloth?'weave':kumquat?'plain':'grain')
     else cyl(0,.745,0,essence?.438:.401,.061,essence?umber:seed%3===1?ivory:teak,16)
     const y=dining&&!essence?.79:.78
     for(const side of [-1,1]){
@@ -222,10 +230,13 @@ function table(r,x,z,dining=true){
       }else if(side===1)cup(r,.193,y,-.036)
       else cup(r,-.194,y,.045,0x70a2aa)
     }
-    if(kumquat||essence){
+    if(kumquat||essence||casa){
       cyl(0,y+.045,.067,.041,.09,brass)
       cyl(0,y+.124,.067,.032,.067,ivory,7,5.7)
-      if(kumquat){
+      if(casa){
+        box(0,y+.107,-.166,.127,.214,.043,ink)
+        r.plane(0,y+.115,-.142,.115,.075,ivory,sign('MENU','#1c1915'))
+      }else if(kumquat){
         box(0,y+.119,-.206,.157,.227,.021,teak)
         r.plane(0,y+.118,-.191,.143,.212,ivory,sign('KUMQUAT','#223b31'))
       }
@@ -332,10 +343,80 @@ function essenceBar(r){
     bar([x,2.526,B+.449],[x+.267,h-.251,B+.449],.015,brass)
   }
 }
+// The restaurant photograph shows five bare bulbs on looping black flex.
+// Fit each cluster between the white boxing around the ceiling beams.
+function casaLights(r,x,z){
+  const {h,cyl,bar,turned,lamp}=r
+  cyl(x,h-.036,z,.116,.068,ink,12)
+  for(let i=0;i<5;i++){
+    const a=i*2*PI/5+.44,dx=.438*cos(a),dz=.438*sin(a)
+    const cable=t=>[x+dx*t,h-.058-.201*sin(PI*t),z+dz*t]
+    for(let j=0;j<6;j++)bar(cable(j/6),cable((j+1)/6),.007,ink,4)
+    const y=2.24+.154*cos(i*2.87)
+    bar(cable(1),[x+dx,y+.056,z+dz],.008,ink,4)
+    cyl(x+dx,h-.031,z+dz,.024,.062,ink,6)
+    cyl(x+dx,y+.102,z+dz,.026,.092,ink,7)
+    turned(x+dx,y,z+dz,[[-.079,.012],[-.056,.046],[-.005,.041],[.062,.023]],0xffdc8a,8,'plain',9)
+  }
+  lamp(x,2.174,z,2.04)
+}
+function casa(r){
+  const {width,depth,L,R,B,h,number,place,plane,box,bar,cyl,lamp}=r
+  const west=number===72
+  const post=west?-.71:-.965
+  const cross=-2.14
+  box(0,h-.123,cross,width,.244,.354,ivory)
+  box(post,h-.129,B/2,.418,.255,depth,ivory)
+  box(post,(h-.25)/2,cross,.404,h-.25,.341,0x383333)
+  // Sconce and brass detailing on the charcoal pier.
+  place(post,0,cross+.18,0,()=>{
+    box(0,1.996,.018,.104,.143,.054,ink)
+    bar([0,2.025,.046],[0,2.025,.144],.017,brass)
+    cyl(0,1.988,.144,.034,.088,ink)
+    cyl(0,1.891,.144,.032,.108,0xffca74,8,6)
+    lamp(0,1.892,.237,.369)
+    for(const s of [-1,1])bar([-.093,1.588+s*.093,.024],[.093,1.588-s*.093,.024],.014,brass)
+    for(let j=0;j<16;j++){
+      const p=i=>[.143*cos(i*PI/8),1.588+.143*sin(i*PI/8),.026]
+      bar(p(j),p(j+1),.009,brass)
+    }
+  })
+  // La Casa's white reveals and partly lowered Venetian blinds.
+  const side=west?-1:1
+  row(B,0,west?3:2,z=>place(side*R,0,z,-side*PI/2,()=>{
+    box(0,1.815,.062,1.392,1.794,.119,ivory)
+    plane(0,1.819,.124,1.25,1.651,0x3b4246,'mirror')
+    box(0,.916,.138,1.466,.076,.282,ivory)
+    for(const u of [-.362,0,.362])box(u,1.818,.138,.024,1.651,.027,ink)
+    for(let i=0;i<25;i++)box(0,2.605-i*.053,.178,1.286,.046,.052,0x191718)
+    for(const u of [-.498,.498])box(u,1.966,.206,.011,1.34,.012,ink)
+    wine(r,.282,.958,.211,3,1.29)
+  }))
+  for(const [u,y,w,b,id] of [[-.65,1.79,.786,1.11,5],[-.19,1.42,.415,.49,4],[.36,1.889,.631,.78,2],[.76,1.734,.563,.714,1]]){
+    if(!west&&u>.7)continue
+    picture(r,u*R,y,B+.056,w,b,painting(id),ink)
+  }
+  place(-side*R,0,B/2,side*PI/2,()=>{
+    for(const j of [-1,1])picture(r,j*.92,1.836,.066,.751,1.044,painting(j+3),ink)
+  })
+  // Paired two-tops read as one long laid table behind the shop window.
+  const centre=west?.61:.254
+  for(const s of [-1,1]){
+    place(centre+s*.355,0,-1.12,PI/2,()=>table(r,0,0))
+    if(west){
+      table(r,s*(R-1.179),B+1.017)
+      table(r,s*(R-1.179),-3.319)
+    }
+  }
+  if(!west)table(r,0,B+1.017)
+  casaLights(r,centre,-1.123)
+  casaLights(r,west?L+1.179:0,B+1.097)
+  if(west)casaLights(r,R-1.179,-3.32)
+}
 function diningRoom(r){
   const {name,B,L,R,h,width:w,accent,panel,box,place,seed}=r
   const eastern=name==='Kumquat'
-  const antique=/casa|hotel/i.test(name)
+  const antique=/hotel/i.test(name)
   const count=max(2,floor(w/2.18))
   const lighting=eastern?'lantern':antique?'shade':'brass'
   // An upholstered banquette links the wall tables. Leave the main door
@@ -765,19 +846,16 @@ function bridal(r){
 }
 
 function salon(r){
-  const {L,R,B,h,width:w,style,panel,accent,name,place,cyl,box,lamp,plane,shade,openings}=r
-  const pale=name==='Natasha Hodges'
-  const wood=pale?0x9c7852:0x483731
-  const col=pale?0x2f373e:0x242327
-  const count=pale?4:2
+  const {L,R,B,width:w,place,cyl,box,lamp,plane,shade,openings}=r
+  const wood=0x9c7852,col=0x2f373e
   spots(r,L+.237,R-.237,-1.153,ceil(w/1.73))
-  row(L+.136,R-.136,count,(x,t,i)=>{
+  row(L+.136,R-.136,4,(x,t,i)=>{
     // Lit mirror set over a floating worktop. A hydraulic chair in front.
     box(x,1.688,B+.131,t*.642,1.84,.109,wood)
     plane(x,1.715,B+.188,t*.581,1.724,ivory,'mirror')
     for(const s of [-1,1])box(x+s*t*.3,1.717,B+.192,.033,1.627,.033,ivory,'plain',4)
     box(x,.938,B+.431,t*.812,.096,.492,wood)
-    for(let j=0;j<3;j++)cyl(x-.461+j*.118,1.081,B+.419,.046,.19,pale?white:0xbba781)
+    for(let j=0;j<3;j++)cyl(x-.461+j*.118,1.081,B+.419,.046,.19,white)
     lamp(x,2.437,B+.587,.89)
     const z=B+1.726
     place(x,0,z,PI+(i%2?.316:-.21),()=>{
@@ -801,7 +879,7 @@ function salon(r){
       cosmetics(r,x,.794,-.47,w*.714,0)
       cosmetics(r,x,1.011,-.762,w*.682,1)
       box(x,.896,-.756,w*.71,.226,.205,col)
-      plane(x,1.718,-.102,min(w*.78,1.951),.31,white,sign(pale?'HAIR STUDIO':'TAW','#222321'))
+      plane(x,1.718,-.102,min(w*.78,1.951),.31,white,sign('HAIR STUDIO','#222321'))
     }else{
       fabric(r,x,0,-1.019,w*.78,.534,.713,col)
       box(x,.629,-1.334,w*.719,.565,.161,col)
@@ -1148,6 +1226,7 @@ export function shopRoom(parent,opts){
   ;[r.wall,r.panel,r.accent,r.flooring]=palette(r)
   roomShell(r)
   if(style==='cafe')cafe(r)
+  else if(style==='casa')casa(r)
   else if(style==='dining')diningRoom(r)
   else if(style==='jewel')jewellery(r)
   else if(style==='art')gallery(r)
@@ -1158,7 +1237,7 @@ export function shopRoom(parent,opts){
   else if(style==='home')home(r)
   else if(style==='bath')bathroom(r)
   else if(style==='antiques'||style==='lacquer')antiques(r)
-  else retail(r)
+  else if(style!=='vacant')retail(r)
   r.finish()
   // Retain the close-range dog mannequins, sweet jars and bathroom fittings
   // already fitted to these bespoke windows in architecture.js.

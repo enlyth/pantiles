@@ -16,6 +16,7 @@ import * as T from 'three'
 import {artCanvas} from './mobile.js'
 import {box,bar,group,place,mesh,buffers,paint,pbr,lerp,profile,PI,abs,ramp,clamp,round,max,min,cos,sin} from './core.js'
 import {pavement,pavingUniforms} from './paving.js'
+import {lowerPaving,lowerRoad} from './lowerRoad.js'
 import {railing} from './furniture.js'
 import {pubFloor} from './pubFloor.js'
 import {grade,linden,diagonal,lindenSteps,wallSteps,patioHeight,garageRamp} from './grades.js'
@@ -41,7 +42,7 @@ export function ground(x,z){
     const floor=odeyFloor(x,z)
     if(floor!==undefined)return floor
   }
-  if(x> -84.55&&x< -76.91&&z< -6){
+  if(x> -79.55&&x< -71.91&&z< -6){
     const floor=loungeFloor(x,z)
     if(floor!==undefined)return floor
   }
@@ -85,6 +86,7 @@ export function ground(x,z){
     const height=pinkStepHeight(x,z,lower)
     if(height!==undefined)return height
   }
+  if(x>=-68&&x<=-12&&z>=10.5&&z<=25)return lower(x,z)+lowerPaving(x,z)
   if(z>23){
     if(z>=62.06&&z<=70.7&&x>=-33.7&&x<=-16.76){
       const level=pubFloor(x,z,lower)
@@ -121,7 +123,7 @@ export const hit=(x,z,w,d,angle=0,shade=true)=>bounds.push({x,z,w:w/2,d:d/2,c:co
 export const disc=(x,z,r)=>planes.push({x,z,r})
 // Keep a fallback outside the scene. The visible objects should stop
 // every approach before the camera can make contact with these lines.
-const outside=[[-86,-20.6],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[116.49,11.29],[103.87,2.58],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[54,-22.77],[52.27,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-17.25],[-2,-17.25],[-4,-15.6],[-74,-15.6],[-75,-20.6],[-86,-20.6]]
+const outside=[[-86,-20.6],[-86,80],[-38.2,80],[-38.2,75.4],[-32,76.1],[-30,81],[12,81],[27.2,77.75],[27.2,74.78],[20,71],[15.5,47.7],[15,33],[10.5,26],[46,26],[47.5,43.3],[68.5,43.3],[72.8,34],[86,33.9],[111.9,29.4],[114,16],[116.49,11.29],[103.87,2.58],[93,-11.85],[73.3,-20.2],[63.5,-21.45],[54,-22.77],[52.27,-16],[29,-15.6],[27,-27.7],[6.89,-27.7],[5,-17.25],[-2,-17.25],[-4,-15.6],[-71,-15.6],[-71,-20.6],[-86,-20.6]]
 const island=[[-67,20],[-34,25],[4,25],[5.1,32],[5.45,48],[4.2,59],[-14,61],[-29,61],[-33,56],[-30,49],[-31,34],[-49.5,31],[-67,25],[-67,20]]
 export const perimeters=[outside,island]
 export function polygonBounds(){
@@ -281,6 +283,7 @@ export function terrain(){
   for(const [a,b,c,d,...opts] of patches){
     surface(xs.filter(x=>x>=a&&x<=b),zs.filter(z=>z>=c&&z<=d),...opts)
   }
+  lowerRoad(g,lower,red,flags)
   const sandstone=pbr('sandstone_blocks_05',0xc7c0ba,.84)
   sandstone.vertexColors=true
   const weathered=pbr('sandstone_blocks_05',0x948e82,1.12)

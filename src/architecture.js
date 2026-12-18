@@ -48,9 +48,8 @@ const css = c => '#'+new T.Color(c).getHexString()
 // Shop identities from the street photographs. Frame, lettering, fascia, lettering style.
 // Some signboards are a different colour to the paint on the door and stallrisers.
 const fronts={
-  'La Casa Vecchia':[0x272420,0x292925,0xf8f5ec,'serif'],
   'The Pantiles News':[0xece8da,0x223629,0xf8f5ec,'serif'],
-  'Taw':[0xf4eee4,0x242627,0xf5f1e8,'serif'],
+  '68 The Pantiles':[0xf4eee4,0x242627,0xf5f1e8,'serif'],
   'Catherine Hills':[0xf4f1e8,0x393735,0xf4f1e8,'hills'],
   'Collared':[0x73442e,0xf5be5c,0x724531,'gilt'],
   'Eggs Eleven':[0x272a32,0xf9f4e8,0x211e21,'eggs'],
@@ -622,7 +621,6 @@ export function building({
   const pick=a=>a[Math.floor(rng()*a.length)]
   const group=new T.Group()
   group.name=String(name || number || 'The Pantiles')
-  if(name==='The Grey Lady')return group
   function add(geometry,mat,x,y,z,sx=1,sy=1,sz=1,parent=group) {
     const m=new T.Mesh(geometry,paint(mat))
     m.position.set(x,y,z)
@@ -1436,7 +1434,7 @@ export function building({
   }
 
   function arcadeBrand(){
-    if(!arcade||!front||/buzz|la casa|pantiles news|^taw$/i.test(name))return
+    if(!arcade||!front||number===68||/buzz|pantiles news/i.test(name))return
     // The beam and rail span a whole row. Account for its common datum where
     // a shopfront stands a few centimetres above or below its neighbours.
     const offsets={'The Ragged Trousers':-.04,'The Pantiles Café':-.028,'The Wine Rooms':-.017,'Hattons':-.005,
@@ -1526,7 +1524,7 @@ export function building({
       box(s*(half-.028),first*.5,-.578,.184,first+.14,.132,0x645e58)
     }
     const doorW=Math.min(w*.30,hills?1.167:pet||eggs||kitchen||jewel?1.01:cocktail?1.93:w>6?1.43:1.03)
-    const centre=ripples||pet||kitchen||camera||w>6.5||rng()<.48
+    const centre=number===68||ripples||pet||kitchen||camera||w>6.5||rng()<.48
     const start=-half+.27,stop=half-.27
     const left=-half+doorW/2+.386
     const doorX=name==='The Wine Rooms'?left:hills?stop-doorW/2-.1:pet||eggs||jewel||number===35?left:centre?0:pick([-1,1])*left
@@ -1657,12 +1655,21 @@ export function building({
       const fanlights=hills?2:Math.max(1,Math.round(span/(pet?.845:eggs?.243:cocktail?1.04:.495)))
       for(let j=1;j<fanlights;j++)box(a+j*span/fanlights,(panel+doorHeight)*.5,.093,.025,panel-doorHeight,.043,dark)
       if(pet||jewel||eggs)box(X,(panel+doorHeight)*.5,.097,span,.028,.051,dark)
+      if(number===68&&X<0){
+        const board=print('No 68 letting board',336,420,(c,w,h)=>{
+          c.fillStyle='#f9f7ed';c.fillRect(0,0,w,h)
+          disk(c,w/2,83,55,'#903d44')
+          c.fillStyle='#fff';type(c,'Durlings',w/2,86,27,103,serif,.02)
+          c.fillStyle='#222324';type(c,'TO LET',w/2,242,98,w-19,'Arial',.01)
+        })
+        decal(board,X,1.626,.064,1.095,1.369)
+      }
       if(!dressed)display(X,span,sill,packed)
     }
     const fascia=arcade?.50:.56
     box(0,signY,.087,w-.05,fascia,.315,dark)
     const bg=front?.[2]??store
-    const title=number===35?'':name
+    const title=number===35||number===68?'':name
     const shift=pet?doorW*.578:0
     if(name)letter(title,bg,ink,shift,signY,.248,w-.44-2*shift,fascia-.053,front?.[3]??pick([0,0,1,2]))
     if(kitchen)for(const s of [-1,1]){
@@ -1731,8 +1738,6 @@ export function building({
   else if(camera||cocktail||name==='Hattons'||name==='The Wine Rooms'||name==='The Ragged Trousers')arcadeBrand()
   else if(!kitchen&&name!=='Odey’s')shopfront()
 
-  // Nos. 70 and 72 share a tile-hung frontage above the two ground floors.
-  if(name==='La Casa Vecchia')return group
   // No. 39 meets the cross roof at the back of its shallow upper storeys.
   if(jewel)d=2.035
   const spanD=d+(veranda?0:P)
@@ -1848,7 +1853,7 @@ export function building({
         } else {
           const W=corn&&i!==1?1.91:bath?1.81:Math.min(1.35,unit*.58)
           sash(group,x,y,z,W,wh,corn&&i!==1?5:cols,rows,frame)
-          if(level===1&&/bella vou|söderberg|grey lady|hotel|pantiles tap/i.test(name))
+          if(level===1&&/bella vou|söderberg|hotel|pantiles tap/i.test(name))
             flowerbox(x,y-wh/2+.074,z+.08,W)
         }
       }

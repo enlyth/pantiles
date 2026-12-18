@@ -118,9 +118,9 @@ function sideElevation(g){
   roof.rotation.x=.429
   box(a,ivory,end/2,7.867,.053,end,.148,.21)
   bar(a,black,[0,7.819,.188],[end,7.819,.188],.078)
-  const upperFloor=wallFrame(a,2.014,-.068,end-.035,-.068)
+  const upperFloor=wallFrame(a,2.014,-.068,end-2.676,-.068)
   elevation(upperFloor,tileRed,8.301,10.716,[
-    [4.88,8.672,1.021,1.693],[7.291,8.683,1.037,1.69],[9.434,8.686,1.018,1.694]
+    [4.88,8.672,1.021,1.693],[7.291,8.683,1.037,1.69]
   ],{scale:2.766,jamb:render})
   masonry(upperFloor,brick,upperFloor.len/2,9.51,-.47,upperFloor.len,2.425,.398)
   for(const u of [0,upperFloor.len])masonry(upperFloor,tileRed,u,9.51,-.235,.094,2.453,.46)
@@ -144,13 +144,19 @@ function canvasPanels(g){
         ctx.beginPath();ctx.arc(x,y,r,0,s*PI);ctx.stroke()
       }
     }else{
-      ctx.textAlign='center';ctx.fillStyle='#f3e9ce';ctx.font='bold 55px Georgia'
-      ctx.fillText(name,w/2,65,690)
+      ctx.textAlign='center';ctx.fillStyle='#f3e9ce';ctx.font='bold 53px Arial'
+      ctx.fillText(name==='The Grey Lady'?name.toUpperCase():name,w/2,65,690)
       ctx.fillRect(90,77,588,2)
       ctx.font='bold 36px Arial'
       ctx.fillText(name==='La Casa Vecchia'?'Mediterranean Restaurant':'Bar, Live Music & Private Functions',w/2,121,676)
-      ctx.font='bold 27px Arial'
-      ctx.fillText('01892 544700',w/2,212)
+      if(name==='The Grey Lady'){
+        ctx.strokeStyle='#d2cabb';ctx.lineWidth=2
+        ctx.stroke(new Path2D('M421 217L417 188Q415 167 394 166L386 154Q399 137 381 135Q362 135 370 156L355 166L377 161L389 177L363 198L343 188L355 221Q365 237 379 214L399 172M366 161L360 177L374 184L366 213Q362 226 354 204M413 207Q427 225 449 227'))
+      }else{
+        ctx.font='bold 27px Arial'
+        ctx.fillText('01892 544700',w/2,212)
+      }
+      ctx.font='26px Arial'
       ctx.fillText('www.70-72thepantiles.co.uk',w/2,262)
     }
     const r=random(611)
@@ -162,7 +168,8 @@ function canvasPanels(g){
   }))
   fabrics[2].side=T.DoubleSide // The red screens carry only a motif.
   const orb=new T.SphereGeometry(.059,12,8)
-  function run(start,origin,dx,dz,count,design=0){
+  function run(start,origin,dx,dz,panels){
+    const count=panels.length
     const angle=Math.atan2(-dz,dx),spacing=Math.hypot(dx,dz)
     for(let i=0;i<=count;i++){
       const x=start+dx*i,z=origin+dz*i,y=ground(x,z)
@@ -184,6 +191,7 @@ function canvasPanels(g){
         pos.setXYZ(j,.079+u*(spacing-.158),height,ripple)
       }
       geom.computeVertexNormals()
+      const design=panels[i]
       mesh(q,geom,fabrics[design])
       if(fabrics[design].side!==T.DoubleSide){
         // Print on both faces of the rippled canvas so the name reads
@@ -205,12 +213,11 @@ function canvasPanels(g){
     }
     hit(start+dx*count/2,origin+dz*count/2,spacing*count,.227,angle)
   }
-  run(-85.224,-.484,0,-1.844,3)
-  // Three more panels across the tables, with a clear walk round either
-  // end from Linden Park Road to the stair and restaurant entrances.
-  run(-82.214,.387,1.843,-.041,3)
-  run(-75.43,.235,1.843,-.041,2,1)
-  run(-58,.04,1.71,-.039,6,2)
+  run(-85.224,-.484,0,-1.844,[0,1,0])
+  // April 2026, looking in from the steps. Leave the gap by the doorway.
+  run(-82.214,.387,1.843,-.041,[0,0,1,0,1])
+  run(-71.72,.153,1.843,-.041,[1])
+  run(-58,.04,1.71,-.039,Array(6).fill(2))
   // The last tub and the menu on the short return close the gap beside
   // the end column. A second pair of tables is set on the far side.
   for(const [X,Z,n] of [[-84.789,-5.957,42],[-84.303,-5.802,173]]){
@@ -220,7 +227,7 @@ function canvasPanels(g){
   place(g,menu({seed:71}),-84.622,ground(-84.622,-5.374),-5.374,.49)
   disc(-84.622,-5.374,.405)
   for(const [z,n] of [[-1.996,14],[-4.628,21]]){
-    const t=place(g,cafe({seed:n,umbrella:n===14,color:0x2b3838}),-86.423,upper(-86.423),z,n*.107)
+    const t=place(g,cafe({seed:n,umbrella:n===14,color:0x2b3838,dark:true}),-86.423,upper(-86.423),z,n*.107)
     t.scale.setScalar(.893)
     t.rotation.order='ZYX';t.rotation.z=.02
   }

@@ -181,11 +181,11 @@ try{
     const {loungePoint:lp,loungeInterior}=await import('/src/loungeFloor.js')
     const loungeWalk=[[2.565,1.37],[2.565,-.631],[2.56,-3.69],[2.55,-6.289],[2.55,-7.52],[1.218,-7.52],
       [.219,-6.31],[-.864,-8.594],[-.71,-9.77],[.96,-9.548],[.15,-7.146],[-.78,-5.277],[.429,-4.032],[.236,-2.538]]
-    check('No72: from street',origin,lp(...loungeWalk[0]))
-    for(let i=1;i<loungeWalk.length;i++)check('No72: walk '+i,lp(...loungeWalk[i-1]),lp(...loungeWalk[i]))
-    check('No72: down stairs',lp(...loungeWalk.at(-1)),lp(...loungeWalk[0]))
-    const fade72=Array.from({length:25},(_,i)=>loungeInterior(...lp(2.565,-i*.1)))
-    if(fade72[0]!==0||fade72.at(-1)!==1||fade72.some((a,i)=>i&&a<fade72[i-1]))throw Error('No72 doorway')
+    check('70–72: from street',origin,lp(...loungeWalk[0]))
+    for(let i=1;i<loungeWalk.length;i++)check('70–72: walk '+i,lp(...loungeWalk[i-1]),lp(...loungeWalk[i]))
+    check('70–72: down stairs',lp(...loungeWalk.at(-1)),lp(...loungeWalk[0]))
+    const loungeFade=Array.from({length:25},(_,i)=>loungeInterior(...lp(2.565,-i*.1)))
+    if(loungeFade[0]!==0||loungeFade.at(-1)!==1||loungeFade.some((a,i)=>i&&a<loungeFade[i-1]))throw Error('70–72 doorway')
     if(route.inside(...lp(-.866,-11.5))||route.inside(...lp(-2.644,-6.381)))throw Error('Stage or bar reachable')
     const {charlotteFloor,charlotteInterior,charlottePoint}=await import('/src/charlotteFloor.js')
     const cc=[[0,3],[0,-1.94],[1.18,-3.82],[-.442,-4.268],[.334,-4.57],[.15,-9.12],[.344,-8.11],[1.752,-4.463],[2.408,-9.374],[2.917,-9.369],[.27,-10.675],[.344,-6.694]]

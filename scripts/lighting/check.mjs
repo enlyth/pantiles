@@ -80,8 +80,10 @@ function probe(x,y,z){
 }
 assert.equal(probe(-23,-1,63.7),81)
 assert.equal(probe(-23,1.4,63.7),82)
-assert.equal(probe(-81,7.7,-14.75),77)
-assert.equal(probe(-81,4,-14.75),35)
+assert.equal(probe(-76,7.7,-14.86),77)
+assert.equal(probe(-76,4,-14.86),35)
+assert.equal(probe(-73,5.7,-10.05),79)
+assert.equal(probe(-81,7.7,-14.75),35)
 assert.equal(probe(9.9,3.7,-13.15),61)
 assert.equal(probe(9.9,6,-13.15),3)
 assert.equal(probe(9.9,3.7,-8.15),57)

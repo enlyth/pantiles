@@ -1,4 +1,4 @@
-// The first-floor music lounge at No. 72. The stage and bar are arranged
+// The first-floor music lounge at 70–72. The stage and bar are arranged
 // from the venue's photographs. See data/architecture/lounge.md for limits.
 import * as T from 'three'
 import {PI,box,bar,clamp,mesh,textureFile,paint} from './core.js'
@@ -114,7 +114,8 @@ function shell(room){
   sconce(g,1.487,2.089,-5.261,-PI/2)
   sconce(g,-3.175,2.099,-8.85,PI/2)
 }
-export function lounge(parent){
+export function lounge(parent,footprints){
+  footprints.push([[-8.96,1.3],[-1.5,1.3],[-1.5,0],[4.501,0],[4.501,-13],[-8.96,-13]].map(p=>loungePoint(...p)))
   const room=premises(parent,loungeX,loungeZ,7,13,loungeLevel,loungeYaw,loungePoint)
   room.g.name='The Grey Lady music lounge'
   frontage(room)
