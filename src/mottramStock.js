@@ -201,7 +201,7 @@ export function ware(g,x,y,z,kind,id=0){
   }
 }
 const oakTurned=paint(0x996638,.393)
-export function pan(g,x,y,z,r,style=0,id=0){
+export function pan(g,x,y,z,r,style=0,id=0,lid){
   const p=part(g,x,y,z)
   const m=style===1?dark:style===2?coat(reds[id%7]):style===3?copper:chrome
   const h=r*(style===1?.336:style===2?.87:.73)
@@ -214,8 +214,8 @@ export function pan(g,x,y,z,r,style=0,id=0){
   }
   pot(p,'tin',m,0,0,0,r,h)
   if(style!==1){
-    pot(p,'bell',style===0?chrome:m,0,h,0,r*1.035,.19*r)
-    cyl(p,dark,0,h+r*.258,0,.066*r,.185*r,.16*r,9)
+    pot(lid??p,'bell',style===0?chrome:m,0,h,0,r*1.035,.19*r)
+    cyl(lid??p,dark,0,h+r*.258,0,.066*r,.185*r,.16*r,9)
   }
   if(style===1||style===0){
     const length=r*1.414

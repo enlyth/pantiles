@@ -1,6 +1,10 @@
 // Upper and Lower Walk street furniture. Local front is +Z. All dimensions in metres.
 import * as T from 'three'
 import {artCanvas} from './mobile.js'
+import {registerAction} from './actions.js'
+import {letterSlot} from './postcard.js'
+import {springCoin} from './springCoin.js'
+import {windClock,foldParasol,turnMenu} from './streetActions.js'
 
 const PI=Math.PI, TAU=2*PI
 const cache=new Map()
@@ -101,6 +105,7 @@ export function bollard(){
   turned(g,iron,0,0,0,[[0,.093],[.06,.093],[.07,.081],[.62,.063],[.635,.078],[.66,.078],[.668,.062],[.708,.062],[.725,.077],[.747,.069],[.763,.043],[.775,.04],[.795,.056],[.832,.062],[.875,.04],[.888,0]])
   return g
 }
+const seatStop=['Take a seat',-48,7.94,-PI/2,-.55,'Upper Walk benches']
 export function bench(){
   const g=group('Park bench')
   g.userData.feet=[.754,.222,0]
@@ -123,6 +128,8 @@ export function bench(){
     for(const x of [-.754,.754])cyl(g,brass,x,.52+i*.091,-.17-i*.021,.006,.007).rotation.x=PI/2
   }
   box(g,brass,0,.798,-.232,.214,.058,.006).rotation.x=-.229
+  registerAction(g,{map:seatStop,point:[0,.54,.04],front:[0,0,1],label:'Sit on the bench',
+    radius:.69,reach:2.55,use:({sit})=>sit()})
   return g
 }
 export function railing(width=2,ornate=false){
@@ -175,6 +182,7 @@ export function postbox(){
     c.fillStyle='#23262d';lines(c,['Last collection times','Monday to Friday','9.00 am','Saturday','7.00 am','TN2   5TE'],128,95,23,'Arial',1.62)
   }),0,.951,.275,.163,.224)
   box(g,red,0,.738,.264,.156,.033,.034)
+  letterSlot(g)
   return g
 }
 export function streetClock(){
@@ -190,10 +198,6 @@ export function streetClock(){
       c.fillRect(-2,-338,4,15)
       if(i%5===0)lines(c,[['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI'][i/5]],0,-236,80,'Times New Roman')
       c.rotate(PI/30)
-    }
-    for(const a of [.97,-1.05]){
-      c.save();c.rotate(a)
-      c.beginPath();c.moveTo(0,a<0?-237:-304);c.lineTo(17,-157);c.lineTo(7,-127);c.lineTo(8,33);c.lineTo(-7,33);c.lineTo(-7,-127);c.lineTo(-17,-157);c.closePath();c.fill();c.restore()
     }
     c.beginPath();c.arc(0,0,21,0,TAU);c.fill()
   },.47)
@@ -237,6 +241,7 @@ export function streetClock(){
     rod(g,gold,[sign*.083,3.384,.26],[sign*.083,3.65,.92],.02)
   }
   box(g,iron,0,4.139,.027,.259,1.644,.063)
+  windClock(g)
   return g
 }
 
@@ -294,7 +299,7 @@ function umbrellaCloth(){
   geom.setIndex(index);geom.computeVertexNormals()
   return geom
 }
-export function parasol(g,color) {
+export function parasol(g,color,folding=false) {
   const canvas=painted('linen'+color,256,512,(c,r)=>{
     const mid='#'+new T.Color(color).getHexString()
     const gradient=c.createLinearGradient(0,0,256,0)
@@ -307,10 +312,11 @@ export function parasol(g,color) {
       c.fillRect(r()*256,r()*512,1,4)
     }
   },.97,{side:T.DoubleSide})
-  add(g,get('parasolfabric',umbrellaCloth),canvas,0,0,0)
+  const cloth=add(g,get('parasolfabric',umbrellaCloth),canvas,0,0,0)
   cyl(g,wood,0,1.407,0,.033,2.81)
-  cyl(g,iron,0,2.156,0,.05,.114)
   cyl(g,brass,0,2.804,0,.066,.054,.061)
+  if(folding)return foldParasol(g,cloth,iron,brass)
+  cyl(g,iron,0,2.156,0,.05,.114)
   for(let i=0;i<8;i++){
     const a=i*PI/4,x=Math.cos(a),z=Math.sin(a)
     rod(g,brass,[0,2.774,0],[1.408*x,2.315,1.408*z],.014)
@@ -358,7 +364,7 @@ const marble=painted('stone cafe top',256,256,(c,r)=>{
     c.fillRect(r()*256,r()*256,r()*4+.5,r()*3+.5)
   }
 },.4)
-export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair}={}){
+export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair,folding=false}={}){
   const setting=group('Café table'),g=group('Pedestal')
   setting.userData.cafe=true
   setting.userData.pair=pair
@@ -388,7 +394,7 @@ export function cafe({umbrella=true,seed=1,color=0xeeeecc,deli=false,pair}={}){
     cyl(g,variant===1?wood:marble,0,.743,0,.402,.041,.402,32)
     cyl(g,brass,0,.73,0,.405,.014,.405,32)
   }
-  if(umbrella)parasol(g,color)
+  if(umbrella)parasol(g,color,folding)
   if(pair!==undefined)return setting // The customers supply their own cups and glasses.
   if(rand()<.65) {
     for(let j=0;j<2;j++){
@@ -414,7 +420,12 @@ export function menu({seed=1}={}){
   const g=group('Chalkboard')
   g.userData.feet=[.267,.224,-.005]
   const variant=Math.abs(Math.floor(seed))%3
-  const board=painted('blackboard'+variant,384,576,(c,r)=>{
+  const board=get('menu'+variant,()=>menuBoard(variant))
+  turnMenu(g,board.clone())
+  return g
+}
+function menuBoard(variant){
+  const face=variant=>painted('blackboard'+variant,384,576,(c,r)=>{
     c.fillStyle='#242729';c.fillRect(0,0,384,576)
     for(let j=0;j<12000;j++){
       c.fillStyle='#dde5de11';c.fillRect(r()*384,r()*576,2,2)
@@ -427,18 +438,20 @@ export function menu({seed=1}={}){
     lines(c,[['Full English','Smoked Salmon','Eggs Benedict','Avocado Toast'],['Flat White','Espresso','Cappuccino','Hot Chocolate'],['Wine by the glass','Cocktails','Craft Beer','Tapas']][variant],192,204,34,'Georgia',1.96)
     c.fillStyle='#f6d491';lines(c,['•   OPEN   •'],192,510,36)
   })
+  const model=group('Reversible chalkboard')
   for(const s of [-1,1]){
     const side=group('Frame')
+    const board=face((variant+(s<0?1:0))%3)
     side.position.set(0,.51,.111*s)
     side.rotation.x=-.217*s
-    g.add(side)
+    model.add(side)
     for(const x of [-.267,.267])box(side,wood,x,0,0,.043,1.05,.032)
     for(const y of [-.297,.482])box(side,wood,0,y,0,.513,.053,.032)
     box(side,iron,0,.092,0,.51,.73,.023)
     panel(side,board,0,.092,s*.013,.503,.73,s<0?PI:0)
-    box(g,brass,.267*s,.425,0,.013,.018,.268)
+    box(model,brass,.267*s,.425,0,.013,.018,.268)
   }
-  return g
+  return model
 }
 
 // Trailing bedding plants in pots and hanging baskets.
@@ -869,7 +882,17 @@ function fountain(g) {
   cyl(g,oxidized,0,.094,1.157,.579,.042,.579,48)
   ring(g,oxidized,0,.111,1.157,.531,.061,48).rotation.x=PI/2
   const pond=waterMaterial(false)
-  cyl(g,pond,0,.126,1.157,.5,.012,.5,48)
+  const basin=cyl(g,waterMaterial(false),0,.126,1.157,.5,.012,.5,48)
+  springCoin(g,basin,painted('Copper penny',96,96,c=>{
+    c.fillStyle='#e49454';c.fillRect(0,0,96,96)
+    c.strokeStyle='#ffd595';c.lineWidth=3
+    c.beginPath();c.arc(48,48,44,0,TAU);c.stroke()
+    c.setLineDash([2,3])
+    c.beginPath();c.arc(48,48,39,0,TAU);c.stroke()
+    c.font='bold 58px Georgia';c.textAlign='center'
+    c.fillStyle='#97471f';c.fillText('2',49,69)
+    c.fillStyle='#ffdb9b';c.fillText('2',48,67)
+  },.23,{metalness:.68,emissive:0x4f1f09}))
   rod(g,oxidized,[0,.247,.369],[0,.247,.712],.039,12)
   cyl(g,pond,0,.198,.709,.019,.134,.016)
   box(g,iron,0,.078,1.816,.16,.021,.169)

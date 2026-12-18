@@ -153,10 +153,11 @@ export function movingVisibility(){
   return camera=>{project(camera);return canSee}
 }
 
-export function visibility(world,{trim=true,multi=false,economy=()=>false,adaptive=()=>false}={}){
+export function visibility(world,{props,trim=true,multi=false,economy=()=>false,adaptive=()=>false}={}){
   const view=streetView(),{rooms}=view
   world.updateMatrixWorld(true)
   const holder=box=>rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
+  const filterProps=props?.(holder)
   const items=world.children.map(o=>{
     const shape=o.isInstancedMesh?o:o.geometry
     if(!shape.boundingSphere)shape.computeBoundingSphere()
@@ -201,6 +202,7 @@ export function visibility(world,{trim=true,multi=false,economy=()=>false,adapti
     function shown({box,owner}){
       return !enable||view.visible(box,owner)
     }
+    filterProps?.(p,shown)
     const low=trim&&economy(),auto=trim&&adaptive()
     for(const item of items){
       const {o,sphere,range,lowRange,autoRange,children,blades}=item
@@ -233,6 +235,7 @@ export function visibility(world,{trim=true,multi=false,economy=()=>false,adapti
   filter.animated=({x,z})=>foliage.some(isVisible)||x>71&&z<14&&water.some(isVisible)
   function isVisible(o){return o.visible}
   filter.reveal=()=>{
+    filterProps?.()
     for(const item of items){
       if(!item.o){showSurface(item,true);continue}
       if(item.children)span(item)

@@ -78,13 +78,16 @@ export function optic(g,x,y,z,r,i=0){
 
 const photos=['clock','bandstand','arcade','bath','entrance','church','spring','court']
 const paper=new Map(),quad=new T.PlaneGeometry()
-export function photograph(g,x,y,z,w,h,id,framed=true){
+export function photoPaper(id){
   const file=photos[id%photos.length]
   if(!paper.has(file)){
     const map=textureFile('cameras/'+file+'.jpg')
     paper.set(file,new T.MeshStandardMaterial({map,roughness:.391,metalness:.053}))
   }
-  const border=Math.min(.05,h*.122),mat=paper.get(file)
+  return paper.get(file)
+}
+export function photograph(g,x,y,z,w,h,id,framed=true){
+  const border=Math.min(.05,h*.122),mat=photoPaper(id)
   if(framed){
     box(g,id%3===2?0x74482c:0x262527,x,y,z,w,h,.033)
     box(g,0xf3ede0,x,y,z+.017,w-.025,h-.025,.009)

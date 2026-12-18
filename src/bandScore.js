@@ -52,8 +52,25 @@ export function swingBar(bar,seconds,shift,melody,outside){
 // monotonic clock. Only rebuild the window once per bar.
 const start=performance.now()
 let current,windowNotes
+const beatNow=()=>(performance.now()-start)/(quarter*1000)
+const solo=[[0,65],[.65,67],[1,69],[1.65,72],[2,74],[2.65,76],[3,77],
+  [4,74],[4.66,72],[5,69],[5.66,67],[6,65],[6.66,62],[7,65]]
+let soloBeat=-Infinity
+export function requestSolo(){
+  // Start on a beat beyond the audio scheduler's lookahead. The fingers
+  // and the audio then follow the same two-bar substitution.
+  const {beat,notes}=bandScore()
+  soloBeat=Math.ceil(beat+1.1)
+  // Let a held note finish before the player takes the solo.
+  for(const n of notes){
+    if(n.part==='sax'&&n.beat<soloBeat&&n.beat+n.duration>soloBeat)
+      soloBeat=Math.ceil(n.beat+n.duration)
+  }
+  current=undefined
+}
+export function soloPlaying(){return beatNow()<soloBeat+8}
 export function bandScore(){
-  const beat=(performance.now()-start)/(quarter*1000)
+  const beat=beatNow()
   const bar=Math.floor(beat/4)
   if(current!==bar){
     current=bar
@@ -62,9 +79,13 @@ export function bandScore(){
       const phrase=(i%swingCycle+swingCycle)%swingCycle
       for(const n of swingBar(phrase,quarter,0,1,true)){
         n.beat+=4*i
+        if(n.part==='sax'&&n.beat>=soloBeat&&n.beat<soloBeat+8)continue
         windowNotes.push(n)
       }
     }
+    if(beat<soloBeat+13)solo.forEach(([at,note],i)=>{
+      windowNotes.push({beat:soloBeat+at,note,part:'sax',duration:(solo[i+1]?.[0]??8)-at-.04,level:.144})
+    })
     windowNotes.sort((a,b)=>a.beat-b.beat)
   }
   return {beat,notes:windowNotes.filter(n=>Math.abs(n.beat-beat)<=5)}

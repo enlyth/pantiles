@@ -5,6 +5,9 @@ import {dark,iron,ivory,zinc,lead} from './masonry.js'
 import {steel,timber,mahogany,elm,light} from './pubJoinery.js'
 import {carton,price,label,photograph} from './camerasGraphics.js'
 import {padded,binocular,camera,bag,memory,lens,tripod} from './camerasStock.js'
+import {printStation} from './cameraPrints.js'
+import {cameraPoint,shopYaw} from './camerasFloor.js'
+import {exhibit} from './shopExhibits.js'
 
 const gold=paint(0xdcc494,.34,.68),paper=paint(0xf3eee1,.63)
 const midnight=paint(0x202c44,.349),beryl=paint(0x698a84,.31,.336),felt=paint(0x2c3035,.86)
@@ -184,10 +187,12 @@ function frontCases(g,m){
     }
   }
   for(const s of [-1,1])for(let i=0;i<3;i++){
+    // The two left-hand print samples share a working display printer.
+    if(s<0&&i>0)continue
     const p=place(g,group(),s*(2.391+.346*i),.543,-.18,-.05*s)
     box(p,black,0,.173,.001,.323,.349,.024)
-    photograph(p,0,.223,.015,.289,.186,3*i+(s<0?1:0),false)
-    label(p,(s<0?['Digital prints','Film processing','Enlargements']:['Binoculars','Field optics','Bird watching'])[i],0,.081,.016,.269,.063,null,'#dad9d1','normal','Georgia')
+    photograph(p,0,.223,.015,.289,.186,s<0?4:3*i,false)
+    label(p,s<0?'Digital prints':['Binoculars','Field optics','Bird watching'][i],0,.081,.016,.269,.063,null,'#dad9d1','normal','Georgia')
     p.rotation.x=-.183
   }
   for(const sign of [-1,1]){
@@ -207,6 +212,7 @@ function frontCases(g,m){
   box(test,black,0,.744,.11,.08,.063,.077)
   bar(test,iron,[0,.746,.112],[0,.872,0],.014)
   light(test,0,.981,.229,.149)
+  printStation(g,test)
   const stage=place(g,group(),-1.881,.539,-.657,.156)
   for(let k=0;k<2;k++){
     box(stage,k===0?enamel:midnight,0,.095+k*.181,-.263*k,.691,.179,.261)
@@ -450,8 +456,28 @@ function studio(g,solid,m){
   label(q,'PASSPORT PHOTOS',0,2.662,-.047,1.889,.148,null,'#fff3dd','bold','Georgia',74)
   const roller=cyl(q,0xe2e4df,0,2.32,-.022,.083,.083,2.118,16)
   roller.rotation.z=PI/2
-  box(q,0xc3d0d6,0,1.277,.047,1.984,2.045,.019)
-  box(q,zinc,0,.256,.047,2.03,.023,.023)
+  // The plain passport roll conceals a scenic portrait background.
+  box(q,midnight,0,1.277,.006,1.984,2.045,.019)
+  photograph(q,0,1.43,.018,1.942,1.321,4,false)
+  const roll=group(),blind=box(roll,0xc3d0d6,0,1.277,.047,1.984,2.045,.019)
+  const hem=box(roll,zinc,0,.256,.047,2.03,.023,.023)
+  exhibit(q,roll,{
+    map:['Roll the backdrop',...cameraPoint(1.03,-9.954),shopYaw+1.029,-.08,'Pantiles Cameras'],
+    point:[0,1.48,.06],radius:.87,reach:3.15,duration:1.57,
+    sound({tone,noise},reverse){
+      for(let i=0;i<15;i++){
+        tone(.094*i,reverse?226:278,reverse?194:359,.137,.027)
+        noise(.094*i,950,.12,.046)
+      }
+      tone(1.47,204,92,.179,.084)
+    },
+    move(t,reverse,reduce){
+      const u=reduce?1:T.MathUtils.smoothstep(t,0,1.47),lift=1.879*(reverse?1-u:u)
+      blind.scale.y=2.045-lift
+      blind.position.y=1.277+lift/2
+      hem.position.y=.256+lift
+    }
+  })
   for(const s of [-1,1]){
     box(q,lead,s*1.083,2.319,-.075,.057,.162,.226)
     box(q,zinc,s*1.071,2.319,-.205,.101,.271,.057)

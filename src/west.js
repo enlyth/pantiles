@@ -6,6 +6,7 @@ import {pavement} from './paving.js'
 import {textureFile,pbr,group,place,mesh,box,cyl,bar,buffers,paint,random,lerp,PI,sin,cos,hypot} from './core.js'
 import {ground,hit,disc} from './ground.js'
 import {bench,lamp} from './furniture.js'
+import {frontWheel,parkingTicket} from './streetActions.js'
 import {terraceBacks,lindenFlats,mewsSigns} from './linden.js'
 import {auctionFront,auctionYard,auctionSigns,westEdge} from './auction.js'
 
@@ -253,6 +254,7 @@ export function cycleStand(g,x,z,lift=.067){
       mesh(bike,tyre,black,hub,.345,0)
       mesh(bike,rim,steel,hub,.345,0)
       cyl(bike,steel,hub,.345,0,.038,.038,.142,7).rotation.x=PI/2
+      if(x===-43.12&&s===1&&k===1){frontWheel(bike);continue}
       for(let j=0;j<10;j++){
         const a=PI*j/10,dx=cos(a)*.294,dy=sin(a)*.294
         bar(bike,steel,[hub+dx,.345+dy,0],[hub-dx,.345-dy,0],.00265,3)
@@ -319,6 +321,7 @@ function streetFixtures(g,sign){
     box(machine,0xa1b9a2,0,1.49,.262,.28,.125,.015)
     box(machine,ink,0,.85,.224,.37,.11,.026)
     box(machine,steel,0,.80,.252,.40,.025,.095)
+    parkingTicket(machine)
     for(let j=0;j<4;j++)box(machine,j<3?0xcbc6a7:0x6cb363,-.159+j*.103,1.15,.24,.077,.068,.017)
     sign(machine,4,.74,1.48,.035,.82)
     cyl(machine,metal,.74,.89,0,.036,.036,1.8,8)

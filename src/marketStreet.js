@@ -8,6 +8,7 @@ import {iron,ivory,brass,lead,dark,zinc,brick,honey,render,roofTile,blockStone,
   wallFrame,elevation,masonry,pipe,cornice,plate,artwork,caption,stack} from './masonry.js'
 import {plank} from './timber.js'
 import {deliveryVan} from './delivery.js'
+import {vanHorn} from './streetActions.js'
 import {hedgeBuilder,leafLitter} from './west.js'
 
 const chalk=0xeeeada,black=0x201f22,navy=0x253140,wood=0x9f6035
@@ -410,6 +411,7 @@ function delivery(g){
   const y=(l+r+L+R)/4+.065*dz-Math.abs(l-r-L+R)/4-.002
   const van=place(g,deliveryVan(),x,y,z)
   van.rotation.set(-Math.atan(dz),turn,Math.atan(dx),'YXZ')
+  vanHorn(van)
   hit(x,z,1.793,4.33,turn)
 }
 // Behind the corner buildings the gables face back towards Market Street.

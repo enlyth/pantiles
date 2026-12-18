@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {group,place,mesh,cyl,paint,textureFile,PI} from './core.js'
 import {loadShape} from './mint.js'
+import {exhibit} from './shopExhibits.js'
 
 async function figure(name,dimensions){
   const path='dogs/'+name
@@ -58,6 +59,38 @@ export function displayDogs(parent,y){
     base.scale.x=side
     place(base,model.clone(),0,0,0,yaw)
   }
+  const model=group(),r=.084
+  const ball=place(model,group(),-.188,y+r,-.195)
+  mesh(ball,new T.SphereGeometry(r,24,16),paint(0xd13e24,.68))
+  for(const a of [-.49,.49]){
+    const stripe=mesh(ball,new T.TorusGeometry(r*Math.cos(a),.004,5,24),0xffdb71,0,0,r*Math.sin(a))
+    stripe.rotation.y=.26
+    stripe.position.applyEuler(stripe.rotation)
+  }
+  const shade=new T.MeshBasicMaterial({color:0x172314,transparent:true,opacity:.55,depthWrite:false})
+  const contact=mesh(model,new T.CircleGeometry(.072,16),shade,-.188,y+.002,-.195)
+  contact.rotation.x=-PI/2
+  // Successive impact intervals shrink as the felt absorbs energy.
+  const times=[0,.57,.96,1.22,1.39,1.5],duration=times.at(-1)
+  exhibit(parent,model,{
+    map:['Bounce the squeaky ball',72.37,6.57,-1.926,-.391,'Collared'],
+    point:[0,y+.254,-.195],radius:.474,duration,
+    sound({tone}){
+      tone(0,897,1729,.149,.058)
+      tone(.091,1402,613,.119,.043)
+      for(let i=1;i<times.length;i++)tone(times[i],189,81,.095,.14/i)
+    },
+    move(t,reverse,reduce){
+      const j=times.findIndex(end=>end>t)
+      const h=j>0?4.905*(t-times[j-1])*(times[j]-t):0
+      const u=reduce?Number(t>.5):t/duration
+      const x=(reverse?-1:1)*.188*(2*u-1)
+      contact.position.x=ball.position.x=x
+      ball.position.y=y+r+(reduce?0:h)
+      ball.rotation.z=-x/r
+      shade.opacity=reduce?.55:.55/(1+12*h)
+    }
+  })
 }
 
 // Paint broad body shadows and the four paw contacts in the same local

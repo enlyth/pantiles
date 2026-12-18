@@ -5,6 +5,7 @@ import {PI,sin,cos,box,bar,cyl,paint,random} from './core.js'
 import {part,ink,elm,brass,ring,turned} from './pubJoinery.js'
 import {pin,wire,padded,oval} from './hattonsMaterials.js'
 import {label,print,type} from './camerasGraphics.js'
+import {crash,houseKeys} from './loungePlay.js'
 
 const nickel=paint(0xc1c3c4,.241,.827),jet=paint(0x15151b,.32,.21)
 const skin=paint(0xede9dc,.53),gold=paint(0xdbab5e,.339,.809)
@@ -46,7 +47,7 @@ function shell(g,r,d,kick=false){
   }
   if(!kick)box(g,jet,0,.009,r+.006,.057,.035,.008)
 }
-function cymbal(g,x,z,h,r,lean,hat=false){
+function cymbal(g,x,z,h,r,lean,hat=false,snare){
   const q=stand(g,x,z,h,.209)
   const c=part(q,0,h-.018,0)
   c.rotation.z=lean;c.rotation.x=.087
@@ -60,6 +61,7 @@ function cymbal(g,x,z,h,r,lean,hat=false){
   pin(c,jet,0,.051,0,.016,.019)
   pin(c,nickel,0,.081,0,.006,.052)
   box(c,nickel,0,.086,0,.029,.009,.013)
+  if(snare)crash(q,c,snare,honey)
 }
 export function drumKit(g,x,z,yaw,playing=false){
   const q=part(g,x,.003,z,yaw)
@@ -110,7 +112,6 @@ export function drumKit(g,x,z,yaw,playing=false){
   const snare=stand(q,.397,-.079,.557,.167)
   const drum=part(snare,0,.626,0);drum.rotation.z=.09
   shell(drum,.169,.124)
-  if(!playing)for(const s of [-1,1])bar(drum,honey,[-.147,.095,.063*s],[.17,.098,-.104*s],.0053)
   const seat=stand(q,playing?.205:-.039,playing?-.617:-.531,.437,.195)
   pin(seat,jet,0,.478,0,.143,.071)
   if(playing){
@@ -123,7 +124,7 @@ export function drumKit(g,x,z,yaw,playing=false){
     oval(q,skin,0,.28,-.049,.026,.03,.023)
   }
   cymbal(q,-.438,.339,.984,.236,-.168)
-  cymbal(q,.547,.263,1.167,.251,.159)
+  cymbal(q,.547,.263,1.167,.251,.159,false,!playing&&drum)
   cymbal(q,.666,-.23,.908,.166,-.031,true)
   cymbal(q,-.713,-.086,1.177,.199,-.164)
 }
@@ -153,10 +154,9 @@ export function keyboard(g,x,z,yaw,playing=false){
   const q=part(p,0,.798,0,PI)
   padded(q,jet,0,0,0,1.376,.125,.383)
   box(q,maroon,0,.05,.058,1.271,.026,.031)
-  if(!playing)for(let i=0;i<52;i++){
+  if(!playing)for(let i=0;i<51;i++){
     const x=(i-25.5)*.02323
-    box(q,key,x,.056,.124,.02236,.034,.149)
-    if(i<51&&![1,4].includes(i%7))box(q,jet,x+.0116,.078,.093,.014,.028,.086)
+    if(![1,4].includes(i%7))box(q,jet,x+.0116,.078,.093,.014,.028,.086)
   }
   for(let i=0;i<24;i++)box(q,i%3?nickel:maroon,-.536+i*.013,.064,-.073,.008,.007,.014)
   for(let i=0;i<9;i++)pin(q,nickel,.215+i*.041,.069,-.041,.009,.018)
@@ -170,7 +170,7 @@ export function keyboard(g,x,z,yaw,playing=false){
   for(const s of [-1,1]){
     const leaf=part(book,s*.101,0,.009,s*.144)
     box(leaf,ink,0,0,0,.21,.297,.011)
-    print(leaf,'score '+s,0,0,.007,.204,.291,174,248,(c,w,h)=>{
+    const score=print(leaf,'score '+s,0,0,.007,.204,.291,174,248,(c,w,h)=>{
       const r=random(7423+s)
       c.fillStyle='#f5f0df';c.fillRect(0,0,w,h)
       type(c,s<0?'NOCTURNE':'CODA',w/2,11,9,'#231f1e',105,'Georgia','bold')
@@ -185,6 +185,7 @@ export function keyboard(g,x,z,yaw,playing=false){
         }
       }
     })
+    if(!playing&&s>0)houseKeys(q,key,book,score)
   }
   for(const s of [-1,1])for(const d of [-.15,.15]){
     bar(p,ink,[.186*s,.013,-.651+d],[.186*s,.453,-.651-d],.019)

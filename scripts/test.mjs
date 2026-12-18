@@ -320,6 +320,53 @@ try{
   await pg.waitForFunction(()=>pantiles.getTime()==='overcast'&&document.body.dataset.time==='overcast')
   await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='day')
+  // Each activity must be reachable from the map, facing a usable target.
+  // Printing and posting share one card, even after moving across town.
+  await pg.keyboard.press('m')
+  await pg.click('#jump-mode')
+  await pg.click('#categories [data-kind=activity]')
+  const activities=await pg.locator('#activities button').evaluateAll(bs=>bs.map(b=>b.dataset.activity))
+  assert(activities.length>=27&&new Set(activities).size===activities.length)
+  assert.equal(await pg.locator('#plan .pin:visible').count(),activities.length)
+  const activity=name=>pg.locator('#activities [data-activity="'+name+'"]')
+  await snap(pg,'activities')
+  for(const [i,label] of ['Toss a coin','Print a postcard','Post your photo','Ring the last-orders bell'].entries()){
+    if(i)await pg.keyboard.press('m')
+    await activity(['Toss a coin','Print a postcard','Post a postcard','Ring the bell'][i]).click()
+    await pg.waitForSelector('#action.focused')
+    assert.equal(await pg.locator('#action span').textContent(),label)
+    if(i===1)await pg.click('#action')
+    else await pg.keyboard.press('e')
+    await pg.waitForSelector('#action',{state:'hidden',timeout:1500})
+    assert(!await pg.evaluate(()=>pantiles.walking))
+    await pg.waitForSelector('#action.focused',{timeout:6000})
+    if(i===2)assert.equal(await pg.locator('#action span').textContent(),'Post a postcard')
+  }
+  await pg.keyboard.press('m')
+  assert.equal(await pg.locator('#activities .tried').count(),4)
+  // Check the actual activity recorded after aiming, including displays
+  // that share a counter and benches that turn the view around.
+  for(const name of activities){
+    if(await activity(name).evaluate(b=>b.classList.contains('tried')))continue
+    await activity(name).click()
+    await pg.waitForSelector('#action.focused',{timeout:4000})
+    const height=(await pos(pg))[1]
+    await pg.keyboard.press('e')
+    if(name==='Take a seat'){
+      await pg.waitForFunction(y=>pantiles.camera.position.y<y-.34,height)
+      assert.equal(await pg.locator('#action span').textContent(),'Stand up')
+      await pg.keyboard.down('w')
+      try{
+        await pg.waitForFunction(y=>Math.abs(pantiles.camera.position.y-y)<.06,height)
+      }finally{await pg.keyboard.up('w')}
+    }
+    await pg.keyboard.press('m')
+    assert(await activity(name).evaluate(b=>b.classList.contains('tried')),name)
+  }
+  assert.equal(await pg.locator('#plan .pin.tried').count(),activities.length)
+  await pg.keyboard.press('m')
+  await pg.evaluate(()=>pantiles.view(...pantiles.places[0].slice(1)))
+  await pg.waitForSelector('#action',{state:'hidden'})
   await pg.close()
   const phone=await setup(true)
   const startup=await phone.evaluate(()=>{
@@ -360,6 +407,13 @@ try{
   await phone.evaluate(()=>pantiles.setTime('day'))
   assert(await phone.evaluate(()=>pantiles.renderer.info.memory.geometries>2000&&
     !pantiles.renderer.getContext().isContextLost()),'Restore full shadow casters in daylight')
+  await phone.tap('#map')
+  await phone.tap('#categories [data-kind=activity]')
+  await phone.locator('#activities [data-activity="Toss a coin"]').tap()
+  await phone.tap('#action')
+  await phone.waitForSelector('#action',{state:'hidden',timeout:1500})
+  assert(!await phone.evaluate(()=>pantiles.walking))
+  await phone.waitForSelector('#action',{timeout:6000})
   await phone.close()
   assert.deepEqual(errors,[])
   assert(routes.every(r=>r.n>0&&!r.stuck&&r.rise<.16&&r.offBy<.6))

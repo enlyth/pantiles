@@ -1,11 +1,13 @@
 // Stocked at real counter scale. The café photography shows cakes set on
 // stands, an open wooden tray of pastries and cut tulips amongst the plates.
 import * as T from 'three'
-import {box,cyl,bar,mesh,buffers,paint,random,PI,sin,cos} from './core.js'
+import {group,box,cyl,bar,mesh,buffers,paint,random,PI,sin,cos} from './core.js'
+import {hattonsPoint,hattonsYaw} from './hattonsFloor.js'
+import {exhibit} from './shopExhibits.js'
 import {artwork} from './masonry.js'
 import {turned,timber,elm} from './pubJoinery.js'
 import {print,type,label} from './camerasGraphics.js'
-import {part,oval,pin,padded,black,ink,walnut,oak,steel,paper,porcelain,porcelainGlass} from './hattonsMaterials.js'
+import {part,oval,pin,padded,black,ink,walnut,oak,steel,paper,porcelain,porcelainGlass,clear,bronze} from './hattonsMaterials.js'
 
 const sponge=paint(0xbc793a,.726),cream=paint(0xffedcc,.698),icing=paint(0xf8ead8,.474)
 const jam=paint(0x9c141a,.383),ganache=paint(0x351912,.307)
@@ -215,10 +217,37 @@ function woodenTray(g){
   }
 }
 const glazed=paint(0xf6ead7,.416)
+function cakeCover(stand,y){
+  const dome=group()
+  turned(dome,clear,0,0,0,[[.165,0],[.171,.005],[.169,.011],[.166,.154],
+    [.157,.194],[.129,.218],[.078,.236],[.025,.244],[0,.244]],32)
+  turned(dome,bronze,0,0,0,[[0,.241],[.038,.241],[.034,.247],[.011,.251],
+    [.011,.267],[.024,.277],[.022,.289],[0,.295]],18)
+  mesh(dome,new T.TorusGeometry(.166,.004,6,40),bronze,0,.006,0).rotation.x=PI/2
+  dome.position.y=y
+  exhibit(stand,dome,{
+    map:['Lift the cake dome',...hattonsPoint(-.195,-6.96),hattonsYaw+PI/2,-.214,'Hattons'],
+    point:[0,y+.167,0],radius:.32,reach:2,duration:2.6,
+    sound({tone}){
+      for(const t of [0,2.53]){
+        tone(t,1220,1220,.43,.046)
+        tone(t,2094,2094,.32,.025)
+        tone(t,339,165,.08,.08)
+      }
+    },
+    move(t,reverse,reduce){
+      const lift=reduce?Number(t<2.54):T.MathUtils.smoothstep(t,0,.64)*(1-T.MathUtils.smoothstep(t,1.87,2.54))
+      dome.position.y=y+.377*lift
+      dome.position.x=.189*lift**3
+      dome.rotation.z=-.19*lift**3
+    }
+  })
+}
 export function bakery(q){
   const r=random(212)
   for(const [j,a] of [[0,[-.683,.026,.104]],[1,[.718,-.056,.143]]]){
     const p=part(q,a[0],0,a[1]);pedestal(p,.176,a[2]);gateau(p,a[2],j)
+    if(j===1)cakeCover(p,a[2])
   }
   const slice=part(q,-.027,0,.048,.188)
   pedestal(slice,.157,.076)

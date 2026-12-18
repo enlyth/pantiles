@@ -1,5 +1,7 @@
 // Mixed café seating, the brick chimney breast and the window for two.
-import {box,bar,cyl,paint,PI,sin,cos} from './core.js'
+import {group,box,bar,cyl,paint,PI,sin,cos} from './core.js'
+import {hattonsPoint,hattonsYaw} from './hattonsFloor.js'
+import {exhibit} from './shopExhibits.js'
 import {timber,mahogany,elm,turned} from './pubJoinery.js'
 import {masonry} from './masonry.js'
 import {print,photograph,type} from './camerasGraphics.js'
@@ -151,7 +153,7 @@ function barSeat(g,solid,x,z){
   pin(q,black,0,.61,0,.164,.034)
   cyl(q,grain,0,.649,0,.169,.191,.055,18)
 }
-function clock(g,x,y,z,r,digits){
+function clock(g,x,y,z,r,digits,hands){
   const q=part(g,x,y,z)
   cyl(q,dark,0,0,0,r,r,.091,28).rotation.x=PI/2
   cyl(q,steel,0,0,.047,r*.941,r*.941,.026,28).rotation.x=PI/2
@@ -166,7 +168,9 @@ function clock(g,x,y,z,r,digits){
     }
   })
   for(const [h,a] of [[.481,1.179+(r<.17?-1:0)],[.721,-.762]]){
-    box(q,ink,-sin(a)*h*r/2,cos(a)*h*r/2,.066,.011,h*r,.005).rotation.z=a
+    const axle=part(hands,x,y,z+.066)
+    box(axle,ink,0,h*r/2,0,.011,h*r,.005)
+    axle.rotation.z=a
   }
   pin(q,bronze,0,0,.071,r*.059,.01,true)
 }
@@ -184,9 +188,31 @@ function coffeeBar(g,solid){
   specials(q,.573,1.008,.277,.053)
   pepper(q,.264,1.01,.081)
   tulips(q,-.573,1.009,.133,4,3)
-  clock(q,-1.026,2.071,.04,.214,true)
-  clock(q,-.462,2.254,.047,.258,true)
-  clock(q,.012,2.111,.059,.151,false)
+  const hands=group()
+  clock(q,-1.026,2.071,.04,.214,true,hands)
+  clock(q,-.462,2.254,.047,.258,true,hands)
+  clock(q,.012,2.111,.059,.151,false,hands)
+  const initial=hands.children.map(a=>a.rotation.z)
+  const delay=.23,turn=1.2
+  exhibit(q,hands,{
+    map:['Wind the clocks',...hattonsPoint(.892,-5.334),hattonsYaw,.307,'Hattons'],
+    point:[-.462,2.207,.111],radius:.59,duration:turn+2*delay,
+    sound({tone,noise}){
+      for(let j=0;j<3;j++){
+        for(let k=0;k<9;k++)noise(delay*j+.092*k,k%2?2180:1740,.046,.058)
+        const hz=392*2**([0,4,7][j]/12)
+        tone(delay*j+1,hz,hz,.74,.071)
+      }
+    },
+    move(t,reverse,reduce){
+      hands.children.forEach((axle,i)=>{
+        const u=Math.max(0,Math.min(1,(t-delay*Math.floor(i/2))/turn))
+        const phase=reduce?Number(u>.5):u*u*(3-2*u)
+        axle.rotation.z=initial[i]-phase*(i%2?2*PI:PI/6)
+        if(t>=turn+2*delay)initial[i]=axle.rotation.z
+      })
+    }
+  })
   const rack=part(q,.802,1.982,.004)
   for(const a of [-1,1])box(rack,black,.495*a,0,.031,.024,1.223,.052)
   for(let j=0;j<5;j++){

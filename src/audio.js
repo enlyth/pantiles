@@ -5,6 +5,7 @@ import {enclosure,venueAt,venues} from './venues.js'
 import {pubInterior,onWcStair,wcFlight} from './pubFloor.js'
 import {streetTrees} from './trees.js'
 import {instruments,trio} from './music.js'
+import {propSound} from './propSound.js'
 import {hattonsInterior} from './hattonsFloor.js'
 import {cameraInterior} from './camerasFloor.js'
 import {mottramInterior} from './mottramFloor.js'
@@ -449,6 +450,20 @@ export function soundscape(camera,prefs,notice,getCars){
   }
   tick.flutter=(x,z)=>{
     if(!silent()&&context?.state==='running')update?.flutter(x,z)
+  }
+  tick.effect=(cue,point)=>{
+    if(silent())return
+    unlock()
+    if(!context||offline)return
+    const {x,z}=camera.position,yaw=camera.rotation.y
+    const dx=point.x-x,dz=point.z-z,d=Math.hypot(dx,dz)
+    if(d>6)return
+    const pan=context.createStereoPanner()
+    pan.pan.value=.85*(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,d)
+    pan.connect(master)
+    const to=gain(context,pan,Math.min(1,2/Math.max(.1,d)))
+    if(typeof cue==='function')cue(context,to)
+    else propSound(context,to,cue)
   }
   tick.passingStep=(i,p,speed)=>{
     if(!silent()&&context?.state==='running')update?.passingStep(i,p,speed)

@@ -7,6 +7,7 @@ import {pin,padded,wire} from './hattonsMaterials.js'
 import {print,label,type} from './camerasGraphics.js'
 import {cream,copper,glaze,mirror,candle,tumbler} from './raggedFit.js'
 import {frame,menu} from './raggedArt.js'
+import {draught} from './pubDrinks.js'
 
 const granite=paint(0x282421,.236,.207),rubber=paint(0x221f1c,.739)
 const bronze=paint(0xc89055,.269,.742),chrome=paint(0xe3e1d9,.126,.955)
@@ -127,6 +128,7 @@ function bank(g,x,k){
     pin(lever,m,0,.057,0,.011,.142)
     pin(lever,k?m:black,0,.157,0,.017,.134)
     pin(lever,brass,0,.094,0,.018,.014)
+    if(k&&i===1)draught(q,x,lever)
     clip(q,x,.53,.065,name,tones[i],.067)
   }
   drip(q,0,-.161,w-.033)

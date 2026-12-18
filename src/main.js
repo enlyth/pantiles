@@ -12,6 +12,7 @@ import {updateRooms} from './upperRoom.js'
 import {home,places,makePlan,locationName} from './walkMap.js'
 import {soundscape} from './audio.js'
 import {walker} from './walking.js'
+import {interactions} from './actions.js'
 import {preferences,gestures} from './gestures.js'
 import {times,hearthLight} from './daylight.js'
 import {tickHearth,hearthTime} from './pubFire.js'
@@ -21,7 +22,7 @@ import {mobile} from './mobile.js'
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
-let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles,band,people
+let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles,band,people,actions
 let dirty=true,suspended=false,noticeTimer,requested=document.body.dataset.time,lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text){
@@ -37,6 +38,7 @@ function progress(distance){
 }
 const ui={
   refresh,notice,progress,
+  use:(x,y)=>actions.use(x,y),
   interact(){hideHint();toggleSkies(false)},
   begin(name,metres){
     hideHint()
@@ -91,6 +93,7 @@ function show(which){
 }
 function travel(dest,name,walking,way){
   panel.close()
+  $('notice').hidden=true
   stop();hideHint();setZoom(1);refresh()
   if(!walk.travel(dest,name,walking,way))notice('Choose a point on the walk')
   scene.focus()
@@ -184,6 +187,7 @@ function tick(t){
   if(document.hidden||suspended)return
   if(panel.open){lastAnimation=t;sound(0,getTime());return}
   const active=walk.step(Math.min(.083,span))
+  if(actions.tick(Math.min(.1,span)))dirty=true
   const time=getTime()
   sound(walk.head.footfall,time)
   adapt(span,active||dirty)
@@ -244,8 +248,9 @@ async function start(){
     if(addPerson)people=townLife(town,paths,addPerson,sound.passingStep,tabby.position)
   })
   walk=walker(camera,route,prefs,ui,people?.bodies)
+  actions=interactions(camera,prefs,sound,ui,walk)
   pointer=gestures(walk,prefs,ui)
-  refreshMap=makePlan(camera,route,travel)
+  refreshMap=makePlan(camera,route,travel,actions)
   controls()
   walk.view(...home)
   // Desktop prewarms the entire cast. On phones let tick cull the people

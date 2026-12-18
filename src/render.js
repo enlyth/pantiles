@@ -5,6 +5,7 @@ import {enablePredecode} from './images.js'
 import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
+import {mountActions} from './actions.js'
 import {upperRoom} from './upperRoom.js'
 import {brickwork} from './brickwork.js'
 import {finish} from './finish.js'
@@ -79,13 +80,14 @@ async function buildScene(ready){
   const outer=await terraces
   if(!bake&&!outer)model.add(context({details:false}))
   staticScene=batch(model)
+  const props=mountActions(model,scene)
   if(outer)staticScene.add(...outer)
   for(const {material} of staticScene.children){
     brickwork(material)
     if(material.userData.sash)upperRoom(material)
   }
   scene.add(staticScene)
-  filterScene=visibility(staticScene,{economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
+  filterScene=visibility(staticScene,{props,economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
     multi:!mobile&&!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
   reflect=reflections(renderer,scene,staticScene,filterScene)
   return route

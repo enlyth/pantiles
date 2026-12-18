@@ -4,7 +4,9 @@ import {upper} from './ground.js'
 import {stations,tenor,upright,spectacles,saxKeys} from './bandstand.js'
 import {batch} from './batch.js'
 import {CastGroup,performer} from './performer.js'
-import {bandScore} from './bandScore.js'
+import {bandScore,requestSolo,soloPlaying} from './bandScore.js'
+import {liveAction} from './actions.js'
+import {voices} from './propSound.js'
 import {bass} from './strings.js'
 import {keys,drums} from './rhythm.js'
 import {enclosure} from './venues.js'
@@ -120,6 +122,24 @@ export function musicians(scene){
   const clip=new T.Matrix4(),frustum=new T.Frustum()
   const play=score=>{for(const p of players)p.update(score)}
   stage.add(...players.map(p=>p.station))
+  const [x,z]=stations.horn
+  liveAction({
+    map:['Request a sax solo',-31.54,2.65,-PI/2,.06,'Bandstand'],
+    point:stage.localToWorld(new T.Vector3(x,1.24,z)),radius:.65,reach:5,
+    label:'Request a sax solo',
+    use({notice,play}){
+      requestSolo()
+      notice('Two bars for the tenor')
+      play((ctx,to)=>{
+        const {noise}=voices(ctx,to)
+        for(const t of [0,.165,.34]){
+          noise(t,1140,.11,.15)
+          noise(t+.009,3150,.069,.083)
+        }
+      })
+    },
+    update:soloPlaying
+  })
   play(bandScore())
   let frozen=false
   function tick(camera,reduced){

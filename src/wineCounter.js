@@ -6,6 +6,7 @@ import {pin,padded,porcelain,spot} from './hattonsMaterials.js'
 import {print,type,label} from './camerasGraphics.js'
 import {candle,glass,wineGlass,tumbler} from './raggedFit.js'
 import {wineChair} from './wineSeats.js'
+import {sparkling} from './pubDrinks.js'
 
 const leading=paint(0x282628,.401,.498),stone=paint(0x252427,.289,.156)
 const bronze=paint(0x856747,.253,.817),graphite=paint(0x222629,.462)
@@ -83,6 +84,7 @@ function iceBucket(g,x,z){
   for(const e of [-1,1])pin(q,brass,.123*e,.166,0,.016,.052).rotation.z=PI/2
   const p=bottle(q,0,.021,0,0)
   p.rotation.z=.221
+  sparkling(q)
   for(let i=0;i<8;i++){
     const t=i*2.399
     padded(q,i%3?glass:0xc0cfcc,.067*cos(t),.156+.017*cos(i),.069*sin(t),.053,.046,.049).rotation.y=t

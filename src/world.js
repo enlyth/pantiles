@@ -29,6 +29,7 @@ import {tree,streetTrees,treeStage} from './trees.js'
 import {arcade} from './arcade.js'
 import {caption} from './masonry.js'
 import * as F from './furniture.js'
+import {pinwheel} from './streetActions.js'
 
 // Endpoints trace each terrace in the rotated OSM grid. Unit breaks and names
 // follow the estate directory, with architectural details from the listed photographs.
@@ -290,13 +291,17 @@ export function* worldSteps({terraces=true}={}){
       const id=seed++,v=z+rng()*.28,a=rng()*1.3
       if(i>=n)continue
       const pair=i===1?(x===64.3?0:x===-30.94?2:undefined):undefined
-      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id,pair})
+      const table=F.cafe({umbrella:covered>0&&i%covered===0,color:parasols[color],seed:id,pair,folding:true})
       if(covered<0&&i%covered===0)folded(table.children[0],paint(0x433637,.93),paint(0x261e1d,.64))
       prop(table,x+i*step,v,.84,a)
     }
   }
   for(const [x,z] of [[-74.49,-3.32],[-60,-2],[-42,-2.6],[-29.52,-3.64],[-16,-2.9],[4,-5.4],[20.124,-5.263],[34,-6],[47.1,-5.4],[59.7,-4.2],[73.645,-4.648],[29.1,11.7],[85.32,8.041]])prop((x===4?odeyBoard:F.menu)({seed:seed++}),x,z,.38,rng()-.5+(z>3?PI:0))
-  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[5.93,-4.75],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8]])prop(F.planter({seed:seed++}),x,z,.37)
+  for(const [x,z] of [[-74,-2],[-59,-1],[-47,-1.2],[-39.45,-2.4],[-29,-1.25],[-17,-2.3],[-11,-4.3],[-6,-4.6],[5.93,-4.75],[7.4,-4.6],[19.877,-3.656],[29.6,-5.1],[36,-4.6],[49.1,-4.3],[59.7,-3.36],[62,-2.57],[69,-3],[74.19,3.41],[79,3.9],[83,5],[87,6.45],[90,7.4],[28,11.2],[31.65,5.10],[-16.154,23.16],[-3.3,22.8]]){
+    const pot=F.planter({seed:seed++})
+    if(x===-59)pinwheel(pot)
+    prop(pot,x,z,.37)
+  }
   lowerWalk(g)
   dukeTerrace(g)
   treeGround(g,streetTrees)

@@ -1,7 +1,8 @@
 // Ground-floor joinery and the shop windows. The two shallow returns at
 // No. 37 let the displays wrap around either side of the open double doors.
-import {box,bar,paint,PI} from './core.js'
-import {shopLeft,shopRight} from './mottramFloor.js'
+import {box,bar,paint,PI,group,sin} from './core.js'
+import {shopLeft,shopRight,shopPoint,mottramAngle} from './mottramFloor.js'
+import {exhibit} from './shopExhibits.js'
 import {part,face,timber,ash,oak,label,graphic,print,text,obstacle,green,dark,cream,white,
   brass,iron,edge,glass} from './mottramFit.js'
 import {pan,drink,bowls,plates,saucer,ware,cartons,price,toolboard,glazes} from './mottramStock.js'
@@ -162,6 +163,35 @@ function nameboard(p,y,w,left){
   box(p,green,0,y,-.146,w,.165,.043)
   label(p,tile,0,y,-.123,w-.015,.156)
 }
+function pots(p,span,y,n){
+  const lids=group(),beat=.138,last=2*(n-1)
+  for(let i=0;i<n;i++){
+    const x=span*((i+.5)/n-.5)
+    pan(p,x,y,-.278,.146,2,i%6,part(lids,x,y,-.278))
+  }
+  exhibit(p,lids,{
+    map:['Rattle the lids',...shopPoint(-3.987,1.678),mottramAngle+PI/2,-.32,'Trevor Mottram'],
+    point:[0,y+.149,-.25],radius:.827,duration:last*beat+.34,
+    sound({tone}){
+      for(let j=0;j<=last;j++){
+        const i=Math.min(j,last-j),hz=387+55*i
+        tone(.247+j*beat,hz,hz,.244,.063)
+        tone(.247+j*beat,2.18*hz,2.18*hz,.175,.037)
+      }
+    },
+    move(t,reverse,reduce){
+      lids.children.forEach((lid,i)=>{
+        let hop=0
+        for(const j of [i,last-i]){
+          const u=(t-j*beat)/.247
+          if(u>=0&&u<1)hop=Math.max(hop,4*u*(1-u))
+        }
+        lid.position.y=y+hop*(reduce?.023:.132)
+        lid.rotation.z=sin(14*t)*hop*(reduce?.025:.18)
+      })
+    }
+  })
+}
 function windowGoods(p,w,floor,kind){
   const h=floor+.042
   const count=kind===2?3:4
@@ -195,10 +225,10 @@ function windowGoods(p,w,floor,kind){
       }
     }else{
       const n=Math.floor(span/.392)
-      for(let i=0;i<n;i++){
+      if(j===1)pots(p,span,y,n)
+      else for(let i=0;i<n;i++){
         const x=span*((i+.5)/n-.5)
-        if(j===1)pan(p,x,y,-.278,.146,2,i%6)
-        else if(j===2)ware(p,x,y,-.278,'pot',i+2)
+        if(j===2)ware(p,x,y,-.278,'pot',i+2)
         else if(j===0)bowls(p,x,y,-.25,.136,.119,glazes[i%6],2)
         else ware(p,x,y,-.3,'coffee',i+3)
       }

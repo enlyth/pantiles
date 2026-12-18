@@ -2,6 +2,8 @@ import * as T from 'three'
 import {random,PI,sin,cos,clamp,lerp,hypot} from './core.js'
 import {pigeonRig} from './pigeonRig.js'
 import {ground} from './ground.js'
+import {liveAction} from './actions.js'
+import {voices} from './propSound.js'
 
 // Open stretches between the café tables and steps. A bird can forage a
 // little way from its patch, or take a longer flight along the same walk.
@@ -15,6 +17,67 @@ const full=2*PI
 const angle=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
 
 const ease=t=>t*t*(3-2*t)
+const feedStop=['Feed the pigeons',19.8,2.57,Math.PI,-.49,'Lower Walk']
+
+function scatter(ctx,to){
+  const {noise,tone}=voices(ctx,to)
+  noise(0,1500,.19,.12)
+  for(let i=0;i<15;i++)noise(.53+i*.012,2800,.045,.057)
+  for(const t of [.98,1.18,1.6]){
+    tone(t,390,320,.28,.04)
+    tone(t,780,640,.27,.012)
+  }
+}
+
+// A single instanced handful per flock. Each grain follows a short arc to
+// the actual paving height; the birds approach from their own side.
+function feeding(root,flock,target){
+  const {patch, birds}=flock
+  const point=new T.Vector3(patch.x,ground(patch.x,patch.z)+.045,patch.z)
+  const grain=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xffdb86}),52)
+  grain.visible=false;grain.frustumCulled=false
+  root.add(grain)
+  const origin=new T.Vector3(),kernel=new T.Object3D(),rng=random(864)
+  const landing=Array.from({length:grain.count},()=>{
+    const a=rng()*full,r=.12+rng()*.62
+    const x=point.x+cos(a)*r,z=point.z+sin(a)*r*.7
+    return {end:new T.Vector3(x,ground(x,z)+.012,z),duration:.52+rng()*.22}
+  })
+  let time,nextCall
+  liveAction({map:feedStop,point,radius:.76,reach:4.2,label:'Scatter birdseed',
+    use({camera,play,reduce}){
+      camera.localToWorld(origin.set(.09,-.12,-.35))
+      time=reduce?.8:0
+      nextCall=.44
+      grain.visible=true
+      play(scatter)
+    },
+    update(dt,{reduce,camera}){
+      time+=dt
+      if(time>=9){grain.visible=false;return false}
+      if(time<1||time>6){
+        for(const [i,{end,duration}] of landing.entries()){
+          const u=reduce?1:Math.min(1,time/duration)
+          kernel.position.lerpVectors(origin,end,u)
+          kernel.position.y+=4.905*duration*duration*u*(1-u)
+          kernel.scale.set(.018,.01,.009).multiplyScalar(clamp(7+i*.046-time))
+          kernel.rotation.y=i*2.4
+          kernel.updateMatrix();grain.setMatrixAt(i,kernel.matrix)
+        }
+        grain.instanceMatrix.needsUpdate=true
+      }
+      if(reduce||time<nextCall)return true
+      nextCall=time+.45
+      for(const b of birds){
+        if(b.flight||b.cooldown>0)continue
+        const d=hypot(point.x-b.x,point.z-b.z)
+        if(d<.74){b.tx=b.x;b.tz=b.z;b.rest=1;b.feed=Math.min(b.feed,.23);continue}
+        if(hypot(point.x-b.tx,point.z-b.tz)>.74)target(flock,b,camera.position,null,true)
+      }
+      return true
+    }
+  })
+}
 
 export function pigeons(parent,route,onFlush){
   const rng=random(1717),root=new T.Group()
@@ -38,10 +101,12 @@ export function pigeons(parent,route,onFlush){
     return {patch,birds,quiet:0}
   })
   for(const {birds} of flocks)for(const b of birds)b.rig=pigeonRig(root,b)
+  // The rig visibility sweep below owns only the birds, not the grains.
+  for(const flock of flocks)feeding(parent,flock,target)
   const view=new T.Frustum(),projection=new T.Matrix4(),area=new T.Sphere()
   // Reserve the landing point before moving. Check the whole line of
   // travel against the walker's spatial index, including on take-off.
-  function target(flock,b,eye,threat){
+  function target(flock,b,eye,threat,seed=false){
     const escape=!!threat
     const {patch:p,birds}=flock
     const home=Math.atan2(p.z-b.z,p.x-b.x)
@@ -50,22 +115,26 @@ export function pigeons(parent,route,onFlush){
       const bearing=escape?away+between(-1,1)*(i<6?.55:i<15?1.96:PI):
         hypot(b.x-p.x,b.z-p.z)>1.45?home+between(-.7,.7):b.yaw+between(-1.85,1.85)
       const len=escape?between(3.8,6.7):between(.38,1.12)
-      const x=clamp(b.x+len*cos(bearing),p.left,p.right)
-      const z=clamp(b.z+len*sin(bearing),p.near,p.far)
+      // Approach the closest edge first. If another bird has reserved
+      // that spot, try other parts of the handful instead.
+      const edge=home+PI+i*2.4
+      const x=clamp(seed?p.x+.54*cos(edge):b.x+len*cos(bearing),p.left,p.right)
+      const z=clamp(seed?p.z+.54*sin(edge):b.z+len*sin(bearing),p.near,p.far)
       const distance=hypot(x-b.x,z-b.z)
+      const fly=escape||seed&&distance>2
       if(distance<(escape?2.3:.25)||hypot(x-eye.x,z-eye.z)<(escape?3:1.85))continue
       if(escape&&threat!==eye&&hypot(x-threat.x,z-threat.z)<2.5)continue
       if(!room(birds,x,z,b))continue
       let free=true
       for(let d=distance;d>0;d-=.28){
         const u=lerp(b.x,x,d/distance),v=lerp(b.z,z,d/distance)
-        if(!clear(u,v)||!escape&&birds.some(o=>o!==b&&hypot(o.x-u,o.z-v)<.35)){
+        if(!clear(u,v)||!fly&&birds.some(o=>o!==b&&hypot(o.x-u,o.z-v)<.35)){
           free=false;break
         }
       }
       if(!free)continue
       b.tx=x;b.tz=z;b.rest=0
-      if(escape){
+      if(fly){
         b.sx=b.x;b.sz=b.z;b.duration=.48+distance*.132
         b.height=between(.81,1.36);b.flight=b.duration+between(.08,.23)
         b.flap=between(-.23,.23);b.bank=between(-.19,.19)

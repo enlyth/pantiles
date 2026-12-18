@@ -1,4 +1,5 @@
 import {taps,fittings,snugTrim,column} from './dukeBar.js'
+import {windClock} from './pubPlay.js'
 import {soft,armchair,glassware,footShade,pint,plate} from './dukeFinish.js'
 // No. 17. The side of the pub is as important as the short gable front.
 // Its windows look into the oak bar and across the snug to the hearth.
@@ -268,9 +269,7 @@ function clock(g,x,y,z){
     const a=PI*i/6
     box(q,ink,.129*sin(a),.129*cos(a),.117,.009,.029,.006).rotation.z=-a
   }
-  for(const [a,l] of [[1.88,.099],[3.282,.073]]){
-    box(q,ink,l*.5*sin(a),l*.5*cos(a),.124,.013,l,.014).rotation.z=-a
-  }
+  windClock(q)
 }
 function sconce(p,x,y,z=.07,shade=false){
   const g=part(p,x,y,z)

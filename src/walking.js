@@ -14,8 +14,24 @@ export function walker(camera,route,prefs,ui,people=[]){
   const velocity=new T.Vector2(),head=gait(camera,prefs,route.clearance)
   const keys=new Set(),stick=new T.Vector2()
   const nearby=[]
-  let trail=null,landing=null,manualLook=0,footing=0
+  let trail=null,landing=null,manualLook=0,footing=0,seat=null
+  function sit(point,front){
+    stop()
+    const destination=point.clone().addScaledVector(front,.065)
+    destination.y+=.67
+    seat={from:p.clone(),destination,age:0,yaw:angle(Math.atan2(-front.x,-front.z)-r.y),pitch:-.02-r.x}
+    footing=0
+  }
+  function stand(){
+    if(!seat)return
+    // The bench itself is solid. Return to the last clear point in front
+    // of it before submitting another step to the collision solver.
+    p.copy(seat.from)
+    seat=null
+    ui.refresh()
+  }
   function cancel(){
+    stand()
     trail=landing=null
     ui.clear()
   }
@@ -61,6 +77,7 @@ export function walker(camera,route,prefs,ui,people=[]){
     return follow(path,name,pose)
   }
   function walkTo(px,py){
+    stand()
     camera.updateMatrixWorld()
     ray.setFromCamera({x:px/innerWidth*2-1,y:1-py/innerHeight*2},camera)
     if(ray.ray.direction.y>-.012)return false
@@ -160,11 +177,24 @@ export function walker(camera,route,prefs,ui,people=[]){
   }
   function step(dt){
     let active=false
-    const x=p.x,z=p.z
     const forward=down(keys,'KeyW')+down(keys,'ArrowUp')-down(keys,'KeyS')-down(keys,'ArrowDown')-stick.y
     const side=down(keys,'KeyD')-down(keys,'KeyA')+stick.x
     const turn=down(keys,'ArrowLeft')-down(keys,'ArrowRight')
     if(turn)look(-turn*dt,0,1.71*prefs.sensitivity/100)
+    if(seat&&(forward||side))stand()
+    if(seat){
+      if(seat.age===1)return !!turn
+      const smooth=x=>x*x*(3-2*x)
+      const before=smooth(seat.age)
+      seat.age=prefs.reduce?1:Math.min(1,seat.age+dt/.82)
+      const after=smooth(seat.age)
+      p.lerpVectors(seat.from,seat.destination,after)
+      // Add only this frame's turn so mouse look remains live.
+      r.y+=seat.yaw*(after-before)
+      r.x=clamp(r.x+seat.pitch*(after-before),-1.44,1.46)
+      return true
+    }
+    const x=p.x,z=p.z
     const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.65:2.04)*prefs.speed/100
     // One shortlist covers all substeps, including a sprint on a long
     // frame. Ignore guests on the floor above or below a staircase.
@@ -203,5 +233,6 @@ export function walker(camera,route,prefs,ui,people=[]){
     const rise=active?ground(p.x,p.z)-ground(x,z):0
     return head.update(p.x-x,p.z-z,dt,rise)||active||!!turn
   }
-  return {step,head,view,travel,walkTo,look,keys,stick,stop,cancel,get walking(){return !!trail},get remaining(){return trail?.remaining||0}}
+  return {step,head,view,travel,walkTo,look,keys,stick,stop,cancel,sit,stand,get seated(){return !!seat},
+    get walking(){return !!trail},get remaining(){return trail?.remaining||0}}
 }

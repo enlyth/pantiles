@@ -7,6 +7,7 @@ import {part,brass,steel,cast,ink,fumed,mahogany,elm,timber,turned,ring,
   obstacle,art,label,text,light,string,pendant} from './pubJoinery.js'
 import {stool,bottle} from './pubFurniture.js'
 import {pin,stickers} from './pubGigs.js'
+import {lastOrders} from './pubBell.js'
 
 const marine=paint(0x344d5e,.442),indigo=paint(0x253746,.495),edge=paint(0x556878,.391)
 const polish=paint(0x1d1917,.187,.371),mahoganyLip=paint(0x6d3829,.268)
@@ -461,9 +462,7 @@ function stock(g){
     light(a,0,1.906,.263,.81)
   }
   // Brass last-orders bell, packets of crisps and straws.
-  turned(back,brass,.943,1.974,.149,[[.093,0],[.088,.023],[.071,.039],[.049,.123],[.021,.137],[.014,.176],[0,.177]])
-  box(back,brass,.847,2.153,.153,.234,.021,.028)
-  bar(back,fumed,[.943,1.985,.149],[.953,1.788,.276],.006)
+  lastOrders(back)
   for(let i=0;i<11;i++){
     const pack=part(back,.796,1.095+i*.092,.179+r()*.026,r()*.33)
     pack.rotation.x=-.146

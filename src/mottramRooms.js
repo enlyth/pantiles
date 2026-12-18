@@ -1,6 +1,8 @@
 // The raised mug wall and the tableware room. Furniture positions have
 // been estimated from overlapping interior views, not surveyed.
 import * as T from 'three'
+import {exhibit} from './shopExhibits.js'
+import {mottramAngle,shopPoint} from './mottramFloor.js'
 import {box,cyl,bar,mesh,paint,PI,cos,sin,random} from './core.js'
 import {part,timber,oak,ash,light,graphic,text,label,print,face,turned,pendant,spotRail,
   rack,cream,white,dark,iron,chrome,brass,green,glow,glass,obstacle} from './mottramFit.js'
@@ -17,6 +19,7 @@ function cupWall(g){
   const r=random(560)
   // Small cream cubbies below a grid of mugs suspended by their handles.
   const q=part(p,.125,0,.013),w=1.284,h=.853
+  const chimes=new T.Group(),hooks=[]
   box(q,green,0,1.183,0,w,2.374,.085)
   for(let i=0;i<5;i++)box(q,cream,(i/4-.5)*w,h*.5,.176,.029,h,.279)
   for(let j=0;j<4;j++){
@@ -35,12 +38,36 @@ function cupWall(g){
       const u=(i-3)*.178
       if(j===0)continue
       bar(q,chrome,[u,y,.044],[u,y+.021,.192],.0041,5)
-      const hook=part(q,u,y+.011,.181,1.134*r()-.624)
+      const hook=part(j===4?chimes:q,u,y+.011,.181,1.134*r()-.624)
       // Rotate about the centre of the handle so its pin stays attached.
       hook.rotation.z=1.054+r()*.691
+      if(j===4)hooks.push(hook.rotation.z)
       mug(hook,-.062,-.057,0,(i*5+j*3)%11-3,0,.107)
     }
   }
+  const tune=[0,2,4,5,4,2,4,6],beat=.185
+  exhibit(q,chimes,{
+    map:['Play the mug wall',...shopPoint(-7.209,-4.817),mottramAngle+PI/2,.063,'Trevor Mottram'],
+    point:[0,1.743,.192],radius:.588,duration:2.3,
+    sound({tone},reverse){
+      tune.forEach((slot,j)=>{
+        const hz=524*2**([0,2,4,5,7,9,12][reverse?6-slot:slot]/12)
+        tone(j*beat,hz,hz,.53,.083)
+        tone(j*beat,hz*2.64,hz*2.64,.17,.021)
+      })
+    },
+    move(t,reverse,reduce){
+      chimes.children.forEach((hook,i)=>{
+        let offset=0
+        tune.forEach((slot,j)=>{
+          const age=t-j*beat
+          if(age>0&&age<1&&i===(reverse?6-slot:slot))
+            offset+=sin(17*age)*Math.exp(-4*age)*(1-age)
+        })
+        hook.rotation.z=hooks[i]+offset*(reduce?.095:.55)
+      })
+    }
+  })
   for(let j=0;j<8;j++)box(q,iron,(j-3.5)*.178,1.694,.049,.009,1.339,.009)
   obstacle(q,0,.143,1.365,.45)
   const lit=part(p,-1.052,.016,.028)

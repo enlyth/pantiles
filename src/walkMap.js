@@ -56,20 +56,22 @@ export function locationName(x,z){
 }
 const $=id=>document.getElementById(id)
 const outline=points=>points.map(p=>p.map(a=>a.toFixed(2)).join(',')).join(' ')
-const category=places.map(place=>venues.find(v=>v.place===place)?.group??'street')
+// Activities have their own numbered layer. Keep existing landmark IDs stable.
+const key=i=>i<places.length?i+1:i+1-places.length
 // Separate closely spaced pins at the scale of the printed plan. Only the
 // symbols move. Every destination and walking line uses the actual floor.
-function layoutPins(pins,here){
+function layoutPins(pins,here,entries){
   const visible=[]
   pins.forEach((pin,i)=>{
-    if(pin.style.display!=='none')visible.push({pin,x:places[i][1],z:places[i][2]})
+    if(pin.style.display!=='none')visible.push({pin,x:entries[i][1],z:entries[i][2]})
   })
   for(let n=0;n<18;n++){
     for(let i=0;i<visible.length;i++){
       const a=visible[i]
       for(let j=i+1;j<visible.length;j++){
         const b=visible[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
-        if(d>=10.78||!d)continue
+        if(!d){a.x-=5.4;b.x+=5.4;continue}
+        if(d>=10.78)continue
         const move=(10.8-d)/d*.5
         a.x-=dx*move;a.z-=dz*move
         b.x+=dx*move;b.z+=dz*move
@@ -88,11 +90,11 @@ function layoutPins(pins,here){
   for(const {pin,x,z} of visible)pin.setAttribute('transform','translate('+x+' '+z+')')
 }
 
-function planSVG(){
+function planSVG(entries,category){
   const blocks=footprints.map(f=>'<polygon points="'+outline(f)+'"/>').join('')
   const leaf=streetTrees.map(([,x,z,d])=>'<circle cx="'+x+'" cy="'+z+'" r="'+(1.06+d*1.4)+'"/>').join('')
-  const pins=places.map(([name,x,z],i)=>
-    '<g class="pin" data-kind="'+category[i]+'" transform="translate('+x+' '+z+')" data-id="'+i+'"><title>'+name.replaceAll('&','&amp;')+'</title><circle r="5.1" fill="transparent" stroke="none"/><circle class="dot" r="4.5"/><text y="1.55">'+(i+1)+'</text></g>').join('')
+  const pins=entries.map(([name,x,z],i)=>
+    '<g class="pin" data-kind="'+category[i]+'" transform="translate('+x+' '+z+')" data-id="'+i+'"><title>'+name.replaceAll('&','&amp;')+'</title><circle r="5.1" fill="transparent" stroke="none"/><circle class="dot" r="4.5"/><text y="1.55">'+key(i)+'</text></g>').join('')
   return `
   <defs>
     <pattern id="watermark" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#e3decf" stroke-width=".36"/></pattern>
@@ -129,12 +131,14 @@ function planSVG(){
   <g id="here" pointer-events="none"><circle fill="#d46232" stroke="#fffcf1" stroke-width=".7" r="2.58"/><path d="M-1.94-2.53L0-5.9 1.94-2.53Z" fill="#d46232" stroke="#fffcf1" stroke-width=".46"/></g>`
 }
 
-export function makePlan(camera,route,travel){
+export function makePlan(camera,route,travel,{stops,tried}){
   const svg=$('plan')
-  svg.innerHTML=planSVG()
+  const entries=[...places,...stops]
+  const category=entries.map((place,i)=>i>=places.length?'activity':venues.find(v=>v.place===place)?.group??'street')
+  svg.innerHTML=planSVG(entries,category)
   let walking=false
   const pins=[...svg.querySelectorAll('.pin')],buttons=[]
-  function start(i){travel(places[i].slice(1),places[i][0],walking)}
+  function start(i){travel(entries[i].slice(1,5),entries[i][0],walking)}
   function highlight(id){
     buttons.forEach((b,i)=>{
       b.classList.toggle('over',id===i)
@@ -142,7 +146,7 @@ export function makePlan(camera,route,travel){
     })
     const line=$('map-route')
     if(id==null||!walking){line.setAttribute('d','');return}
-    const [name,x,z]=places[id]
+    const [name,x,z]=entries[id]
     const way=route(camera.position,{x,z})
     const points=[camera.position,...way]
     line.setAttribute('d','M'+points.map(p=>p.x+','+p.z).join('L'))
@@ -152,17 +156,29 @@ export function makePlan(camera,route,travel){
   }
   function clear(){
     highlight(null)
-    $('map-note').textContent=walking?'Walk to a landmark or a point on the map':'Choose a landmark or a point on the map'
+    $('map-note').textContent=!$('activities').hidden?tried.size+' of '+stops.length+' activities tried':
+      walking?'Walk to a landmark or a point on the map':'Choose a landmark or a point on the map'
   }
   pins.forEach((p,i)=>{
     const b=document.createElement('button')
     b.dataset.kind=category[i]
-    if(category[i]!=='street'){
+    const activity=category[i]==='activity'
+    if(category[i]==='pub'||category[i]==='shop'){
       b.dataset.preview=places[i][0].toLowerCase().replace(/^inside /,'').replace(/’/g,'').replace(/[^a-z0-9]+/g,'-')
     }
-    b.innerHTML='<b>'+(i+1)+'</b><span>'+places[i][0]+'</span>'
+    const detail=activity?'<em>'+entries[i][5]+'</em>':''
+    if(activity){
+      b.dataset.activity=entries[i][0]
+      p.addEventListener('pointerenter',()=>{
+        const list=$('activities')
+        const y=b.offsetTop-list.scrollTop
+        if(y<0||y+b.offsetHeight>list.clientHeight)list.scrollTop=b.offsetTop-list.clientHeight/2
+      })
+    }
+    b.innerHTML='<b>'+key(i)+'</b><span>'+entries[i][0]+detail+'</span>'
     b.onclick=()=>start(i)
-    $('places').append(b);buttons.push(b)
+    $(activity?'activities':'places').append(b);buttons.push(b)
+    if(activity)p.style.display='none'
     for(const item of [b,p]){
       item.onpointerenter=()=>highlight(i)
       item.onpointerleave=clear
@@ -172,13 +188,15 @@ export function makePlan(camera,route,travel){
   const tabs=Array.from($('categories').querySelectorAll('button'))
   for(const tab of tabs)tab.onclick=()=>{
     const kind=tab.dataset.kind
+    $('activities').hidden=kind!=='activity'
+    $('places').hidden=kind==='activity'
     const photos=kind==='shop'||kind==='pub'
     $('places').classList.toggle('photos',photos)
     const count=category.filter(c=>c===kind).length
     $('places').classList.toggle('paired',photos&&count>=4&&count%3===1)
     for(const t of tabs)t.setAttribute('aria-pressed',String(tab===t))
     buttons.forEach((b,i)=>{
-      b.hidden=kind!=='all'&&category[i]!==kind
+      b.hidden=kind==='all'?category[i]==='activity':category[i]!==kind
       pins[i].style.display=b.hidden?'none':''
       if(photos&&!b.hidden&&!b.querySelector('img')){
         const img=document.createElement('img')
@@ -186,7 +204,7 @@ export function makePlan(camera,route,travel){
         b.prepend(img)
       }
     })
-    layoutPins(pins,camera.position)
+    layoutPins(pins,camera.position,entries)
     clear()
   }
   function select(mode){
@@ -209,7 +227,13 @@ export function makePlan(camera,route,travel){
   select(false)
   return ()=>{
     const {x,z}=camera.position
-    layoutPins(pins,camera.position)
+    stops.forEach((entry,j)=>{
+      const i=j+places.length,done=tried.has(entry)
+      buttons[i].classList.toggle('tried',done)
+      pins[i].classList.toggle('tried',done)
+      if(done)buttons[i].setAttribute('aria-label',entry[0]+', '+entry[5]+', tried')
+    })
+    layoutPins(pins,camera.position,entries)
     $('here').setAttribute('transform','translate('+x+' '+z+') rotate('+(-camera.rotation.y*180/PI)+')')
     clear()
   }

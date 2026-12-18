@@ -9,6 +9,7 @@ import {masonry,brick,blockStone} from './masonry.js'
 import {pine,wax,pewter,enamel,panelling,obstacle} from './tapSurface.js'
 import {emblem,flyer} from './tapGraphics.js'
 import {beerMat,pint} from './tapBar.js'
+import {diceTray} from './pubPlay.js'
 
 const claret=oxblood.clone(),slate=oxblood.clone(),brown=oxblood.clone(),gold=oxblood.clone()
 claret.color.setRGB(1.06,.116,.221);slate.color.setRGB(.053,.098,.151)
@@ -395,6 +396,7 @@ export function tapSeats(g){
   for(const x of [-1.607,.308])for(let i=0;i<2;i++)
     string(wall,[x+i*.986,2.323,.069],[x+(i+1)*.986,2.323,.069],.084)
   beerMat(shelf,-.911,.818,0,.124,3)
+  diceTray(shelf)
   pint(shelf,-.916,.823,0)
   extinguisher(wall,-1.596,.257)
   obstacle(wall,-1.601,.105,.26,.273)

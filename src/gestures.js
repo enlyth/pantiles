@@ -98,6 +98,7 @@ export function gestures(walk,prefs,ui){
     else fallback(request)
   }
   function aim(){
+    if(ui.use(innerWidth/2,innerHeight/2))return
     if(!walk.walkTo(innerWidth/2,innerHeight/2)){
       if(walk.walking)walk.cancel()
       else ui.notice('Aim at the ground to walk')
@@ -158,7 +159,8 @@ export function gestures(walk,prefs,ui){
   }
   scene.onpointerup=e=>{
     const p=points.get(e.pointerId)
-    if(p&&e.pointerType!=='mouse'&&p.total<6&&performance.now()-p.t<500&&!walk.walkTo(e.clientX,e.clientY))walk.cancel()
+    if(p&&e.pointerType!=='mouse'&&p.total<6&&performance.now()-p.t<500&&
+      !ui.use(e.clientX,e.clientY)&&!walk.walkTo(e.clientX,e.clientY))walk.cancel()
     release(e)
   }
   function release(e){
