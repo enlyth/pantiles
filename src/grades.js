@@ -10,6 +10,18 @@ export const linden=z=>profile(z,west)
 export const lindenSteps={left:-84.82,right:-79.8,head:1.04,foot:2.8,count:5}
 export const diagonal=x=>x<lindenSteps.right?lindenSteps.head:-.4+(x+84)*10.9/16
 export const wallSteps={left:-27.62,right:-26.14,head:6.32,foot:10.5,count:15}
+// Broad steps opposite the Taproom. Fractions of the local rise retain
+// the crossfall of Upper Walk, fading to level brick at the foot.
+export const broadCorner=-14.4
+export const broadToe=7.28
+export const terraceEdge=x=>lerp(10.5,broadToe,ramp(x,broadCorner,-12))
+export const broadFlights=[
+  {head:-.4,foot:.59,count:3,from:1,to:.81},
+  {head:2.96,foot:4.44,count:4,from:.69,to:.69*5/9},
+  {head:5.33,foot:broadToe,count:5,from:.69*5/9,to:0}
+]
+const broadProfile=broadFlights.flatMap(({head,foot,from,to})=>[[head,from],[foot,to]])
+export const broadLevel=(x,z,upper)=>lerp(.11,upper(x),profile(z,broadProfile))
 const returnRoad=[[-78,-1.15],[-72,-1.02],[-65,-.91],[-52,-.81],[-47,-.92],[-41,-.83]]
 const serviceLane=[[35,-.32],[45,-.83],[55,-.97],[59.2,-.98],[64,-1.03],[68,-.97],[71,-.9]]
 const lane=[[-42,-.99],[-38,-.89],[-34,-.79],[-30,-.65],[-25,-.4],[-20,-.25],[-18.4,-.23],[-14,-.04],[-12,0],[-10,.38],[-8,.46],[-2,.69],[.5,.784]]

@@ -193,10 +193,61 @@ function streetPlate(e){
     }
   })
 }
+// Both dining rooms share a floor and an opening through the party wall.
+// Convert its position to the local depth of each offset shop window.
+const passageZ=-2.83,passageWidth=1.22,passageHeight=2.31
+function diningRoom(q,number,x,z,width,depth,ceiling,openings){
+  const r=part(q,x,threshold,z)
+  shopRoom(r,{name:'La Casa Vecchia',number,seed:number,width,height:ceiling-threshold,
+    depth,openings,passage:{side:number===72?1:-1,z:passageZ-z,width:passageWidth,height:passageHeight}})
+}
+function diningPassage(q){
+  const p=part(q,-1.507,threshold,passageZ)
+  const w=passageWidth,h=passageHeight
+  // The threshold and head bridge the reveal between the two plaster faces.
+  timber(p,fumed,0,-.026,0,.175,.059,w)
+  timber(p,fumed,0,h,0,.17,.133,w+.155)
+  for(const s of [-1,1]){
+    timber(p,fumed,0,h/2,s*w/2,.162,h,.115)
+    box(p,white,0,h/2,s*(w/2+.058),.104,h,.034)
+    box(p,brass,0,.006,s*(w/2-.071),.172,.006,.013)
+  }
+}
+function restaurantDoor(e){
+  // A glazed leaf with a separate fanlight. Keep the blind behind the
+  // glass and leave the entrance aisle clear for an inward swing.
+  const d=part(e,-6.267,threshold-e.position.y,0)
+  box(d,black,0,-.167,.128,1.142,.183,.477)
+  timber(d,fumed,0,-.044,.025,1.081,.088,.323)
+  box(d,brass,0,.003,.167,.954,.006,.032)
+  for(const s of [-1,1]){
+    box(d,black,.497*s,1.403,-.037,.099,2.838,.208)
+    box(d,black,.505*s,1.402,.075,.114,2.811,.037)
+  }
+  for(const y of [2.269,2.77])box(d,black,0,y,-.031,.991,.115,.192)
+  windowGlass(d,0,2.522,-.024,.912,.409)
+  label(d,'La Casa Vecchia',0,2.502,.013,.822,.123,null,'#f3e4c5','italic','Georgia')
+  const leaf=part(d,0,0,-.007)
+  box(leaf,black,0,.477,0,.894,.936,.077)
+  for(const s of [-1,1]){
+    box(leaf,black,.408*s,1.562,0,.079,1.3,.076)
+    for(const face of [-1,1]){
+      box(leaf,fumed,.193*s,.449,face*.044,.34,.624,.034)
+      box(leaf,ink,.193*s,.449,face*.062,.284,.564,.022)
+    }
+    doorHandle(part(leaf,0,0,0,s>0?0:PI),s*.377,.878,.039)
+  }
+  box(leaf,black,0,2.16,0,.806,.097,.08)
+  windowGlass(leaf,0,1.527,.01,.757,1.183)
+  for(let j=0;j<23;j++)box(leaf,0x594d42,0,.986+j*.05,-.057,.752,.013,.052).rotation.x=.51
+  for(const y of [.217,1.059,1.956])cyl(leaf,brass,-.446,y,-.059,.015,.015,.134,8)
+  box(d,ink,0,.009,-.624,.891,.015,.79)
+}
 function restaurant(q,solid){
   const e=part(q,0,2.074,1.3)
-  const r=part(e,-4.251,0,-.107)
-  shopRoom(r,{name:'La Casa Vecchia',number:72,seed:72,width:5.46,height:3.38,depth:6.4,openings:[[-1.29,2.36]]})
+  diningRoom(q,72,-4.251,1.193,5.46,6.4,5.454,[[-1.29,2.36]])
+  diningRoom(q,70,.016,-.116,3.017,4.78,5.534,[[-1.4,1.4]])
+  diningPassage(q)
   masonry(e,render,-7.882,1.721,-.66,2.161,4.341,1.36)
   const blade=part(e,-8.982,3.672,-.347,-PI/2)
   bar(blade,black,[0,.472,0],[0,.472,1.033],.017)
@@ -214,17 +265,7 @@ function restaurant(q,solid){
   // White return, street plate and black panelled door with venetian blind.
   streetPlate(e)
   for(let i=0;i<9;i++)box(e,0xbab8b1,-7.902,.312+i*.312,.049,2.083,.012,.01)
-  const d=part(e,-6.267,0,0)
-  box(d,black,0,1.485,-.024,1.07,3.126,.15)
-  for(const s of [-1,1]){
-    box(d,black,.509*s,1.374,.064,.1,2.81,.113)
-    box(d,fumed,.217*s,.556,.067,.384,.759,.055)
-    box(d,ink,.217*s,.556,.097,.324,.696,.029)
-  }
-  for(let j=0;j<27;j++)box(d,0x594d42,0,1.214+j*.051,.071,.835,.014,.052).rotation.x=.51
-  windowGlass(d,0,1.874,.108,.864,1.398)
-  doorHandle(d,.38,1.027,.119)
-  box(d,black,0,.061,.116,1.173,.169,.329)
+  restaurantDoor(e)
   solid(-5.23,1.342,7.46,.29)
   solid(-6.231,1.51,1.226,.238)
   solid(-6.219,-6.42,5.521,13.073)
@@ -236,8 +277,6 @@ function restaurant(q,solid){
 }
 function entrance(q,solid){
   const e=part(q,0,threshold,0)
-  const r=part(e,.061,-.073,-.116)
-  shopRoom(r,{name:'La Casa Vecchia',number:70,seed:70,width:3.107,height:3.33,depth:4.78,openings:[[-1.4,1.4]]})
   diningWindow(e,.075,2.841,70)
   masonry(e,render,1.503,3.244,-.119,5.992,.485,.329)
   for(const [x,w] of [[1.667,.337],[3.862,1.284]]){

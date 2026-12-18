@@ -12,8 +12,11 @@ export function propVisibility(targets,scene){
     const parts=[]
     frame.traverse(o=>{
       if(!o.isMesh)return
-      const key=o.geometry.id+'/'+o.material.id
-      if(!groups.has(key))groups.set(key,{source:o,slots:[]})
+      // Parasol poses temporarily swap the live cloth's geometry. Retain
+      // the geometry for this pose before the mesh resumes animating.
+      const {geometry,material,castShadow,receiveShadow}=o
+      const key=geometry.id+'/'+material.id
+      if(!groups.has(key))groups.set(key,{geometry,material,castShadow,receiveShadow,slots:[]})
       const group=groups.get(key)
       const count=o.isInstancedMesh?o.count:1
       const part={group,matrices:new Float32Array(16*count),count,visible:false}
@@ -34,15 +37,20 @@ export function propVisibility(targets,scene){
     if(!frame)continue
     const box=new T.Box3()
     const poses=item.poses?.(()=>capture(frame,box))
-    if(!poses)box.setFromObject(frame)
+    if(!poses){
+      // Like the captured poses, standalone props have a manually copied
+      // transform. Apply it before measuring the keys, cymbal, etc.
+      frame.updateMatrixWorld(true)
+      box.setFromObject(frame)
+    }
     box.expandByScalar(.12)
     props.push({item,poses,box,range:(item.range??24)**2})
   }
   for(const group of groups.values()){
-    const {source,slots}=group
-    const mesh=group.mesh=new T.InstancedMesh(source.geometry,source.material,slots.reduce((n,s)=>n+s.count,0))
-    mesh.castShadow=source.castShadow
-    mesh.receiveShadow=source.receiveShadow
+    const {geometry,material,slots}=group
+    const mesh=group.mesh=new T.InstancedMesh(geometry,material,slots.reduce((n,s)=>n+s.count,0))
+    mesh.castShadow=group.castShadow
+    mesh.receiveShadow=group.receiveShadow
     mesh.matrixAutoUpdate=mesh.frustumCulled=false
     mesh.visible=false
     scene.add(mesh)

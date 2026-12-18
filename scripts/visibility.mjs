@@ -49,6 +49,10 @@ try{
       // the boundary at the top of the return wall.
       [104.56975,6.12715,-.435,-.453],[105.90582,6.8969,-.685,-.318],
       [-26.785,63.538,3.21,.067],[-24.46,63.489,3.006,.331],[-23.287,63.729,3.142,.522],
+      // Look through the Grey Lady exit at the terrace, then across
+      // the old terrace occluder towards the photographs and stage.
+      [-73.03941,-10.96029,-1.54807,-.595],
+      [-74.45318,-13.83892,-1.93654,-.09],[-75.32173,-8.83589,1.8508,-.09],
       ...extra)
     if(n===0)poses.splice(0,survey)
     let total=0,peak=0,reference,img,index=-1

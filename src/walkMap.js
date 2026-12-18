@@ -1,6 +1,7 @@
 import {DefaultLoadingManager} from 'three'
 import {footprints} from './world.js'
 import {streetTrees} from './trees.js'
+import {terraceEdge,broadCorner,broadToe} from './grades.js'
 import {PI} from './core.js'
 import {venueAt,venues} from './venues.js'
 
@@ -49,9 +50,9 @@ export function locationName(x,z){
   if(z>13&&x<1)return 'Corn Exchange'
   if(x>38.2&&x<50.3&&z>1.5&&z<19)return 'Duke of York'
   if(x>24&&x<44&&z>1.5&&z<19)return 'Fish Market'
-  if(x< -12&&x> -44&&z>-.6)return 'Bandstand'
+  if(x< -12&&x> -44&&z>-.6)return z<terraceEdge(x)?'Bandstand':'Lower Walk'
   if(x< -18.5&&x> -22.5&&z< -8)return 'Swan Passage'
-  if(x> -3&&z>1.1)return 'Lower Walk'
+  if(x> -3&&z>1.1||x>=-12&&x<=-3&&z>=broadToe)return 'Lower Walk'
   return 'Upper Walk'
 }
 const $=id=>document.getElementById(id)
@@ -102,7 +103,7 @@ function planSVG(entries,category){
   <path fill="url(#watermark)" stroke="none" d="M-94-32h215V90H-94Z"/>
   <path fill="#fbf9f1" stroke="#d2cbb9" stroke-width=".4" d="M-87 -20H-71V-15 H6L7 -27 20 -27 27 -23 28 -15H52L54 -23 63 -22 74 -21 75 -15H93L103 2 116 11 112 16 110 28 88 34 68 31 56 29 56 37 50 37 50 26 10 24 14 45 11 61 20 72 28 75V79L-31 78 -38.2 75.4 -38.2 80 -87 80Z M-72 19L4 24 7 47 6 61 -30 69 -37 56 -39 41 -68 33Z"/>
   <path stroke="#dbd6c3" stroke-width="2" d="M-82 2L-81 29 -81 45 -40 45 -41 67 -28 73 -11 73 -6 71 8 69 11 76 27 76M7 19L8 33 10 39 8.5 63 8 69"/>
-  <path stroke="#dbc9a2" stroke-width=".4" d="M-82-2L-40-3 6-5 43-5 70-3M-80 2L-68 10H-27.62M-26.14 10L-12 10 -12-.5 71-.5 M-72 12L-12 19 -4 20 49 20"/>
+  <path stroke="#dbc9a2" stroke-width=".4" d="M-82-2L-40-3 6-5 43-5 70-3M-80 2L-68 10H-27.62M-26.14 10L${broadCorner} 10 -12 ${broadToe} -12-.5 71-.5 M-72 12L-12 19 -4 20 49 20"/>
   <g fill="#dfd9cb" stroke="#fffdf7" stroke-width=".55" stroke-linejoin="round">${blocks}</g>
   <g fill="#a4b099" stroke="#f2f3e9" stroke-width=".3">${leaf}</g>
   <g stroke="#b19f7a" stroke-width=".64">

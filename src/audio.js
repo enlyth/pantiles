@@ -1,6 +1,6 @@
 import {DefaultLoadingManager} from 'three'
 import {clamp,lerp,ramp,random} from './core.js'
-import {diagonal,wallSteps,lindenSteps} from './grades.js'
+import {diagonal,wallSteps,lindenSteps,terraceEdge} from './grades.js'
 import {enclosure,venueAt,venues} from './venues.js'
 import {pubInterior,onWcStair,wcFlight} from './pubFloor.js'
 import {streetTrees} from './trees.js'
@@ -27,7 +27,7 @@ function surface(x,z,venue){
   if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return 3
   if(x>=lindenSteps.left&&x<lindenSteps.right&&z>=lindenSteps.head&&z<=lindenSteps.foot)return 0
   if(x>=wallSteps.left&&x<=wallSteps.right&&z>=wallSteps.head&&z<=wallSteps.foot)return 0
-  if(x< -12&&z>-.4&&z<10.5&&z<diagonal(x))return 2
+  if(x< -12&&z>-.4&&z<terraceEdge(x)&&z<diagonal(x))return 2
   if(z<1.4||x>71&&z<19||x< -40.4&&z>70||x>=-18.4&&x< -10.95&&z>=63.07&&z<=70.53)return 0
   return 1
 }

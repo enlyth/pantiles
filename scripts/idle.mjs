@@ -42,7 +42,18 @@ try{
       const start=walkers.map(o=>o.position.clone()),q=head.quaternion.clone()
       for(let i=0;i<12;i++)await new Promise(requestAnimationFrame)
       const moving=walkers.some((o,i)=>o.position.distanceTo(start[i])>.005)
-      return [walkers.length,moving,guests.visible&&q.angleTo(head.quaternion)>.00001]
+      const chatting=guests.visible&&q.angleTo(head.quaternion)>.00001
+      // A terrace occluder used to cross the upstairs room. Check each
+      // pair from the far side, without forcing a draw or disabling culling.
+      for(const [table,x,z,a] of [
+        ['banquette',-74.45318,-13.83892,-1.93654],
+        ['stage table',-75.32173,-8.83589,1.8508]
+      ]){
+        view(x,z,a,-.09)
+        await new Promise(requestAnimationFrame)
+        if(!root.getObjectByName('The Grey Lady '+table).visible)throw Error('Hidden guests at '+table)
+      }
+      return [walkers.length,moving,chatting]
     }finally{renderer.render=render}
   })
   assert.deepEqual(town,[6,true,true],'Walkers continue their routes while customers chat at Hattons')

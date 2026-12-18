@@ -22,6 +22,12 @@ All scene distances are in metres. First project the locality approximately with
 - [Surface](surface.png) shows first returns above local terrain on a dark-to-light scale from −1 to 19 m. The 1 m data cannot resolve individual steps and columns. Canopies and chimneys can obscure rooflines.
 - Each building's `lidar` array gives the footprint's median terrain and the 10th, 50th and 90th percentiles of its surface elevations, all in metres above Ordnance Datum. Samples come from inside the footprint with a 1 m inset where possible. Scene elevations use simplified profiles, and the background building styles and windows are approximations.
 
+## Broad steps opposite the Taproom
+
+The supplied 2026 overhead view shows two parallel flights separated by a landing and a diagonal face at the end of the raised terrace. The view from Lower Walk shows the pointed iron door in that face, five risers below the landing and four above it. The handrails stop at the landing so visitors can cross between them.
+
+The 2018 view from above guides the stone piers, short spear railings and fall of the brick paving. The [modelled levels](../../src/grades.js) allow three shallow steps up from the brick approach to Upper Walk. That count, the slope, the wall angle and the dimensions of the ironwork are estimates. The door stays closed.
+
 ## Rebuilding the data
 
 The application includes the processed data. To resample it, install Python 3 with NumPy, Pillow, pyproj, rasterio and Shapely 2, plus curl and an Arial or DejaVu Sans font. Run `python3 scripts/geo.py` from the project root. The first run fetches about 110 MB and caches the raw inputs under `~/.cache/pantiles-survey`. OpenStreetMap is a live source, so subsequent fresh downloads may differ from this snapshot.

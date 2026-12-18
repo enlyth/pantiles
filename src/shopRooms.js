@@ -84,7 +84,22 @@ function roomShell(r){
     box(0,h-.149,.066,span,.03,.13,high?ivory:panel)
   }
   place(0,0,B,0,()=>wallRun(w))
-  for(const side of [-1,1])if(side!==r.windowSide)place(side*(R-.002),0,B/2,-side*PI/2,()=>wallRun(d))
+  for(const side of [-1,1]){
+    if(side===r.windowSide)continue
+    const section=(a,b)=>place(side*(R-.002),0,(a+b)/2,-side*PI/2,()=>wallRun(b-a))
+    if(side===r.passage?.side){
+      // Split the skirting and wall as well as the plaster face so a
+      // diner can pass through the reveal between the two shop windows.
+      const {z,width,height}=r.passage
+      section(B,z-width/2)
+      section(z+width/2,0)
+      place(side*(R-.002),height,z,-side*PI/2,()=>{
+        plane(0,(h-height)/2,0,width,h-height,wall,'plaster',0,.386)
+        box(0,h-height-.071,.047,width,.14,.088,ivory)
+        box(0,h-height-.149,.066,width,.03,.13,ivory)
+      })
+    }else section(B,0)
+  }
   if(style==='dining'||style==='cafe'){
     const cross=seed%3===0
     row(cross?B: L,cross?0:R,ceil((cross?d:w)/1.64),(p)=>{
@@ -363,8 +378,8 @@ function casaLights(r,x,z){
 function casa(r){
   const {width,depth,L,R,B,h,number,place,plane,box,bar,cyl,lamp}=r
   const west=number===72
-  const post=west?-.71:-.965
-  const cross=-2.14
+  const post=west?-1.09:1.226
+  const cross=west?-2.14:B/2
   box(0,h-.123,cross,width,.244,.354,ivory)
   box(post,h-.129,B/2,.418,.255,depth,ivory)
   box(post,(h-.25)/2,cross,.404,h-.25,.341,0x383333)
@@ -383,7 +398,7 @@ function casa(r){
   })
   // La Casa's white reveals and partly lowered Venetian blinds.
   const side=west?-1:1
-  row(B,0,west?3:2,z=>place(side*R,0,z,-side*PI/2,()=>{
+  row(B,west?-.62:0,west?3:2,z=>place(side*R,0,z,-side*PI/2,()=>{
     box(0,1.815,.062,1.392,1.794,.119,ivory)
     plane(0,1.819,.124,1.25,1.651,0x3b4246,'mirror')
     box(0,.916,.138,1.466,.076,.282,ivory)
@@ -396,22 +411,23 @@ function casa(r){
     if(!west&&u>.7)continue
     picture(r,u*R,y,B+.056,w,b,painting(id),ink)
   }
-  place(-side*R,0,B/2,side*PI/2,()=>{
-    for(const j of [-1,1])picture(r,j*.92,1.836,.066,.751,1.044,painting(j+3),ink)
-  })
-  // Paired two-tops read as one long laid table behind the shop window.
-  const centre=west?.61:.254
+  for(const z of [B+.935,west?-2.57:-.806]){
+    place(-side*R,0,z,side*PI/2,()=>picture(r,0,1.836,.066,.751,1.044,painting(z<B/2?0:3),ink))
+  }
+  // Leave the left entrance aisle at 72, a central aisle between the
+  // tables and a cross aisle all the way to the second dining room.
+  const centre=west?.902:.254
   for(const s of [-1,1]){
     place(centre+s*.355,0,-1.12,PI/2,()=>table(r,0,0))
     if(west){
       table(r,s*(R-1.179),B+1.017)
-      table(r,s*(R-1.179),-3.319)
+      table(r,s*(R-1.179),-2.977)
     }
   }
-  if(!west)table(r,0,B+1.017)
+  if(!west)table(r,0,B+.854)
   casaLights(r,centre,-1.123)
   casaLights(r,west?L+1.179:0,B+1.097)
-  if(west)casaLights(r,R-1.179,-3.32)
+  if(west)casaLights(r,R-1.179,-2.977)
 }
 function diningRoom(r){
   const {name,B,L,R,h,width:w,accent,panel,box,place,seed}=r
@@ -1219,7 +1235,7 @@ function bathroom(r){
 }
 export function shopRoom(parent,opts){
   const {name,number}=opts,style=theme(name,number)
-  const level=name==='The Buzz'?.339:name==='Futon Company'?.244:name==='Imperial Pharmacy'?.352:
+  const level=style==='casa'?0:name==='The Buzz'?.339:name==='Futon Company'?.244:name==='Imperial Pharmacy'?.352:
     number===7||number===9||name==='YiJu'?.224:
     name==='The Diamond Setter'&&!number?.392:name==='Catherine Hills'?.165:.132
   const r=roomMesh(parent,{...opts,style,level})

@@ -19,7 +19,8 @@ import {pavement,pavingUniforms} from './paving.js'
 import {lowerPaving,lowerRoad} from './lowerRoad.js'
 import {railing} from './furniture.js'
 import {pubFloor} from './pubFloor.js'
-import {grade,linden,diagonal,lindenSteps,wallSteps,patioHeight,garageRamp} from './grades.js'
+import {grade,linden,diagonal,lindenSteps,wallSteps,patioHeight,garageRamp,
+  broadCorner,broadToe,terraceEdge,broadLevel,broadFlights} from './grades.js'
 
 // Survey grid s,t. The local zero is 80.6 m above Ordnance Datum.
 const promenade=[[-91,1.86],[-84,2],[-60,2.6],[-35,2.7],[-15,2.4],[5,2.1],[35,2],[65,1.5],[71,1.36],[88,.936]]
@@ -106,9 +107,9 @@ export function ground(x,z){
     return lerp(upper(x),upper(-32.52)+.55,ramp(x,-37.378,-36.294))
   }
   if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return upper(-32.52)+.55
-  if(x<-12&&z<10.5&&x>=-91)return upper(x)
+  if(x<-12&&z<terraceEdge(x)&&x>=-91)return upper(x)
   if(x>=-12&&x<=71&&z<edge)return upper(x)
-  if(x>=-12&&x<-3&&z<=6.942)return lerp(upper(x),lower(x,6.7),ramp(z,edge+.242,6.942))
+  if(x>=-12&&x<-3&&z<=broadToe)return broadLevel(x,z,upper)
   if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.6)return lerp(upper(x),lower(x,1.4),ramp(z,edge+.2,1.6))
   if(x>=bathEnd&&x<89.7&&z<=-3.1)return woodsGrade(x,z)
   if(x>71&&x<bathEnd&&z<1.6){
@@ -184,7 +185,21 @@ export function terrain(){
   const {left:L,right:R,head:landing}=wallSteps
   patch(-68,L,edge,10.5,upper,gravel,3.4)
   patch(L,R,edge,landing,upper,gravel,3.4)
-  patch(R,-12,edge,10.5,upper,gravel,3.4)
+  patch(R,broadCorner,edge,10.5,upper,gravel,3.4)
+  patch(broadCorner,-12,edge,broadToe,upper,gravel,3.4)
+  // Cut back the gravel above the iron door. Continue Lower Walk's
+  // paving under the diagonal so it meets the threshold without a lip.
+  {
+    const v=[],uv=[]
+    for(const [x,z] of [[broadCorner,broadToe],[broadCorner,10.5],[-12,broadToe]]){
+      v.push(x,upper(x),z);uv.push(x/3.4,-z/3.4)
+    }
+    mesh(g,buffers(v,[0,1,2],uv,null,Array(9).fill(.95)),gravel)
+  }
+  patch(broadCorner,-12,broadToe,10.5,lower,red,3.9)
+  const [approach,upperRun,lowerRun]=broadFlights
+  const broadHeight=(x,z)=>broadLevel(x,z,upper)
+  patch(-12,-3,approach.foot,upperRun.head,broadHeight,bricks,2.06)
   patch(lindenSteps.left,lindenSteps.right,edge,lindenSteps.head,upper,gravel,3.4)
   // Continue the same mesh under the Potteries forecourt. The old seam at
   // x = -94 sampled two different slopes between the steps and the road.
@@ -320,11 +335,12 @@ export function terrain(){
   retaining(-68,10.5,L,10.5)
   retaining(L,10.5,L,landing)
   retaining(R,landing,R,10.5)
-  retaining(R,10.5,-12,10.5)
-  retaining(-12,10.5,-12,edge)
+  retaining(R,10.5,broadCorner,10.5)
+  retaining(broadCorner,10.5,-12,broadToe)
+  retaining(-12,broadToe,-12,edge)
   wall(-12,edge,71,edge,upper);wall(71,-18,71,edge,upper)
   const curb=pavement(pbr("stone_pavers",0xffffff,.3),"stone_pavers",.66),iron=paint(0x232426,.38,.56)
-  function fence(x,z,X,Z,rail=true){
+  function fence(x,z,X,Z,rail=true,height=1){
     const n=Math.ceil(Math.hypot(X-x,Z-z)/2.7),rot=-Math.atan2(Z-z,X-x)
     for(let i=0;i<n;i++){
       const a=lerp(x,X,(i+.5)/n),b=lerp(z,Z,(i+.5)/n),w=Math.hypot(X-x,Z-z)/n,y=upper(a)
@@ -338,6 +354,7 @@ export function terrain(){
       mesh(g,coping,curb,a,y+.04,b+(rail?0:.109),rot)
       if(rail){
         const gate=place(g,railing(w,x< -12&&z>0),a,y+.11,b,rot)
+        gate.scale.y=height
         gate.rotation.order='YXZ'
         gate.rotation.z=Math.atan((upper(a+w*.5*cos(rot))-upper(a-w*.5*cos(rot)))/w)
       }
@@ -349,32 +366,35 @@ export function terrain(){
   fence(-67.95,10.35,L-.135,10.35)
   fence(L-.135,10.35,L-.135,landing+.06)
   fence(R+.135,landing+.06,R+.135,10.35)
-  fence(R+.135,10.35,-12.15,10.35)
-  fence(-12.15,10.35,-12.15,edge)
-  fence(-3.05,6.7,-3.05,edge)
-  wall(-3,edge,-3,6.7,upper)
+  fence(R+.135,10.35,broadCorner-.075,10.35,true,.74)
+  fence(broadCorner-.075,10.35,-12.15,broadToe-.06,true,.74)
+  hit(-12.15,(broadToe+edge)/2,.3,broadToe-edge)
+  hit(-3,(broadToe+edge)/2,.1,broadToe-edge)
+  wall(-3,edge,-3,broadToe,broadHeight)
   const treadMat=pavement(pbr('stone_pavers',0xffffff,.42),'stone_pavers',.71)
   treadMat.color.setRGB(1.75,1.94,2.06)
-  function block(x,y,z,w,d,h,slope=0,angle=0){
+  const broadStone=pavement(pbr('stone_pavers',0xffffff,.27),'stone_pavers',.71)
+  broadStone.color.setRGB(.91,1.045,1.17)
+  function block(x,y,z,w,d,h,slope=0,angle=0,material=treadMat){
     const geo=new T.BoxGeometry(w,h,d),p=geo.attributes.position,t=geo.attributes.uv
     for(let j=0;j<p.count;j++){
       const u=p.getX(j),v=p.getY(j),f=p.getZ(j)
       t.setXY(j,(x+(j<8?f:u))/2.7,(z+(j>=8&&j<16?-f:v))/2.7)
       p.setY(j,v+u*slope)
     }
-    mesh(g,geo,treadMat,x,y-h/2,z,angle)
+    mesh(g,geo,material,x,y-h/2,z,angle)
   }
   // Fit the nosings to a smooth eye-height profile between the landings.
   // Each stone has a half tread at the top and bottom of the run.
-  function insetFlight({left,right,head,foot,count},bottom){
+  function insetFlight({left,right,head,foot,count},bottom,{top=upper,base=bottom,material=treadMat,joint=.002}={}){
     const d=(foot-head)/count,n=Math.ceil((right-left)/1.58),w=(right-left)/n
-    const level=(x,i)=>lerp(upper(x),bottom(x,foot),i/count)
+    const level=(x,i)=>lerp(top(x,head),bottom(x,foot),i/count)
     for(let i=0;i<count;i++)for(let j=0;j<n;j++){
       const x=left+w*(j+.5),z=head+i*d
       const slope=(level(x+w/2,i)-level(x-w/2,i))/w
       const y=level(x,i),depth=i===0?d/2:d
-      block(x,y,z+(d-depth)/2,w-.002,depth+.002,Math.max(.23,y-bottom(x,z)+.13),slope)
-      block(x,y+.002,z+d/2-.014,w-.003,.041,.035,slope)
+      block(x,y,z+(d-depth)/2,w-joint,depth+.002,Math.max(.23,y-base(x,z)+.13),slope,0,material)
+      block(x,y+.002,z+d/2-.014,w-.003,.041,.035,slope,0,material)
     }
     if(bottom===lower)block((left+right)/2,lower((left+right)/2,foot),foot-d/4,right-left,d/2+.01,.152)
   }
@@ -396,7 +416,29 @@ export function terrain(){
       }
     }
   }
-  flight(-12,-3,16,7.1)
+  // Keep the brick slope and the flat cross-landing clear of handrails.
+  // Each run starts and ends halfway across a tread.
+  for(const run of broadFlights){
+    const {head,foot,count}=run
+    // Butt the supporting slabs together. Only the nosings have open joints.
+    insetFlight({left:-12,right:-3,...run},broadHeight,{top:broadHeight,base:lower,material:broadStone,joint:0})
+    if(foot!==broadToe){
+      const end=run===approach?foot:lowerRun.head
+      const start=foot-(foot-head)/count/2
+      const y=broadHeight(-7.5,foot),slope=(broadHeight(-3,foot)-broadHeight(-12,foot))/9
+      block(-7.5,y,(start+end)/2,9,end-start+.002,y+.02,slope,0,broadStone)
+    }
+    if(run===approach)continue
+    for(const x of [-11.85,-7.78,-4.23]){
+      const y=broadHeight(x,head),Y=broadHeight(x,foot)
+      bar(g,iron,[x,y+.87,head],[x,Y+.87,foot],.029,12)
+      for(let i=0;i<=count*2;i++){
+        const t=i/(count*2),z=lerp(head,foot,t)
+        bar(g,iron,[x,lerp(y,Y,t)-.13,z],[x,lerp(y,Y,t)+.87,z],i===0||i===count*2?.018:.012)
+      }
+      hit(x,(head+foot)/2,.052,foot-head+.045)
+    }
+  }
   for(let i=0;i<3;i++){
     const z=72.14+.42*(i+.5)
     // A recessed bed of stone shows through the joints on the stable steps.
@@ -413,7 +455,6 @@ export function terrain(){
     for(let i=0;i<=4;i++)bar(g,iron,[x,lerp(y,Y,i/4)-.15,lerp(start,end,i/4)],[x,lerp(y,Y,i/4)+.86,lerp(start,end,i/4)],.026)
     hit(x,(start+end)/2,.045,end-start)
   }
-  handrail(-7.4,edge,6.7,upper(-7.4),lower(-7.4,6.7))
   for(const [a,b,steps] of [[-3,4,1],[4,21],[21,28,1],[28,37],[37,44,1],[44,59],[59,71,1]]){
     if(steps)flight(a,b,5,1.8)
     else {

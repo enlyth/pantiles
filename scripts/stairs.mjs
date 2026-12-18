@@ -23,6 +23,12 @@ try{
       assert.equal(r.treads,1,r.stair+' should cross exactly one kerb')
       assert(r.step<.1&&r.offset<.055,r.stair+' kerb height')
     }
+    if(r.stair.startsWith('Broad steps'))assert.equal(r.treads,12,r.stair+' approach and two flights')
+    if(r.stair==='Lower flight')assert.equal(r.treads,5)
+    if(r.stair==='Upper flight')assert.equal(r.treads,4)
+    if(r.stair==='Brick slope')assert(r.treads===0&&r.lift>.2&&r.slope<.13)
+    if(r.stair==='Broad landing'||r.stair==='Iron door')assert.equal(r.treads,0,r.stair+' must stay clear')
+    if(r.stair==='Grey Lady terrace')assert.equal(r.treads,0,'Continuous paving at the exit')
     if(r.stair==='Lower Walk end')assert(r.step<.02,'Keep the approach through the bollards flush')
     assert.equal(r.hit,0,r.stair+' blocked along the walk')
     assert.equal(r.gaps,0,r.stair+' has an unsupported tread')
@@ -80,6 +86,7 @@ async function measure(detail){
     ['Framptons turn',b(-2.048,-7.163),b(-2.048,-8.072)],
     ['Framptons upper',b(-2.048,-8.072),b(-5.126,-8.072)],
     ['Grey Lady',l(2.565,.18),l(2.565,-7.58)],
+    ['Grey Lady terrace',l(2.565,.18),l(3.02,7.72)],
     ['Indigo Room',c(.36,-5.21),c(.36,-8.06)],
     ['Mottram china',m(-4.23,-3.62),m(-6.06,-3.62)],
     ['Mottram bow',m(-9.945,-3.36),m(-8.36,-3.36)],
@@ -95,8 +102,13 @@ async function measure(detail){
     ['Corn Exchange',[-36.296,47.616],[-33.301,47.616]],
     ['Stable court',[7.793,71.69],[7.793,73.97]],
     ['Auction House',[-41.4,69.746],[-41.4,74.49]],
-    ['Broad steps west',[-10.46,7.147],[-10.46,-.919]],
-    ['Broad steps east',[-5.7,7.136],[-5.7,-.912]],
+    ['Broad steps west',[-10.46,7.76],[-10.46,-.919]],
+    ['Broad steps east',[-5.7,7.76],[-5.7,-.912]],
+    ['Lower flight',[-9,7.76],[-9,4.89]],
+    ['Upper flight',[-9,4.89],[-9,2.95]],
+    ['Brick slope',[-9,2.95],[-9,.61]],
+    ['Broad landing',[-11.17,4.89],[-5.13,4.89]],
+    ['Iron door',[-14.04,11.04],[-11.45,7.56]],
     ['Bath Square',[77.054,.284],[77.723,-2.674]],
     ['Pink Alley porch',vintry.point(0,2.21),vintry.point(0,.474)],
     ['Pantiles House',rear.point(0,1.662),rear.point(0,.447)],

@@ -115,6 +115,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/shimmer.mjs` | Measure luminance variation and retained edge detail during a slow camera pan |
 | `node scripts/motion.mjs` | Compare moving frames, stops and jumps to a fresh frame at the same viewpoint |
 | `node scripts/seams.mjs` | Identify the overlapping meshes and their local coordinates after a depth scan |
+| `node scripts/parasols.mjs` | Fold and reopen two white parasols independently, including with reduced motion |
 | `node scripts/stairs.mjs` | Walk both ways on each flight and ramp. Compare the floor height with the visible treads and check clearance overhead |
 | `node scripts/props.mjs --strict` | Check pavement furniture, feet on slopes, canopy spacing and overlaps with buildings |
 | `SAVE=1 node scripts/flicker.mjs` | Vary the depth range without moving the camera, highlighting unstable surfaces. Repeat with `FALLBACK=1` for logarithmic depth |

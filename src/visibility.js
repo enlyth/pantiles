@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {groupSurfaces,showSurface} from './staticGroups.js'
 import {interiors} from './openings.js'
+import {loungePoint} from './loungeFloor.js'
 import {trackRooms} from './upperRoom.js'
 import {distantGeometry,masonry} from './visibilityLod.js'
 
@@ -30,7 +31,9 @@ const walls=[
   [-28.74,38,-28.74,58,.38,7.39],
   [-28.59,51,4.17,53.35,.36,8.22],
   [-30.27,63.013,-18.55,63.013,-.245,4.63],
-  [-76.78,-10.18,-22.54,-11.87,2.82,8.65],
+  // Start beyond the Grey Lady stairwell. Its upper lounge spans both
+  // sides of this cross-section, as does the restaurant below it.
+  [...loungePoint(4.22,-3.97),-22.54,-11.87,2.82,8.65],
   // The return onto Swan Passage has display glazing on the side.
   [-17.76,-11.83,-1.64,-11.61,6.27,8.29],
   [-15.58,-12.81,-2.36,-12.11,2.68,5.94],
