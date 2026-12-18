@@ -5,6 +5,7 @@ import {dukeRoom,dukeDoor} from './dukeRooms.js'
 import {opening,clearPane} from './dukeEntry.js'
 import {fishRoom} from './dukeRoomsFish.js'
 import {shopRoom} from './shopRooms.js'
+import {displayDogs,felt} from './displayDogs.js'
 import {textureFile} from './core.js'
 import {victoriaFront,victoriaLevel,cornFront,terraceDoor} from './lowerHouses.js'
 import {hangingBasket} from './furniture.js'
@@ -480,6 +481,7 @@ const china=new T.CylinderGeometry(.5,.45,.051,10)
 const bowl=new T.CylinderGeometry(.5,.335,1,9)
 const bead=new T.SphereGeometry(.5,7,4)
 const handleHoop=new T.TorusGeometry(.036,.008,3,9)
+const collarLoop=new T.TorusGeometry(.105,.008,8,40)
 const polished=c=>cached('stock'+c,()=>{
   const m=new T.MeshStandardMaterial({color:c,roughness:.36,emissive:0x211508})
   m.color.multiplyScalar(1.92)
@@ -1259,27 +1261,6 @@ export function building({
       decal(sale,.49-span/2,1.538,-.042,.716,1.366,g)
     }
   }
-  // Pet-shop window dressings. These are scale display figures on a felt base.
-  function mannequin(parent,x,y,dir,material){
-    const g=pivot(x,y,-.324,dir<0?Math.PI:0,parent)
-    const m=polished(material),trim=polished(dir<0?0xcf4845:0x308c77)
-    add(bead,m,0,.394,0,.634,.267,.207,g)
-    add(bead,m,-.169,.392,0,.288,.302,.254,g)
-    add(bead,m,.239,.515,0,.184,.379,.199,g).rotation.z=-.226
-    add(bead,m,.279,.693,0,.232,.192,.179,g)
-    add(bead,m,.413,.668,0,.218,.105,.129,g)
-    add(bead,iron,.515,.685,0,.057,.046,.059,g)
-    rod(.246,.578,0,.207,.044,trim,g).rotation.z=-.249
-    for(const s of [-1,1]){
-      add(bead,m,.215,.721,s*.064,.093,.224,.046,g).rotation.z=.279
-      add(bead,iron,.332,.713,s*.073,.037,.021,.029,g)
-      for(const d of [-1,1]){
-        add(bead,m,.207*d,.197,.079*s,.071,.415,.064,g).rotation.z=d<0?-.213:.046
-        add(bead,m,.229*d+.022,.033,.077*s,.129,.067,.076,g)
-      }
-    }
-    add(bead,m,-.384,.269,0,.046,.426,.053,g).rotation.z=-.516
-  }
   function futons(g,span,sill) {
     const color=polished(pick([0x37536d,0x718989,0x939571,0x915445]))
     const wood=joinery(0xb38752)
@@ -1320,9 +1301,10 @@ export function building({
         const y=sill+.047+h*k
         if(pet){
           if(k===0){
-            box(0,sill+.022,-.355,span,.048,.671,0x477d54,g)
-            mannequin(g,-.744,sill+.049,1,0xf5ecdf)
-            mannequin(g,.734,sill+.049,-1,0x322a29)
+            box(0,sill+.021,-.355,span,.046,.671,0x477d54,g)
+            const mat=print('collared-felt',1536,168,(c,w,h)=>felt(c,w,h,span))
+            decal(mat,0,sill+.046,-.355,span,.671,g).rotation.x=-Math.PI/2
+            displayDogs(g,sill+.046)
           }
           box(0,y-.032,-.712,span,.064,.353,0x916442,g)
           if(k!==2)continue
@@ -1340,7 +1322,11 @@ export function building({
             }
           }else if(pet){
             rod(x,y+.229,-.665,.014,.453,0x4c3322,g)
-            add(handleHoop,polished(pick([0xbd612d,0xd99e49,0xe85142,0x37857e])),x,y+.168,-.566,2.99,3.84,2.5,g)
+            const leather=pick([0x994522,0xb78037,0xb8392a,0x25716b])
+            rod(x,y+.307,-.612,.011,.122,brass,g).rotation.x=Math.PI/2
+            add(collarLoop,leather,x,y+.168,-.566,1,1.27,1.8,g)
+            box(x,y+.035,-.566,.049,.028,.035,brass,g)
+            box(x,y+.035,-.546,.032,.015,.006,leather,g)
           }else if((i+k)%5===0&&k!==2){
             for(const d of [-.113,.073])mug(g,x+d,y,-.264,polished(pick([cream,0xcc3336,0x5697bb])),g)
           }else crockery(g,x,y,-.354+rng()*.082,k===2&&rng()>.21?0:1+((i+k)%2))
@@ -1357,8 +1343,8 @@ export function building({
         decal(panel,0,2.146,-.048,2.015,.517,g)
         for(let i=0;i<18;i++){
           const u=(i+.5)/18
-          add(triangle(span*.048,.188),pick([0xdaa84a,0x71a29b,0x971c28,0xb5839b,0x53638e]),
-            span*(u-.5),1.957-.736*Math.sin(Math.PI*u),-.074,1,1,1,g).rotation.z=Math.PI
+          add(triangle(span*.041,.145),pick([0xdaa84a,0x71a29b,0x971c28,0xb5839b,0x53638e]),
+            span*(u-.5),2.286-.38*Math.sin(Math.PI*u),-.074,1,1,1,g).rotation.z=Math.PI
         }
       }
     }else if(café){

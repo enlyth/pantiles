@@ -335,6 +335,11 @@ function mainRoom(g,{entrance,lane,side,rear}){
   chesterfield(g,-.883,-10.353,1.562,-PI/2)
   coffee(g,-1.873,-9.838,.697,1.042)
   fireside(g,rear,side)
+  // Two seats by the garden door, clear of the turn onto the WC stair.
+  dining(g,2.827,-10.91,.848)
+  stool(g,2.175,-11.042,.47,.209,true,1.31)
+  stool(g,3.061,-10.292,.47,.209,true,-2.78)
+  printFrame(rear,2.881,1.806,.847,.608,5)
   printFrame(lane,2.513,1.853,.582,.437,10)
   pin(lane,'loose',4.69,1.821,.02,.467,-.054)
   pin(lane,'hollow',5.023,1.511,.024,.276,.08)

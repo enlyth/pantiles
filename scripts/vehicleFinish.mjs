@@ -1,6 +1,7 @@
 // Project new detailing in metres onto the original UV islands. This keeps
 // seams and lenses on the actual curved panels without extra draw calls.
 import sharp from 'sharp'
+import {projectTexture} from './mint.mjs'
 import {vehicleDimensions} from '../src/vehicleDimensions.js'
 const black='#101318',chrome='#b6c2ce'
 function path(d,fill='none',stroke=black,width=.009){
@@ -156,22 +157,7 @@ export async function finish(name,source,orm,pos,uv,indices){
     }
     valid[p]=1
   }
-  for(let i=0;i<indices.length;i+=3){
-    const a=indices[i],b=indices[i+1],c=indices[i+2]
-    const u=uv[a*2]*n-.5,v=uv[a*2+1]*n-.5
-    const s=uv[b*2]*n-.5,t=uv[b*2+1]*n-.5
-    const m=uv[c*2]*n-.5,q=uv[c*2+1]*n-.5
-    const det=(s-u)*(q-v)-(t-v)*(m-u)
-    if(!det)continue
-    const left=Math.ceil(Math.min(u,s,m)),right=Math.floor(Math.max(u,s,m))
-    const bottom=Math.floor(Math.max(v,t,q))
-    for(let j=Math.ceil(Math.min(v,t,q));j<=bottom;j++)for(let k=left;k<=right;k++){
-      const B=((k-u)*(q-v)-(j-v)*(m-u))/det,C=((j-v)*(s-u)-(k-u)*(t-v))/det,A=1-B-C
-      if(A<0||B<0||C<0)continue
-      const axis=d=>(pos[a*3+d]*A+pos[b*3+d]*B+pos[c*3+d]*C)/65535
-      draw((axis(2)-.5)*l,axis(1)*h,(.5-axis(0))*w,j*n+k)
-    }
-  }
+  projectTexture(pos,uv,indices,n,[l,h,w],draw)
   for(let i=1;i<=4;i++)for(let p=n+1;p<n*n-n-1;p++){
     if(valid[p])continue
     for(const a of [p-1,p+1,p-n,p+n])if(valid[a]===i){

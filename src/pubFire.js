@@ -130,12 +130,11 @@ for(const shade of colors){
   m.normalScale.set(.243,.243)
   clay.push(m)
 }
-function hearth(g,x,z,w,a,lit=false){
-  const p=part(g,x,0,z,a)
+function hearth(g){
+  const p=part(g,-1.877,0,-11.777),w=1.696
   obstacle(p,0,.352,w,.711)
   obstacle(p,0,.828,w-.37,.388)
-  const top=lit?1.191:1.435
-  const breast=lit?1.04:.95
+  const top=1.191,breast=1.04
   const r=random(6112)
   const stone=pbr('stone_pavers',0x86817a,.415)
   box(p,stone,0,.037,.473,w+.165,.077,1.049)
@@ -169,11 +168,10 @@ function hearth(g,x,z,w,a,lit=false){
     box(p,Math.abs(u)<.381?colorSoot:pick(),u*w,top-3*row+.044*(1-u*u*4),.555,w/count-.004,row*2.1,.073).rotation.z=-u*.227
   }
   // A blackened timber lintel, pair of brass vases and broad wall mirror.
-  timber(p,lit?fumed:elm,0,top+.031,.288,w+.152,.089,.65)
-  const width=lit?1.309:.907,height=lit?.889:.743
+  timber(p,fumed,0,top+.031,.288,w+.152,.089,.65)
+  const width=1.309,height=.889
   const frame=part(p,0,top+.192+height/2,.294)
-  if(lit)placeMirror(part(frame,0,0,.0375))
-  else box(frame,mirror,0,0,.022,width-.032,height-.042,.029)
+  placeMirror(part(frame,0,0,.0375))
   for(const s of [-1,1]){
     timber(frame,elm,s*width*.5,0,.034,.062,height+.069,.056)
     timber(frame,elm,0,s*height*.5,.033,width,.063,.054)
@@ -181,21 +179,13 @@ function hearth(g,x,z,w,a,lit=false){
     box(frame,brass,0,s*(height/2-.028),.058,width-.038,.014,.018)
   }
   for(const s of [-1,1])turned(p,brass,s*(w/2-.106),top+.075,.439,[[.047,0],[.041,.061],[.021,.074],[.022,.096],[.035,.11]])
-  if(lit){
-    firebasket(p)
-    string(frame,[-.691,-.451,.084],[-.691,.462,.084],0)
-    string(frame,[-.691,.462,.084],[.692,.462,.084])
-    string(frame,[.692,.462,.084],[.692,-.451,.084],0)
-    light(p,0,1.83,.821,.32)
-  }else{
-    box(p,cast,0,.592,.463,.902,1.025,.121)
-    box(p,ink,0,.418,.541,.712,.603,.066)
-    for(const s of [-1,1])box(p,pewter,s*.341,.428,.593,.028,.602,.039)
-    for(let i=-3;i<=3;i++)bar(p,cast,[-.354,.44+i*.065,.589],[.354,.44+i*.065,.589],.014)
-    for(let i=-2;i<=2;i++)cyl(p,bark,i*.124,.158,.621,.057,.058,.266,8).rotation.x=PI/2
-  }
+  firebasket(p)
+  string(frame,[-.691,-.451,.084],[-.691,.462,.084],0)
+  string(frame,[-.691,.462,.084],[.692,.462,.084])
+  string(frame,[.692,.462,.084],[.692,-.451,.084],0)
+  light(p,0,1.83,.821,.32)
 }
-const mainPlaster=0x394144,pewter=paint(0x4b4743,.42,.71),colorSoot=0x433129
+const mainPlaster=0x394144,colorSoot=0x433129
 
 function wallClock(g,x,y){
   const p=part(g,x,y,.059)
@@ -281,8 +271,7 @@ export function fireside(g,rear,side){
   wallClock(rear,-.581,1.892)
   string(rear,[-.925,1.347,.113],[-.246,1.347,.113])
   string(rear,[-.266,1.347,.113],[-.266,2.509,.113],0)
-  hearth(g,-1.877,-11.777,1.696,0,true)
-  hearth(g,3.084,-11.206,1.351,-PI/4)
+  hearth(g)
   // The arched mirror and TV can be seen behind the taps through the
   // open right-hand bay. The chimney stack touches the party wall.
   returnFire(side)

@@ -49,6 +49,12 @@ https://mint.gg/free-3d-models/city-pigeon
 https://creativecommons.org/publicdomain/zero/1.0/
 Rescaled, retextured and rigged with new articulated flight feathers.
 
+Collared window displays adapted from Mint (AI-generated, CC0 1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+https://mint.gg/free-3d-models/beagle-dog
+https://mint.gg/free-3d-models/labrador-retriever-dog
+Rescaled and repacked by scripts/dogs.mjs from the original GLBs.
+
 Vehicle models adapted from Mint (AI-generated, CC0 1.0)
 https://creativecommons.org/publicdomain/zero/1.0/
 https://mint.gg/free-3d-models/burgundy-hatchback-car
