@@ -24,7 +24,10 @@ async function setup(mobile=false){
       if(!bar)return
       const n=Number(bar.getAttribute('aria-valuenow'))
       if(steps.at(-1)!==n)steps.push(n)
-      if(n===100)observer.disconnect()
+      if(n===100){
+        window.loadVersion=document.querySelector('#load-version')?.textContent
+        observer.disconnect()
+      }
     })
     observer.observe(document,{subtree:true,childList:true,attributeFilter:['aria-valuenow']})
   })
@@ -35,8 +38,9 @@ async function setup(mobile=false){
   const steps=await pg.evaluate(()=>loadSteps)
   assert(steps.length>=10&&steps[0]===0&&steps.at(-1)===100,'Missing loading stages')
   assert(steps.every((n,i)=>!i||n>steps[i-1]),'Loading percentage went backwards')
-  assert.equal(await pg.evaluate(()=>pantiles.getTime()),'dusk')
-  assert.equal(await pg.locator('#skies [aria-pressed=true]').getAttribute('data-time'),'dusk')
+  assert.match(await pg.evaluate(()=>window.loadVersion),/^(v\d+(\.\d+)?|local-[a-z0-9]+)$/)
+  assert.equal(await pg.evaluate(()=>pantiles.getTime()),'day')
+  assert.equal(await pg.locator('#skies [aria-pressed=true]').getAttribute('data-time'),'day')
   assert(await pg.evaluate(()=>{
     const {camera,places}=pantiles,[,x,z]=places[26]
     const direction=camera.getWorldDirection(camera.position.clone())
@@ -223,17 +227,17 @@ try{
   await pg.keyboard.press('Escape')
   assert(!await pg.evaluate(()=>pantiles.walking))
   await pg.keyboard.press('l')
+  await pg.waitForFunction(()=>pantiles.getTime()==='afternoon')
+  await pg.click('#light')
+  await pg.click('#skies [data-time=dusk]')
+  await pg.waitForFunction(()=>pantiles.getTime()==='dusk')
+  await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='night'&&document.body.dataset.time==='night')
   await snap(pg,'night')
   await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='overcast'&&document.body.dataset.time==='overcast')
   await pg.keyboard.press('l')
   await pg.waitForFunction(()=>pantiles.getTime()==='day')
-  await pg.keyboard.press('l')
-  await pg.waitForFunction(()=>pantiles.getTime()==='afternoon')
-  await pg.click('#light')
-  await pg.click('#skies [data-time=dusk]')
-  await pg.waitForFunction(()=>pantiles.getTime()==='dusk')
   await pg.close()
   const phone=await setup(true)
   const startup=await phone.evaluate(()=>{
@@ -241,9 +245,9 @@ try{
     return {...renderer.info.memory,lost:renderer.getContext().isContextLost()}
   })
   assert(!startup.lost)
-  // The entrance needs about 560 geometries and 320 textures. Drawing all
-  // shadow casters or all residents here used to load 3000 and 650.
-  assert(startup.geometries<1200&&startup.textures<480,
+  // Daylight needs the town's shadow casters (~2900 geometries) but only
+  // nearby characters. Uploading the full cast used to take 650 textures.
+  assert(startup.geometries>2000&&startup.geometries<3500&&startup.textures<480,
     `Excess mobile startup uploads: ${startup.geometries} geometries, ${startup.textures} textures`)
   await snap(phone,'phone')
   await phone.locator('#map').tap()

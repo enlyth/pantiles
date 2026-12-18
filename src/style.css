@@ -12,6 +12,7 @@ small{font-size:10px;text-transform:uppercase;letter-spacing:.22em;color:#f2dba8
 #load-track{height:3px;margin:12px 0;background:#fff2;border-radius:2px;overflow:hidden}
 #load-track div{height:100%;background:#e7ca8c;transform-origin:left;transform:scaleX(var(--fraction,0));transition:transform .1s ease-out}
 #load-detail{color:#c1cfc5;font-size:13px;line-height:1.45}
+#load-version{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));font:11px/1.3 ui-monospace,monospace;color:#a6b9ad}
 @media(max-height:450px){
  #loading .colonnade{width:142px;margin-bottom:14px}
  h1{font-size:42px;margin-bottom:.45em}
