@@ -28,6 +28,7 @@ for(const entry of readdirSync('public',{withFileTypes:true})){
 }
 const license=['node_modules/three/LICENSE','public/CREDITS.txt','public/sounds/CREDITS.txt','public/cat/source.txt','public/band/source.txt'].map(read).join('\n\n')
 const file=page
+  .replace(/<link rel="manifest"[^>]*>/,'')
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)">/,(_,css)=>'<style>'+generated.get(css)+'</style>')
   .replace(/<script type="module"[^>]*src="([^"]+)"><\/script>/,(_,js)=>{
     const code=generated.get(js).replaceAll('</script','<\\/script')

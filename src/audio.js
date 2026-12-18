@@ -389,7 +389,17 @@ export function soundscape(camera,prefs,notice,getCars){
     bank??=loadBank().catch(unavailable)
     streetBank??=loadBank(true).catch(error=>console.warn('Street ambience unavailable',error))
   }
+  // A non-zero saved volume is only a preference until the browser
+  // unlocks playback. Reflect interruptions and late resumes as well.
+  function indicator(){
+    const ready=prefs.volume&&context?.state==='running'
+    const label=ready?'Mute sound':prefs.volume?'Start sound':'Unmute sound'
+    button.setAttribute('aria-pressed',String(!ready))
+    button.setAttribute('aria-label',label)
+    button.title=label+' (V)'
+  }
   function apply(){
+    indicator()
     clearTimeout(pauseTimer)
     if(!context||offline)return
     const off=silent()
@@ -406,6 +416,7 @@ export function soundscape(camera,prefs,notice,getCars){
     if(!context){
       try{
         context=new AudioContext({latencyHint:'interactive'})
+        context.addEventListener('statechange',indicator)
         master=gain(context,context.destination,0)
         prepare()
         bank.then(data=>{
@@ -419,17 +430,21 @@ export function soundscape(camera,prefs,notice,getCars){
   }
   function levels(){
     if(prefs.volume)previous=prefs.volume
-    button.setAttribute('aria-pressed',String(!prefs.volume))
-    button.title=prefs.volume?'Mute sound (V)':'Unmute sound (V)'
     apply()
   }
   function toggle(){
+    if(prefs.volume&&context?.state!=='running'){
+      unlock()
+      return
+    }
     volume.value=prefs.volume?0:previous
     volume.dispatchEvent(new Event('input',{bubbles:true}))
-    if(prefs.volume)unlock()
     notice(prefs.volume?'Sound on':'Sound off')
   }
-  button.onclick=toggle
+  button.onclick=e=>{
+    if(e.isTrusted&&!document.hidden)blurred=false
+    toggle()
+  }
   for(const id of ['volume','music'])$(id).addEventListener('input',()=>{levels();unlock()})
   $('defaults').addEventListener('click',()=>{levels();unlock()})
   addEventListener('keydown',e=>{
@@ -437,8 +452,15 @@ export function soundscape(camera,prefs,notice,getCars){
     if(e.code==='KeyV'&&!/^(SELECT|INPUT)$/.test(e.target.tagName))toggle()
     else unlock()
   })
-  for(const name of ['pointerdown','pointerup','touchend'])addEventListener(name,e=>{
-    if(!button.contains(e.target))unlock()
+  // Touch activation can arrive on release. Retry on the eventual click
+  // as well, keeping the speaker's own gesture exclusively for toggle().
+  for(const name of ['pointerdown','pointerup','touchend','click'])addEventListener(name,e=>{
+    if(button.contains(e.target))return
+    if(blurred&&e.isTrusted&&!document.hidden){
+      blurred=false
+      apply()
+    }
+    unlock()
   },{capture:true,passive:true})
   for(const name of ['blur','pagehide'])addEventListener(name,()=>{blurred=true;apply()})
   for(const name of ['focus','pageshow'])addEventListener(name,()=>{blurred=false;apply()})

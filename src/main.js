@@ -25,10 +25,10 @@ const hideHint=()=>$('hint').classList.add('gone')
 let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles,band,people,actions
 let dirty=true,suspended=false,noticeTimer,requested=document.body.dataset.time,lastDistance=-1
 const refresh=()=>{dirty=true}
-function notice(text){
+function notice(text,duration=1750){
   $('notice').textContent=text;$('notice').hidden=false
   clearTimeout(noticeTimer)
-  noticeTimer=setTimeout(()=>$('notice').hidden=true,1750)
+  noticeTimer=setTimeout(()=>$('notice').hidden=true,duration)
 }
 function progress(distance){
   const metres=Math.ceil(distance)
@@ -98,15 +98,60 @@ function travel(dest,name,walking,way){
   if(!walk.travel(dest,name,walking,way))notice('Choose a point on the walk')
   scene.focus()
 }
-function fullscreen(){
-  if(document.fullscreenElement)document.exitFullscreen()
-  else document.documentElement.requestFullscreen?.().catch(()=>notice('Fullscreen unavailable'))
+// Some mobile browsers expose fullscreen only for video. Keep the
+// movement controls and a way back when the browser owns the toolbars.
+function screenControl(){
+  const button=$('screen'),root=document.documentElement
+  const native=()=>document.fullscreenElement||document.webkitFullscreenElement
+  const compact=()=>document.body.classList.contains('immersive')
+  function sync(){
+    const active=!!native()||compact()
+    const label=compact()?'Show controls':active?'Exit fullscreen':'Fullscreen'
+    button.setAttribute('aria-pressed',String(active))
+    button.setAttribute('aria-label',label)
+    button.title=label+' (F)'
+  }
+  function fallback(){
+    if(native())return
+    if(!mobile){notice('Fullscreen unavailable');return}
+    document.body.classList.add('immersive')
+    sync()
+    const installed=navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+    const apple='standalone' in navigator
+    if(!installed)notice(apple?
+      'To hide browser bars, choose Share → Add to Home Screen and open The Pantiles as a web app.':
+      'Browser bars stay visible here. Tap the top-right button to restore controls.',5000)
+  }
+  async function toggle(){
+    ui.interact()
+    if(compact()){
+      document.body.classList.remove('immersive')
+      $('notice').hidden=true
+      sync()
+      return
+    }
+    if(native()){
+      try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+      catch{notice('Could not exit fullscreen')}
+      return
+    }
+    try{
+      if(root.requestFullscreen&&document.fullscreenEnabled!==false)
+        await root.requestFullscreen({navigationUI:'hide'})
+      else if(root.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false)
+        await root.webkitRequestFullscreen()
+      else fallback()
+    }catch{fallback()}
+  }
+  for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,sync)
+  document.addEventListener('webkitfullscreenerror',fallback)
+  button.onclick=toggle
+  return toggle
 }
 function controls(){
   $('help').onclick=()=>show('controls');$('map').onclick=()=>show('guide')
   $('close').onclick=()=>panel.close()
-  $('screen').onclick=fullscreen
-  if(!document.fullscreenEnabled)$('screen').hidden=true
+  const fullscreen=screenControl()
   $('reset').onclick=()=>travel(home)
   $('cancel').onclick=()=>{walk.cancel();scene.focus()}
   $('light').onclick=()=>toggleSkies(skies.hidden)
@@ -129,6 +174,7 @@ function controls(){
     }
     if(panel.open)return
     if(code==='Escape'){
+      if(document.body.classList.contains('immersive')){fullscreen();return}
       if(skies.hidden){pointer.leave();walk.cancel()}
       else toggleSkies(false)
       return

@@ -37,7 +37,7 @@ export function walker(camera,route,prefs,ui,people=[]){
   }
   function stop(){
     cancel()
-    velocity.set(0,0);keys.clear();stick.set(0,0);head.reset();ui.refresh()
+    velocity.set(0,0);keys.clear();setStick(0,0);head.reset();ui.refresh()
   }
   function view(x,z,heading=0,pitch=.08,height=eye){
     stop()
@@ -175,6 +175,15 @@ export function walker(camera,route,prefs,ui,people=[]){
       ui.marker(screen)
     }else ui.progress(t.remaining)
   }
+  // Leave room to hold a normal walk between the slow inner range and
+  // the outer run. Ease into both ends of the run to absorb thumb jitter.
+  let run=0
+  function setStick(x,y){
+    const reach=hypot(x,y),t=clamp((reach-.67)/.33)
+    stick.set(x,y).divideScalar(Math.max(.58,reach))
+    run=t*t*(3-2*t)
+    return run
+  }
   function step(dt){
     let active=false
     const forward=down(keys,'KeyW')+down(keys,'ArrowUp')-down(keys,'KeyS')-down(keys,'ArrowDown')-stick.y
@@ -195,7 +204,8 @@ export function walker(camera,route,prefs,ui,people=[]){
       return true
     }
     const x=p.x,z=p.z
-    const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.65:2.04)*prefs.speed/100
+    const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')?1:run
+    const speed=lerp(2.04,4.65,sprint)*prefs.speed/100
     // One shortlist covers all substeps, including a sprint on a long
     // frame. Ignore guests on the floor above or below a staircase.
     nearby.length=0
@@ -233,6 +243,6 @@ export function walker(camera,route,prefs,ui,people=[]){
     const rise=active?ground(p.x,p.z)-ground(x,z):0
     return head.update(p.x-x,p.z-z,dt,rise)||active||!!turn
   }
-  return {step,head,view,travel,walkTo,look,keys,stick,stop,cancel,sit,stand,get seated(){return !!seat},
+  return {step,head,view,travel,walkTo,look,keys,setStick,stop,cancel,sit,stand,get seated(){return !!seat},
     get walking(){return !!trail},get remaining(){return trail?.remaining||0}}
 }

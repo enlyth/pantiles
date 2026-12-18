@@ -105,7 +105,8 @@ export function gestures(walk,prefs,ui){
     }
   }
   function resetStick(){
-    walk.stick.set(0,0);stickID=null
+    walk.setStick(0,0);stickID=null
+    stick.style.removeProperty('--run')
     stick.firstElementChild.style.transform=''
   }
   function reset(){
@@ -114,10 +115,12 @@ export function gestures(walk,prefs,ui){
   function moveStick(e){
     if(stickID!==e.pointerId)return
     const b=stick.getBoundingClientRect(),dx=e.clientX-b.x-b.width/2,dy=e.clientY-b.y-b.height/2
-    const length=hypot(dx,dy)
-    const amount=clamp((length-3)/34)/Math.max(1,length)
-    walk.stick.set(dx*amount,dy*amount)
-    stick.firstElementChild.style.transform='translate('+walk.stick.x*32+'px,'+walk.stick.y*32+'px)'
+    const length=hypot(dx,dy),radius=b.width/2
+    const reach=clamp((length-3)/(radius-3))
+    const scale=reach/Math.max(1,length)
+    const x=dx*scale,y=dy*scale,travel=radius-stick.firstElementChild.offsetWidth/2
+    stick.firstElementChild.style.transform='translate('+x*travel+'px,'+y*travel+'px)'
+    stick.style.setProperty('--run',walk.setStick(x,y))
   }
   function look(dx,dy,locked){
     const base=locked?.0021:Math.min(.005,2.18/innerHeight)
@@ -133,8 +136,20 @@ export function gestures(walk,prefs,ui){
     if(scene.hasPointerCapture(e.pointerId))
       points.set(e.pointerId,{x:e.clientX,y:e.clientY,total:0,t:performance.now()})
   }
+  // If Safari magnifies the page, let it handle the next pinch until
+  // the full viewport is visible again. Otherwise the camera eats it.
+  const viewport=window.visualViewport
+  function pageZoom(){
+    const zoomed=viewport.scale>1.01
+    if(zoomed)reset()
+    document.body.classList.toggle('page-zoomed',zoomed)
+  }
+  if(mobile&&viewport){
+    viewport.addEventListener('resize',pageZoom)
+    pageZoom()
+  }
   scene.onpointerdown=e=>{
-    if(e.button!==0)return
+    if(e.button!==0||document.body.classList.contains('page-zoomed'))return
     if(e.pointerType==='mouse'){
       e.preventDefault()
       if(captured())aim()
@@ -212,7 +227,7 @@ export function gestures(walk,prefs,ui){
     indicator()
   })
   stick.onpointerdown=e=>{
-    if(stickID!==null)return
+    if(stickID!==null||document.body.classList.contains('page-zoomed'))return
     stickID=e.pointerId;stick.setPointerCapture(stickID)
     ui.interact();walk.cancel();moveStick(e)
   }
