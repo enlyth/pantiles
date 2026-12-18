@@ -211,7 +211,8 @@ async function warmScene(ready){
     }
   }finally{gl.deleteSync(fence)}
 }
-let quality='auto',scale=1,zoom=1
+export const defaultQuality='turbo'
+let quality=defaultQuality,scale=1,zoom=1
 let elapsed=0,frames=0,warmup=18
 export const getZoom=()=>zoom
 export function setZoom(value){

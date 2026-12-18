@@ -1,9 +1,9 @@
-import {getZoom,setZoom,resize} from './render.js'
+import {defaultQuality,getZoom,setZoom,resize} from './render.js'
 import {mobile,smallScene} from './mobile.js'
 import {clamp,hypot} from './core.js'
 
 const $=id=>document.getElementById(id)
-const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:'auto',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false,people:true}
+const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:defaultQuality,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false,people:true}
 export function preferences(refresh){
   const prefs={...defaults}
   try{
@@ -14,7 +14,7 @@ export function preferences(refresh){
       for(const k of ['volume','music'])prefs[k]=clamp(prefs[k],0,100)
       prefs.speed=clamp(prefs.speed,55,175)
       prefs.sensitivity=clamp(prefs.sensitivity,35,190)
-      if(!['auto','high','fast','turbo','low'].includes(prefs.quality))prefs.quality='auto'
+      if(!['auto','high','fast','turbo','low'].includes(prefs.quality))prefs.quality=defaultQuality
     }
   }catch{}
   function updateQuality(){
