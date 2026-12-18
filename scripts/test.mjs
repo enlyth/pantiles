@@ -219,6 +219,24 @@ try{
   await pg.keyboard.press('h')
   await pg.waitForFunction(()=>!pantiles.captured&&document.querySelector('#panel').open)
   await snap(pg,'settings')
+  // Both faster paths must use exactly the same drawing buffer as High.
+  // Draw twice at each location to exercise reuse and layer transitions.
+  let highSize
+  for(const mode of ['high','fast','turbo','high']){
+    await pg.selectOption('#quality',mode)
+    const size=await pg.evaluate(()=>{
+      const {renderer,view,draw}=pantiles
+      for(const [x,z,h] of [[99,17,2.53],[-20.55,67.93,2.85],[32,-8.5,3]]){
+        view(x,z,h);draw()
+        view(x-.1,z,h+.01);draw()
+      }
+      const gl=renderer.getContext()
+      return [gl.drawingBufferWidth,gl.drawingBufferHeight,gl.getError()]
+    })
+    highSize??=size
+    assert(size[0]>0&&size[1]>0&&size[2]===0)
+    assert.deepEqual(size,highSize)
+  }
   await pg.selectOption('#quality','low')
   assert(await pg.locator('#quality-note').isVisible())
   await pg.selectOption('#quality','auto')

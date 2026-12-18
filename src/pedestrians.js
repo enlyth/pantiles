@@ -223,7 +223,7 @@ export function pedestrians(parent,route,addPerson,onStep,cat){
   if(cat)people.push(cat)
   const motion={u:0,v:0,speed:0}
   const sight=movingVisibility(),bounds=new T.Box3()
-  function tick(dt,camera,time,reduced){
+  function tick(dt,camera,time,reduced,range=Infinity){
     const dx=camera.position.x-visitor.x,dz=camera.position.z-visitor.z,d=hypot(dx,dz)
     motion.speed=d<7*dt&&dt>0?d/dt:0
     if(motion.speed>.38){motion.u=dx/d;motion.v=dz/d}
@@ -241,7 +241,7 @@ export function pedestrians(parent,route,addPerson,onStep,cat){
       const {x,y,z}=w.p
       bounds.min.set(x-.63,y-.13,z-.63)
       bounds.max.set(x+.63,y+2.08,z+.63)
-      w.station.visible=!window.pantilesCapture&&canSee(bounds)
+      w.station.visible=!window.pantilesCapture&&w.p.distanceToSquared(visitor)<(68*range)**2&&canSee(bounds)
       if(!w.station.visible)continue
       w.draw(reduced)
       if(!reduced){

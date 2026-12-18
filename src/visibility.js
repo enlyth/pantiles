@@ -2,6 +2,7 @@ import * as T from 'three'
 import {groupSurfaces,showSurface} from './staticGroups.js'
 import {interiors} from './openings.js'
 import {trackRooms} from './upperRoom.js'
+import {distantGeometry,masonry} from './visibilityLod.js'
 
 // Solid cross-sections well inside the terraces. A row can hide an entire
 // batch only if its projected outline contains all eight corners. Keep the
@@ -94,13 +95,14 @@ function throughOpening(box,planes,count){
 
 // A separate set of scratch planes per caller keeps animated subjects
 // independent of the static render pass and its reflected camera.
-function streetView(){
+function streetView(faces=[]){
   const frustum=new T.Frustum(),projection=new T.Matrix4()
-  const planes=new Float64Array(walls.length*20)
+  const extra=16,nearby=[]
+  const planes=new Float64Array((walls.length+extra)*20)
   const openings=new Float64Array(20*Math.max(...interiors.map(r=>r.faces.length)))
   const rooms=interiors.map(room=>({...room,planes:new Float64Array(room.faces.length*20),count:0}))
   let count,portals,room
-  function project(camera){
+  function project(camera,quick){
     const p=camera.position
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
@@ -108,6 +110,25 @@ function streetView(){
     for(const {points,bounds} of occluders){
       if(frustum.intersectsBox(bounds)&&!concealed(bounds,planes,count))
         count=prepareWall(planes,count,p,points)
+    }
+    if(quick){
+      // Rank front-facing quads by projected area. The bounded shortlist
+      // avoids testing each batch against every building in the street.
+      nearby.length=0
+      for(const face of faces){
+        const [x,z,X,Z,lo,hi]=face.points
+        const area=((X-x)*(p.z-z)-(Z-z)*(p.x-x))*(hi-lo)
+        if(area<=0)continue
+        const d2=face.centre.distanceToSquared(p)
+        face.score=area/(d2*Math.sqrt(d2))
+        if(face.score>.01&&frustum.intersectsBox(face.bounds))nearby.push(face)
+      }
+      nearby.sort((a,b)=>b.score-a.score)
+      const limit=count+20*extra
+      for(const {points,bounds} of nearby){
+        if(!concealed(bounds,planes,count))count=prepareWall(planes,count,p,points)
+        if(count===limit)break
+      }
     }
     room=rooms.find(r=>r.shell.containsPoint(p)&&r.inside(p.x,p.z)>.98)
     // Project each glazed wall both ways. A passer-by sees the back
@@ -153,9 +174,9 @@ export function movingVisibility(){
   return camera=>{project(camera);return canSee}
 }
 
-export function visibility(world,{props,trim=true,multi=false,economy=()=>false,adaptive=()=>false}={}){
-  const view=streetView(),{rooms}=view
+export function visibility(world,{props,trim=true,multi=false,economy=()=>false,adaptive=()=>false,fast=()=>false}={}){
   world.updateMatrixWorld(true)
+  const view=streetView(trim?masonry(world):[]),{rooms}=view
   const holder=box=>rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
   const filterProps=props?.(holder)
   const items=world.children.map(o=>{
@@ -183,9 +204,12 @@ export function visibility(world,{props,trim=true,multi=false,economy=()=>false,
     // water, lights and fire are driven by shader uniforms.
     o.matrixAutoUpdate=false
     o.matrixWorldAutoUpdate=false
-    return {o,sphere,box,owner,range,lowRange,autoRange,length,children,blades}
+    const detail=!!o.userData.detail
+    const distant=trim?distantGeometry(o):null
+    const near=distant?o.geometry:null
+    return {o,sphere,box,owner,range,lowRange,autoRange,length,children,blades,detail,near,distant}
   })
-  if(multi)groupSurfaces(world,items)
+  const flushInstances=multi?groupSurfaces(world,items):null
   trackRooms(world)
   const foliage=world.children.filter(o=>o.material.userData.wind)
   const water=world.children.filter(o=>o.material.userData.spring)
@@ -195,54 +219,81 @@ export function visibility(world,{props,trim=true,multi=false,economy=()=>false,
     if(o.isInstancedMesh)o.count=end
     else o.geometry.setDrawRange(start,end-start)
   }
-  const filter=(camera,enable)=>{
+  // Between captures the partition stays fixed in world space. The first
+  // near pass hides the entire far set. Subsequent passes only revisit
+  // nearby tiles, even on a turn. Mirrors and shadow passes invalidate it.
+  let previousLayer
+  const subset=[]
+  const filter=(camera,enable,include)=>{
     const p=camera.position
-    if(enable)view.project(camera)
+    const quick=trim&&fast()&&!camera.view?.enabled
+    if(enable)view.project(camera,quick)
     else camera.updateMatrixWorld()
     function shown({box,owner}){
       return !enable||view.visible(box,owner)
     }
     filterProps?.(p,shown)
     const low=trim&&economy(),auto=trim&&adaptive()
-    for(const item of items){
+    // The mirror uses its own off-axis projection. Its FOV doesn't
+    // describe the player's zoom and it should keep the standard meshes.
+    const zoom=quick?Math.max(1,camera.projectionMatrix.elements[5]/(1.6*camera.zoom)):1
+    const threshold=15*zoom
+    function fine(part){
+      return part.box.distanceToPoint(p)<threshold&&shown(part)
+    }
+    const reuse=include&&previousLayer===include
+    previousLayer=include
+    if(!reuse)subset.length=0
+    for(const item of reuse?subset:items){
       const {o,sphere,range,lowRange,autoRange,children,blades}=item
+      const keep=!include||reuse||include(item)
+      if(include&&!reuse&&keep)subset.push(item)
       const distance2=sphere.center.distanceToSquared(p)
-      const visible=distance2<(low?lowRange:auto?autoRange:range)&&shown(item)
-      if(!o){showSurface(item,visible,shown);continue}
+      const test=quick&&item.detail?fine:shown
+      const visible=keep&&distance2<(low?lowRange:auto?autoRange:range)&&test(item)
+      if(!o){showSurface(item,visible,test);continue}
       o.visible=visible
       if(!visible)continue
+      if(item.distant){
+        const cutoff=o.userData.roomDisplay?40*zoom:threshold
+        o.geometry=quick&&item.box.distanceToPoint(p)>cutoff?item.distant:item.near
+      }
       const sprays=o.userData.sprays
       if(trim&&(blades||sprays)){
-        const distance=Math.sqrt(distance2)*(low?1.65:1)
+        const distance=Math.sqrt(distance2)*(quick?1.95/zoom:low?1.65:1)
         if(blades){
-          o.count=low||auto?Math.round(blades*(1-T.MathUtils.smoothstep(distance,11,29))):blades
+          o.count=quick||low||auto?Math.round(blades*(1-T.MathUtils.smoothstep(distance,11,29))):blades
           o.visible=o.count>0
         }else{
-          const flat=low||auto?Math.round(sprays*T.MathUtils.smoothstep(distance,15,36)):0
+          const flat=quick||low||auto?Math.round(sprays*T.MathUtils.smoothstep(distance,15,36)):0
           o.geometry.setDrawRange(flat*12,sprays*12-flat*6)
         }
       }
       if(!children)continue
       if(!enable){span(item);continue}
       let last=children.length-1
-      while(last>=0&&!shown(children[last]))last--
+      while(last>=0&&!test(children[last]))last--
       if(last<0){o.visible=false;continue}
       let first=0
-      if(!o.isInstancedMesh)while(first<last&&!shown(children[first]))first++
+      if(!o.isInstancedMesh)while(first<last&&!test(children[first]))first++
       span(item,children[first].start,children[last].start+children[last].count)
     }
+    flushInstances?.()
   }
   filter.animated=({x,z})=>foliage.some(isVisible)||x>71&&z<14&&water.some(isVisible)
   function isVisible(o){return o.visible}
   filter.reveal=()=>{
+    previousLayer=undefined
     filterProps?.()
     for(const item of items){
       if(!item.o){showSurface(item,true);continue}
+      if(item.distant)item.o.geometry=item.near
       if(item.children)span(item)
       if(item.blades)item.o.count=item.blades
       if(item.o.userData.sprays)item.o.geometry.setDrawRange(0,item.o.userData.sprays*12)
       item.o.visible=true
     }
+    flushInstances?.()
   }
   return filter
 }

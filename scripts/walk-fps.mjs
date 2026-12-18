@@ -20,7 +20,10 @@ const server=await createServer({
     return code.replace(loop,'window.drive={tick,walk,prefs}')
   }}]
 })
-const browser=await chromium.launch({channel:'chromium',args:['--mute-audio']})
+const args=['--mute-audio']
+const uncapped=process.env.UNCAPPED==='1'
+if(uncapped)args.push('--disable-frame-rate-limit','--disable-gpu-vsync')
+const browser=await chromium.launch({channel:'chromium',args})
 const errors=[]
 try{
   await server.listen()
@@ -35,6 +38,7 @@ try{
   await page.waitForTimeout(800)
   await page.keyboard.press('Shift') // unlock Web Audio without sending sound to the speakers
   const data=await page.evaluate(run,{reps:+REPS,cases:CASES?.split(',')})
+  data.meta.uncapped=uncapped
   assert.equal(data.meta.light,LIGHT)
   assert.equal(data.meta.quality,QUALITY)
   assert(data.results.length,'No matching scenarios')

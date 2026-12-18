@@ -84,6 +84,19 @@ void main(){
   vec3 sum=.625*rowAt(0.)+.1875*(rowAt(-1.)+rowAt(1.));
   gl_FragColor=vec4(sum,1.);
 }`
+// Keep the exposure, colour response and grain the same in both modes.
+const display=`
+  rgb+=glow*scatter;
+  float lum=dot(rgb,vec3(.2126,.7152,.0722));
+  rgb=mix(vec3(lum),rgb,.93);
+  rgb*=vec3(1.035,1.017,.994);
+  rgb+=vec3(.004,.005,.006);
+  rgb*=1.-.37*dot(v-.5,v-.5);
+  gl_FragColor=vec4(rgb,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor.rgb+=(noise(gl_FragCoord.xy)-.5)*.012;
+}`
 const grade=common+`
 uniform sampler2D sceneMap,stableMap,aoMap,glintMap,hazeMap;
 uniform float scatter;
@@ -115,18 +128,50 @@ void main(){
     rgb*=mix(.10,1.,acc/weight);
   }
   vec3 glow=.59*halo(glintMap,8.)+.41*halo(hazeMap,32.);
-  rgb+=glow*scatter;
-  float lum=dot(rgb,vec3(.2126,.7152,.0722));
-  rgb=mix(vec3(lum),rgb,.93);
-  rgb*=vec3(1.035,1.017,.994);
-  rgb+=vec3(.004,.005,.006);
-  rgb*=1.-.37*dot(v-.5,v-.5);
-  gl_FragColor=vec4(rgb,1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  gl_FragColor.rgb+=(noise(gl_FragCoord.xy)-.5)*.012;
-}`
-export function finish(renderer,camera) {
+`+display
+
+// One full-size pass, with no multisample resolve, history or AO buffer.
+// Measure edge direction in compressed luminance so a bright lamp doesn't
+// overwhelm nearby contrast. Blend along the edge, leaving flat areas and
+// straight one-pixel strokes alone.
+const quickGrade=common+`
+uniform sampler2D sceneMap,glintMap,hazeMap;
+uniform float scatter;
+float lightness(vec2 p){
+  float y=dot(texture2D(sceneMap,p).rgb,vec3(.2126,.7152,.0722));
+  return y/(y+.22);
+}
+vec3 smoothEdge(vec3 rgb){
+  vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
+  vec2 gradient=vec2(lightness(v+dx)-lightness(v-dx),lightness(v+dy)-lightness(v-dy));
+  float contrast=max(abs(gradient.x),abs(gradient.y));
+  if(contrast<.067)return rgb;
+  vec2 along=vec2(-gradient.y,gradient.x)*pixel*(.84/contrast);
+  vec3 pair=texture2D(sceneMap,v+along).rgb+texture2D(sceneMap,v-along).rgb;
+  return mix(rgb,.5*pair,.68*smoothstep(.067,.24,contrast));
+}
+// Reciprocal depth varies linearly across a plane. Opposite samples
+// therefore cancel on sloping pavement, add at inside corners, and
+// fade out at large depth discontinuities such as a railing against sky.
+float contact(vec2 offset,float z,float extent){
+  vec2 slope=(z/vec2(depth(v+offset),depth(v-offset))-1.)/extent;
+  float gap=max(abs(slope.x),abs(slope.y));
+  return clamp(slope.x+slope.y-.06,0.,1.)*(1.-smoothstep(3.,12.,gap));
+}
+void main(){
+  vec3 rgb=smoothEdge(texture2D(sceneMap,v).rgb);
+  float z=depth(v);
+  if(z<42.){
+    float width=2.*pixel.y*cone.y;
+    float radius=clamp(.125/(z*width),2.,9.);
+    vec2 d=radius*pixel;
+    float shade=contact(vec2(d.x,0.),z,radius*width)+contact(vec2(0.,d.y),z,radius*width);
+    rgb*=1.-.15*shade*(1.-smoothstep(22.,42.,z));
+  }
+  vec2 uv=gl_FragCoord.xy/(8.*vec2(textureSize(glintMap,0)));
+  vec3 glow=.59*texture2D(glintMap,uv).rgb+.41*texture2D(hazeMap,uv).rgb;
+`+display
+export function finish(renderer,camera,fast=()=>false) {
   const depthType=renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType
   const color=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(1,1,depthType)})
   const aoTarget=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
@@ -137,11 +182,11 @@ export function finish(renderer,camera) {
     stepSize:{value:new T.Vector2()},scatter:{value:.051}
   })
   const quad=fragmentShader=>new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false}))
-  const ambient=quad(occlusion),final=quad(grade),bright=quad(brightPass),blur=quad(scatterPass)
+  const ambient=quad(occlusion),final=quad(grade),quick=quad(quickGrade),bright=quad(brightPass),blur=quad(scatterPass)
   const size=new T.Vector2()
   const smooth=stability(renderer,camera,uniforms,quad,common)
   return (scene,scatter,compact,temporal)=>{
-    const samples=compact?0:4,ratio=compact?.61:1
+    const quickMode=fast(),samples=compact||quickMode?0:4,ratio=compact?.61:1
     if(color.samples!==samples){
       color.dispose()
       color.samples=samples
@@ -159,14 +204,17 @@ export function finish(renderer,camera) {
       color.setSize(size.x,size.y)
       uniforms.pixel.value.set(1/size.x,1/size.y)
     }
-    aoTarget.setSize(Math.round(size.x*ratio),Math.round(size.y*ratio))
+    if(quickMode)aoTarget.setSize(1,1)
+    else aoTarget.setSize(Math.round(size.x*ratio),Math.round(size.y*ratio))
     const tangent=Math.tan(camera.fov*Math.PI/360)
     uniforms.cone.value.set(tangent*camera.aspect,tangent)
     renderer.setRenderTarget(color);renderer.render(scene,camera)
-    uniforms.rain.value=compact?0:pavingUniforms.rain.value
-    uniforms.vertical.value.setFromMatrixColumn(camera.matrixWorldInverse,1)
-    smooth(size.x,size.y,temporal)
-    renderer.setRenderTarget(aoTarget);ambient.render(renderer)
+    smooth(size.x,size.y,temporal&&!quickMode,quickMode)
+    if(!quickMode){
+      uniforms.rain.value=compact?0:pavingUniforms.rain.value
+      uniforms.vertical.value.setFromMatrixColumn(camera.matrixWorldInverse,1)
+      renderer.setRenderTarget(aoTarget);ambient.render(renderer)
+    }
     renderer.setRenderTarget(glow[0]);bright.render(renderer)
     for(let i=1;i<4;i++){
       const src=glow[i-1]
@@ -174,6 +222,8 @@ export function finish(renderer,camera) {
       uniforms.stepSize.value.set(5/(3*src.width),5/(3*src.height))
       renderer.setRenderTarget(glow[i]);blur.render(renderer)
     }
-    renderer.setRenderTarget(null);final.render(renderer)
+    renderer.setRenderTarget(null)
+    if(quickMode)quick.render(renderer)
+    else final.render(renderer)
   }
 }

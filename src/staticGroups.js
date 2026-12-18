@@ -1,5 +1,94 @@
 import * as T from 'three'
 
+// Keep the original tiles for the visibility pass. They share one draw
+// whenever they instance the same geometry and material. Only repack a
+// suffix when a tile enters the view or its visible prefix changes.
+function instanceGroup(world,parts,replaced){
+  const source=parts[0].o
+  const capacity=parts.reduce((n,{o})=>n+(o.count??1),0)
+  const mesh=new T.InstancedMesh(source.geometry,source.material,capacity)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  if(source.instanceColor){
+    mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3)
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+  }
+  mesh.castShadow=source.castShadow
+  mesh.receiveShadow=source.receiveShadow
+  mesh.renderOrder=source.renderOrder
+  mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false
+  mesh.boundingBox=new T.Box3()
+  for(const {o,box} of parts){
+    mesh.boundingBox.union(box)
+    replaced.add(o)
+  }
+  mesh.boundingSphere=mesh.boundingBox.getBoundingSphere(new T.Sphere())
+  world.add(mesh)
+  const counts=new Uint32Array(parts.length)
+  return ()=>{
+    let changed=false,count=0
+    for(let i=0;i<parts.length;i++){
+      const {o}=parts[i]
+      const n=o.visible?(o.count??1):0
+      if(counts[i]!==n){changed=true;counts[i]=n}
+      if(!n)continue
+      if(changed){
+        if(o.isInstancedMesh){
+          // Full source buffers always fit. A shortened run's unused
+          // tail will be overwritten by the next tile or outside count.
+          mesh.instanceMatrix.array.set(o.instanceMatrix.array,count*16)
+          mesh.instanceColor.array.set(o.instanceColor.array,count*3)
+        }else mesh.setMatrixAt(count,o.matrixWorld)
+      }
+      count+=n
+    }
+    mesh.count=count
+    mesh.visible=count>0
+    if(changed&&count){
+      mesh.instanceMatrix.needsUpdate=true
+      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+    }
+  }
+}
+
+function groupInstances(world,items,replaced){
+  const groups=new Map(),flat=new Map(),flush=[]
+  const normal=new T.Vector3(),point=new T.Vector3()
+  for(const part of items){
+    const {o,distant}=part,{geometry:g,material:m}=o
+    if(distant||!m.isMeshStandardMaterial||o.customDepthMaterial)continue
+    let key
+    if(o.isInstancedMesh&&o.instanceColor&&o.userData.detail!==undefined&&!m.transparent){
+      key=g.id+'/'+m.id
+    }else if(!o.isInstancedMesh&&g.type==='PlaneGeometry'&&m.transparent&&!m.depthWrite&&
+      m.onBeforeCompile===T.Material.prototype.onBeforeCompile&&o.matrixWorld.determinant()>0){
+      // A flat pane shows one face at any angle. Avoid Three's separate
+      // front/back passes without affecting curved glass using the same material.
+      if(m.side===T.DoubleSide&&!m.forceSinglePass){
+        if(!flat.has(m)){
+          const single=m.clone()
+          single.forceSinglePass=true
+          flat.set(m,single)
+        }
+        o.material=flat.get(m)
+      }
+      // Group only nearby panes on the same vertical plane so other
+      // windows retain their own depth in the transparent sort.
+      normal.set(0,0,1).transformDirection(o.matrixWorld)
+      if(Math.abs(normal.y)>1e-6)continue
+      point.setFromMatrixPosition(o.matrixWorld)
+      const along=normal.z*point.x-normal.x*point.z
+      key=[g.id,m.id,o.castShadow,o.renderOrder,normal.x.toFixed(6),normal.z.toFixed(6),
+        normal.dot(point).toFixed(5),Math.floor(along/9)].join('/')
+    }else continue
+    if(!groups.has(key))groups.set(key,[])
+    groups.get(key).push(part)
+  }
+  for(const parts of groups.values()){
+    if(parts.length>1)flush.push(instanceGroup(world,parts,replaced))
+  }
+  return ()=>{for(const update of flush)update()}
+}
+
 // The geometry produced by batch() already uses world coordinates.
 // Split the original index buffer only on whole object boundaries so
 // that each part can be submitted by WEBGL_multi_draw without changing
@@ -22,6 +111,7 @@ function slice(source,{start,count}){
 
 export function groupSurfaces(world,items){
   const groups=new Map(),replaced=new Set()
+  const flush=groupInstances(world,items,replaced)
   const depth=new T.MeshDepthMaterial()
   depth.onBeforeCompile=shader=>{shader.vertexShader='#undef USE_BATCHING\n'+shader.vertexShader}
   for(const part of items){
@@ -84,6 +174,8 @@ export function groupSurfaces(world,items){
     o.parent=null
     return false
   })
+  flush()
+  return flush
 }
 
 function toggle(mesh,block,visible){

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {propVisibility} from './propVisibility.js'
+import {CastGroup} from './performer.js'
 
 // Props are built before their containing shop or street is positioned.
 // Keep local anchors on the source tree only until batching is done.
@@ -16,7 +17,7 @@ export function mountActions(world,scene){
     for(const spec of specs){
       let frame
       if(spec.model){
-        frame=new T.Group()
+        frame=new CastGroup()
         frame.matrixAutoUpdate=false
         frame.matrix.copy(parent.matrixWorld)
         frame.add(spec.model)

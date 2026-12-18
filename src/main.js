@@ -200,12 +200,15 @@ function tick(t){
   const dt=Math.min(.1,(t-lastAnimation)*.001)
   lastAnimation=t
   const catVisible=tabby(dt,camera,time,prefs.reduce,people?.positions)
-  const residents=people?.(dt,camera,time,prefs)
+  // Scale detail distances with the lens. Zooming in must bring back
+  // distant actors even when the high-frame-rate preset is selected.
+  const castRange=prefs.quality==='fast'||prefs.quality==='turbo'?Math.max(1,getZoom()):Infinity
+  const residents=people?.(dt,camera,time,prefs,castRange)
   const birds=flocks(dt,camera,time,prefs.reduce,tabby.position,people?.positions)
   const leaves=breeze(dt,camera,time,prefs.reduce)
   const rooms=updateRooms(dt,camera,time,prefs.reduce)
   const cars=vehicles(dt,camera,time,prefs.reduce)
-  const playing=band(camera,prefs.reduce)
+  const playing=band(camera,prefs.reduce,castRange)
   // Clear the last moving object before parking a quiet view.
   if(!idle||birds||catVisible||leaves||rooms||cars||playing||residents)settled=0
   else if(settled<6)settled++

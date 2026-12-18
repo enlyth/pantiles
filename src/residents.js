@@ -66,10 +66,10 @@ export function townLife(scene,route,addPerson,onStep,cat){
   // to walkers even when the camera faces away and their rigs are culled.
   const seats=tables.flatMap(({root})=>root.children.map(seat=>seat.getWorldPosition(new T.Vector3())))
   tick.bodies=[...walkers.positions,...seats]
-  function tick(dt,camera,time,prefs){
+  function tick(dt,camera,time,prefs,range){
     parent.visible=prefs.people&&!window.pantilesCapture
-    const dining=parent.visible&&seatedGuests(dt,camera,time,prefs.reduce)
-    const walking=parent.visible&&walkers(dt,camera,time,prefs.reduce)
+    const dining=parent.visible&&seatedGuests(dt,camera,time,prefs.reduce,range)
+    const walking=parent.visible&&walkers(dt,camera,time,prefs.reduce,range)
     tick.near=parent.visible&&(seatedGuests.near||walkers.near)
     tick.positions=parent.visible?walkers.positions:null
     return dining||walking

@@ -1,4 +1,16 @@
-// Short mechanical and water sounds, sharing the walk's spatial mix.
+// Start each hit at a different offset in a shared noise bed. A single
+// pour can schedule 18 bursts without allocating and filling 18 buffers.
+const beds=new WeakMap()
+function noiseBed(ctx){
+  if(!beds.has(ctx)){
+    const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
+    const data=buffer.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    beds.set(ctx,buffer)
+  }
+  return beds.get(ctx)
+}
+
 export function voices(ctx,to){
   const now=ctx.currentTime
   function voice(source,node,after,duration,level){
@@ -7,7 +19,9 @@ export function voices(ctx,to){
     amp.gain.linearRampToValueAtTime(level,t+.004)
     amp.gain.exponentialRampToValueAtTime(.0001,t+duration)
     node.connect(amp);amp.connect(to)
-    source.start(t);source.stop(t+duration)
+    if(source.buffer)source.start(t,Math.random()*Math.max(0,source.buffer.duration-duration))
+    else source.start(t)
+    source.stop(t+duration)
   }
   function tone(after,hz,end,duration,level){
     const o=ctx.createOscillator()
@@ -17,9 +31,7 @@ export function voices(ctx,to){
   }
   function noise(after,hz,duration,level){
     const source=ctx.createBufferSource(),band=ctx.createBiquadFilter()
-    source.buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate)
-    const data=source.buffer.getChannelData(0)
-    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    source.buffer=noiseBed(ctx)
     band.type='bandpass';band.frequency.value=hz
     source.connect(band)
     voice(source,band,after,duration,level)

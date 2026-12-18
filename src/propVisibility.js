@@ -6,8 +6,9 @@ import * as T from 'three'
 export function propVisibility(targets,scene){
   const groups=new Map(),props=[]
   const local=new T.Matrix4(),world=new T.Matrix4()
-  function capture(frame){
+  function capture(frame,box){
     frame.updateMatrixWorld(true)
+    box.expandByObject(frame)
     const parts=[]
     frame.traverse(o=>{
       if(!o.isMesh)return
@@ -31,8 +32,10 @@ export function propVisibility(targets,scene){
   for(const item of targets){
     const {frame}=item
     if(!frame)continue
-    const poses=item.poses?.(()=>capture(frame))
-    const box=new T.Box3().setFromObject(frame).expandByScalar(.12)
+    const box=new T.Box3()
+    const poses=item.poses?.(()=>capture(frame,box))
+    if(!poses)box.setFromObject(frame)
+    box.expandByScalar(.12)
     props.push({item,poses,box,range:(item.range??24)**2})
   }
   for(const group of groups.values()){

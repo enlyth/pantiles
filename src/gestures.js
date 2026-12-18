@@ -14,7 +14,7 @@ export function preferences(refresh){
       for(const k of ['volume','music'])prefs[k]=clamp(prefs[k],0,100)
       prefs.speed=clamp(prefs.speed,55,175)
       prefs.sensitivity=clamp(prefs.sensitivity,35,190)
-      if(!['auto','high','low'].includes(prefs.quality))prefs.quality='auto'
+      if(!['auto','high','fast','turbo','low'].includes(prefs.quality))prefs.quality='auto'
     }
   }catch{}
   function updateQuality(){

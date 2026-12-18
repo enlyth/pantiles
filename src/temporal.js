@@ -48,8 +48,14 @@ export function stability(renderer,camera,uniforms,quad,common){
     stableMap:{value:null}
   })
   const pass=quad(common+resolve)
-  return function resolveMotion(width,height,active){
+  return function resolveMotion(width,height,active,release=false){
     if(!active){
+      // A performance-mode switch can free two full-size HDR buffers.
+      // Keep them allocated across ordinary pauses and camera cuts.
+      if(release&&(history[0].width!==1||history[0].height!==1)){
+        for(const target of history)target.setSize(1,1)
+        uniforms.prior.value=null
+      }
       valid=false
       uniforms.stableMap.value=uniforms.sceneMap.value
       return

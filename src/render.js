@@ -8,6 +8,8 @@ import {batch} from './batch.js'
 import {mountActions} from './actions.js'
 import {upperRoom} from './upperRoom.js'
 import {brickwork} from './brickwork.js'
+import {distantView} from './distantView.js'
+import {enclosure} from './venues.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
 import {reflections} from './pubMirror.js'
@@ -40,12 +42,13 @@ export const renderer=createRenderer()
 export const camera=new T.PerspectiveCamera(64,1,.113,310),scene=new T.Scene()
 camera.rotation.order='YXZ'
 const compact=matchMedia('(max-width:800px), (pointer:coarse)').matches
-const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera) : scene=>renderer.render(scene,camera)
+const fast=()=>quality==='fast'||quality==='turbo'
+const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera,fast) : scene=>renderer.render(scene,camera)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
-let staticScene,lighting,filterScene,reflect,budget
+let distanceLayer,staticScene,lighting,filterScene,reflect,budget
 const economy=()=>mobile||quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
 export async function setTime(time){
   await lighting.set(time)
@@ -87,7 +90,7 @@ async function buildScene(ready){
     if(material.userData.sash)upperRoom(material)
   }
   scene.add(staticScene)
-  filterScene=visibility(staticScene,{props,economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
+  filterScene=visibility(staticScene,{props,fast,economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
     multi:!mobile&&!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
   reflect=reflections(renderer,scene,staticScene,filterScene)
   return route
@@ -155,7 +158,7 @@ export async function prepare(ready,initial='day',populate){
 async function warmScene(ready){
   const hdr=renderer.extensions.has('EXT_color_buffer_float')
   const target=hdr?new T.WebGLRenderTarget(4,4,{
-    type:T.HalfFloatType,samples:economy()?0:4,
+    type:T.HalfFloatType,samples:economy()||fast()?0:4,
     depthTexture:new T.DepthTexture(4,4,renderer.capabilities.reversedDepthBuffer?T.FloatType:T.UnsignedIntType)
   }):null
   const culled=[],hidden=[]
@@ -227,8 +230,9 @@ export function resize(mode=quality){
   lighting?.shadows(economy())
   const {clientWidth:w,clientHeight:h}=renderer.domElement
   if(!w||!h)return
-  const max=mode==='high'?5200000:mode==='low'?1380000:3200000
-  const cap=mode==='high'?2:mode==='low'?.93:compact?1.25:1.6
+  const full=mode==='high'||fast()
+  const max=full?5200000:mode==='low'?1380000:3200000
+  const cap=full?2:mode==='low'?.93:compact?1.25:1.6
   const ratio=scale*Math.min(devicePixelRatio,cap,Math.sqrt(max/(w*h)))
   // Window and ResizeObserver notifications can describe the same layout.
   // Setting the canvas size again would clear its drawing buffer.
@@ -260,13 +264,23 @@ export function draw(occlusion=true,temporal=false){
   // sees only one room. Keep the first colour frame on the same visibility
   // rules as the next, including after changing light or graphics quality.
   if(renderer.shadowMap.needsUpdate){
+    distanceLayer?.reset()
     temporal=false
     filterScene.reveal()
     lighting.renderShadows()
   }
   const mirror=reflect(camera,economy())
-  filterScene(camera,occlusion)
+  const cached=quality==='turbo'&&renderer.extensions.has('EXT_color_buffer_float')&&
+    occlusion&&!mirror&&enclosure(camera.position.x,camera.position.z)<.15
+  if(cached){
+    distanceLayer??=distantView(renderer,scene,staticScene,camera,filterScene)
+    distanceLayer.render()
+  }else{
+    distanceLayer?.reset(quality!=='turbo')
+    filterScene(camera,occlusion)
+  }
   moving=mirror||filterScene.animated(camera.position)
-  composite(scene,lighting.expose(camera.position),economy(),temporal)
+  try{composite(scene,lighting.expose(camera.position),economy(),temporal)}
+  finally{if(cached)distanceLayer.end()}
 }
 resize()

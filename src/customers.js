@@ -197,7 +197,7 @@ export function customers(parent,addPerson,pairs=[]){
   }
   const sight=movingVisibility()
   let elapsed=0
-  function tick(dt,camera,time,reduced){
+  function tick(dt,camera,time,reduced,range=Infinity){
     if(!reduced)elapsed+=dt
     const {x,z}=camera.position
     // On the return flight, the stairwell wall screens the entire bar.
@@ -211,7 +211,7 @@ export function customers(parent,addPerson,pairs=[]){
       const pub=root===sussex||sussexBar
       // Include the reflected view from inside the pub.
       const mirror=pub&&x< -18&&x> -31&&z>62&&z<71
-      root.visible=!upstairs&&!(pub&&belowReturn(x,z))&&(mirror||canSee(bounds))
+      root.visible=distance<(outside?56:38)*range&&!upstairs&&!(pub&&belowReturn(x,z))&&(mirror||canSee(bounds))
       if(!root.visible||reduced)continue
       for(const pose of animate)pose(elapsed)
       if(distance<(outside?22:10))tick.near=true

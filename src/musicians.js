@@ -142,12 +142,12 @@ export function musicians(scene){
   })
   play(bandScore())
   let frozen=false
-  function tick(camera,reduced){
+  function tick(camera,reduced,range=Infinity){
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth)
     const {x,z}=camera.position
     const distance=bounds.center.distanceTo(camera.position)
-    const visible=frustum.intersectsSphere(bounds)&&enclosure(x,z)<.48
+    const visible=distance<54*range&&frustum.intersectsSphere(bounds)&&enclosure(x,z)<.48
     const active=visible&&!reduced&&!window.pantilesCapture
     tick.near=active&&distance<28
     stage.visible=visible
