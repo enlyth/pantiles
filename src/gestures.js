@@ -55,29 +55,47 @@ export function preferences(refresh){
 
 export function gestures(walk,prefs,ui){
   const scene=$('scene'),stick=$('stick'),points=new Map()
-  let stickID=null,pending=false
+  let stickID=null,pending=null,rawMotion=false,lastMotion=-Infinity
   const captured=()=>document.pointerLockElement===scene
   function indicator(){
     document.body.classList.toggle('captured',captured())
     $('aim').hidden=!captured()
   }
   function leave(){
-    pending=false
+    pending=null
     if(captured())document.exitPointerLock()
     indicator();reset()
   }
-  function fallback(){
-    if(!pending)return
-    pending=false
-    if(!$('panel').open&&!captured())ui.notice(scene.requestPointerLock?
+  function fallback(request){
+    if(pending!==request)return
+    pending=null
+    if($('panel').open||captured()||document.hidden)return
+    // Drag capture and pointer lock must never compete for the same press.
+    // The button may already be up when the browser rejects the request.
+    if(request.press)startDrag(request.press)
+    ui.notice(scene.requestPointerLock?
       'Drag to look around · Click to retry mouse capture':'Drag to look around')
   }
-  function capture(){
+  function capture(press){
     if(pending||captured())return
     scene.focus();ui.interact()
-    pending=true
-    if(!scene.requestPointerLock){fallback();return}
-    try{scene.requestPointerLock()?.catch(fallback)}catch{fallback()}
+    const request=pending={press,legacy:false}
+    // Prefer relative device motion. On Windows the adjusted path can
+    // hit a screen edge and report the cursor warp as a large turn.
+    function lock(raw){
+      function failed(error){
+        if(pending!==request)return
+        if(raw&&error?.name==='NotSupportedError')lock(false)
+        else fallback(request)
+      }
+      try{
+        const result=raw?scene.requestPointerLock({unadjustedMovement:true}):scene.requestPointerLock()
+        request.legacy=!result
+        result?.catch(failed)
+      }catch(error){failed(error)}
+    }
+    if(scene.requestPointerLock)lock(true)
+    else fallback(request)
   }
   function aim(){
     if(!walk.walkTo(innerWidth/2,innerHeight/2)){
@@ -109,18 +127,21 @@ export function gestures(walk,prefs,ui){
     const [a,b]=points.values()
     return Math.max(8,hypot(a.x-b.x,a.y-b.y))
   }
+  function startDrag(e){
+    try{scene.setPointerCapture(e.pointerId)}catch{return}
+    if(scene.hasPointerCapture(e.pointerId))
+      points.set(e.pointerId,{x:e.clientX,y:e.clientY,total:0,t:performance.now()})
+  }
   scene.onpointerdown=e=>{
     if(e.button!==0)return
     if(e.pointerType==='mouse'){
       e.preventDefault()
-      if(captured()){aim();return}
-      if(e.shiftKey){ui.interact();walk.walkTo(e.clientX,e.clientY);return}
+      if(captured())aim()
+      else if(e.shiftKey){ui.interact();walk.walkTo(e.clientX,e.clientY)}
+      else capture(e)
+      return
     }
-    // Keep the press available for dragging if the browser refuses lock.
-    // A successful lock releases pointer capture and clears the drag.
-    scene.setPointerCapture(e.pointerId)
-    points.set(e.pointerId,{x:e.clientX,y:e.clientY,total:0,t:performance.now()})
-    if(e.pointerType==='mouse'){capture();return}
+    startDrag(e)
     if(points.size>1)for(const p of points.values())p.total=999
     scene.style.cursor='grabbing';ui.interact()
   }
@@ -131,7 +152,7 @@ export function gestures(walk,prefs,ui){
     const dx=e.clientX-p.x,dy=e.clientY-p.y
     p.total+=hypot(dx,dy);p.x=e.clientX;p.y=e.clientY
     if(e.pointerType==='mouse'){
-      if(!pending){scene.style.cursor='grabbing';look(dx,dy,true)}
+      scene.style.cursor='grabbing';look(dx,dy,true)
     }else if(points.size===1)look(dx,dy,false)
     else if(d){setZoom(getZoom()*pinch()/d);ui.refresh()}
   }
@@ -141,6 +162,7 @@ export function gestures(walk,prefs,ui){
     release(e)
   }
   function release(e){
+    if(pending?.press?.pointerId===e.pointerId)pending.press=null
     points.delete(e.pointerId)
     if(!points.size)scene.style.cursor=''
   }
@@ -152,17 +174,39 @@ export function gestures(walk,prefs,ui){
     ui.refresh()
   },{passive:false})
   scene.oncontextmenu=e=>e.preventDefault()
-  document.addEventListener('mousemove',e=>{
-    if(captured()&&!$('panel').open&&(e.movementX||e.movementY))look(e.movementX,e.movementY,true)
-  })
-  document.addEventListener('pointerlockerror',fallback)
+  function lockedMove(e){
+    if(!captured()||$('panel').open)return
+    const {movementX:dx,movementY:dy,timeStamp}=e
+    if(!dx&&!dy)return
+    // Raw updates precede coalesced mousemoves. Use just one stream per
+    // lock, falling back to mousemove until we see real relative motion.
+    if(e.type==='pointerrawupdate'){
+      if(e.pointerType!=='mouse')return
+      rawMotion=true
+    }else if(rawMotion)return
+    if(performance.now()-timeStamp>150)return
+    // A recenter after capture or a pause can arrive as a single
+    // screen-sized delta. Don't limit continuous turns or queue a catch-up.
+    const resumed=timeStamp-lastMotion>150
+    lastMotion=timeStamp
+    if(resumed&&Math.max(Math.abs(dx),Math.abs(dy))>256)return
+    look(dx,dy,true)
+  }
+  document.addEventListener('mousemove',lockedMove)
+  // A rejected raw request also fires an error event, sometimes after
+  // the regular request has started. Only legacy requests need the event.
+  document.addEventListener('pointerlockerror',()=>{if(pending?.legacy)fallback(pending)})
   document.addEventListener('pointerlockchange',()=>{
     const requested=pending
-    pending=false;reset()
+    pending=null;rawMotion=false;lastMotion=-Infinity;reset()
     if(captured()){
       if(!requested||$('panel').open||document.hidden){leave();return}
+      document.addEventListener('pointerrawupdate',lockedMove)
       ui.notice('Mouse look · Esc for cursor')
-    }else walk.stop()
+    }else{
+      document.removeEventListener('pointerrawupdate',lockedMove)
+      walk.stop()
+    }
     indicator()
   })
   stick.onpointerdown=e=>{

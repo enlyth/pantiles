@@ -125,12 +125,54 @@ try{
   await pg.keyboard.press('m')
   await pg.locator('#places button').first().click()
   assert((await pos(pg))[0]<-20)
+  await pg.evaluate(()=>{
+    const scene=document.getElementById('scene')
+    window.dragCaptures=0
+    scene.setPointerCapture=id=>{
+      dragCaptures++
+      return Element.prototype.setPointerCapture.call(scene,id)
+    }
+  })
   await pg.mouse.click(330,380)
   await pg.waitForFunction(()=>pantiles.captured)
+  assert.equal(await pg.evaluate(()=>window.dragCaptures),0,'No drag capture before pointer lock')
+  await pg.evaluate(()=>delete document.getElementById('scene').setPointerCapture)
   await pg.mouse.move(540,480,{steps:5})
   const pitch=await pg.evaluate(()=>pantiles.camera.rotation.x)
   assert(pitch<.05)
   assert(await pg.evaluate(()=>document.pointerLockElement===document.getElementById('scene')))
+  // Sprint with small mouse deltas across multiple full revolutions.
+  // Check every frame so an intermittent lock followed by a catch-up fails.
+  await pg.keyboard.down('Shift');await pg.keyboard.down('w')
+  try{
+    await pg.evaluate(async()=>{
+      const {camera}=pantiles,scene=document.getElementById('scene')
+      const sample=movementX=>new PointerEvent('pointerrawupdate',{pointerType:'mouse',bubbles:true,movementX})
+      const move=dx=>scene.dispatchEvent(sample(dx))
+      const next=()=>new Promise(requestAnimationFrame)
+      await next()
+      let expected=camera.rotation.y
+      const check=()=>{
+        if(!pantiles.captured||Math.abs(camera.rotation.y-expected)>1e-7)throw Error('Unexpected turn during sprint')
+      }
+      for(let frame=0;frame<100;frame++){
+        for(let i=0;i<16;i++)move(4)
+        expected-=64*.0021
+        if(frame%10===9)scene.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,movementX:640}))
+        await next()
+        check()
+      }
+      const stale=sample(-60)
+      await new Promise(resolve=>setTimeout(resolve,200))
+      scene.dispatchEvent(stale)
+      move(-1024)
+      check()
+      move(-3)
+      expected+=3*.0021
+      await next()
+      check()
+    })
+  }finally{await pg.keyboard.up('w');await pg.keyboard.up('Shift')}
   await pg.keyboard.press('Escape')
   await pg.waitForFunction(()=>!pantiles.captured)
   // A denied lock (e.g. just after Esc) must never turn ordinary cursor
@@ -151,9 +193,29 @@ try{
     await pg.mouse.up()
   }
   assert(facing-await yaw()>Math.PI*2)
-  await pg.evaluate(()=>delete document.getElementById('scene').requestPointerLock)
+  // On platforms without raw input the first rejection may also send
+  // pointerlockerror while the second request is in flight.
+  await pg.evaluate(()=>{
+    const scene=document.getElementById('scene')
+    window.lockAttempts=[]
+    scene.requestPointerLock=options=>{
+      lockAttempts.push(!!options?.unadjustedMovement)
+      if(options?.unadjustedMovement)return Promise.reject(new DOMException('Unsupported','NotSupportedError'))
+      return Promise.resolve().then(()=>{
+        document.dispatchEvent(new Event('pointerlockerror'))
+        return Element.prototype.requestPointerLock.call(scene)
+      })
+    }
+  })
   await pg.keyboard.press('Space')
   await pg.waitForFunction(()=>pantiles.captured)
+  assert.deepEqual(await pg.evaluate(()=>window.lockAttempts),[true,false])
+  await pg.evaluate(()=>{
+    const before=pantiles.camera.rotation.y
+    document.dispatchEvent(new MouseEvent('mousemove',{movementX:5}))
+    if(Math.abs(pantiles.camera.rotation.y-before+5*.0021)>1e-7)throw Error('Mouse fallback after recapture')
+  })
+  await pg.evaluate(()=>delete document.getElementById('scene').requestPointerLock)
   await pg.keyboard.press('h')
   await pg.waitForFunction(()=>!pantiles.captured&&document.querySelector('#panel').open)
   await snap(pg,'settings')
