@@ -220,7 +220,7 @@ try{
   await pg.waitForFunction(()=>!pantiles.captured&&document.querySelector('#panel').open)
   await snap(pg,'settings')
   // Both faster paths must use exactly the same drawing buffer as High.
-  // Draw twice at each location to exercise reuse and layer transitions.
+  // Cover small movements and jumps between outdoor and indoor views.
   let highSize
   for(const mode of ['high','fast','turbo','high']){
     await pg.selectOption('#quality',mode)
@@ -236,6 +236,25 @@ try{
     highSize??=size
     assert(size[0]>0&&size[1]>0&&size[2]===0)
     assert.deepEqual(size,highSize)
+    if(mode==='turbo')await pg.evaluate(()=>{
+      // Freeze the simulation in this task. Walking sideways while turning
+      // must reveal the same surfaces as arriving at the final pose directly.
+      const {renderer,view,draw}=pantiles
+      const gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
+      const a=new Uint8Array(w*h*4),b=new Uint8Array(a.length)
+      const read=buffer=>gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
+      for(const [x,z,yaw,pitch] of [[99,17,2.53,.115],[31.8,-8.55,3.035,.045],[68.95,2.87,2.83,.145]]){
+        view(x-.22,z+.17,yaw-.025,pitch);draw()
+        view(x,z,yaw,pitch);draw();read(a)
+        // Force a full pass, then restore ordinary visibility at the same eye.
+        draw(false);draw();read(b)
+        let changed=0
+        for(let i=0;i<a.length;i+=4){
+          if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>90)changed++
+        }
+        if(changed>w*h*.0001)throw Error('Turbo motion changed '+changed+' pixels at '+[x,z])
+      }
+    })
   }
   await pg.selectOption('#quality','low')
   assert(await pg.locator('#quality-note').isVisible())

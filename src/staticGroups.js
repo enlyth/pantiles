@@ -23,20 +23,38 @@ function instanceGroup(world,parts,replaced){
   }
   mesh.boundingSphere=mesh.boundingBox.getBoundingSphere(new T.Sphere())
   world.add(mesh)
-  const counts=new Uint32Array(parts.length)
-  return ()=>{
+  // Precompute views into the original, immutable instance data. In Turbo
+  // discard whole occluded runs, including gaps between two visible runs.
+  // Preserve the original order so depth ties resolve identically.
+  const runs=[]
+  for(const part of parts){
+    const {o,children}=part
+    if(!children){
+      runs.push({o})
+      continue
+    }
+    for(const child of children){
+      const {start,count}=child
+      const slice=(attr,k)=>attr.array.subarray(start*k,(start+count)*k)
+      runs.push({o,child,matrices:slice(o.instanceMatrix,16),colors:slice(o.instanceColor,3)})
+    }
+  }
+  const counts=new Uint32Array(runs.length)
+  return shown=>{
     let changed=false,count=0
-    for(let i=0;i<parts.length;i++){
-      const {o}=parts[i]
-      const n=o.visible?(o.count??1):0
+    for(let i=0;i<runs.length;i++){
+      const {o,child,matrices,colors}=runs[i]
+      let n=0
+      if(o.visible){
+        if(!child)n=o.count??1
+        else if(child.start<o.count&&(!shown||shown(child)))n=child.count
+      }
       if(counts[i]!==n){changed=true;counts[i]=n}
       if(!n)continue
       if(changed){
         if(o.isInstancedMesh){
-          // Full source buffers always fit. A shortened run's unused
-          // tail will be overwritten by the next tile or outside count.
-          mesh.instanceMatrix.array.set(o.instanceMatrix.array,count*16)
-          mesh.instanceColor.array.set(o.instanceColor.array,count*3)
+          mesh.instanceMatrix.array.set(matrices??o.instanceMatrix.array,count*16)
+          mesh.instanceColor.array.set(colors??o.instanceColor.array,count*3)
         }else mesh.setMatrixAt(count,o.matrixWorld)
       }
       count+=n
@@ -86,7 +104,7 @@ function groupInstances(world,items,replaced){
   for(const parts of groups.values()){
     if(parts.length>1)flush.push(instanceGroup(world,parts,replaced))
   }
-  return ()=>{for(const update of flush)update()}
+  return shown=>{for(const update of flush)update(shown)}
 }
 
 // The geometry produced by batch() already uses world coordinates.

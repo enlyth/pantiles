@@ -8,8 +8,6 @@ import {batch} from './batch.js'
 import {mountActions} from './actions.js'
 import {upperRoom} from './upperRoom.js'
 import {brickwork} from './brickwork.js'
-import {distantView} from './distantView.js'
-import {enclosure} from './venues.js'
 import {finish} from './finish.js'
 import {visibility} from './visibility.js'
 import {reflections} from './pubMirror.js'
@@ -48,7 +46,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
-let distanceLayer,staticScene,lighting,filterScene,reflect,budget
+let staticScene,lighting,filterScene,reflect,budget
 const economy=()=>mobile||quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
 export async function setTime(time){
   await lighting.set(time)
@@ -90,7 +88,7 @@ async function buildScene(ready){
     if(material.userData.sash)upperRoom(material)
   }
   scene.add(staticScene)
-  filterScene=visibility(staticScene,{props,fast,economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
+  filterScene=visibility(staticScene,{props,fast,turbo:()=>quality==='turbo',economy,adaptive:()=>quality==='auto',trim:!window.pantilesCapture,
     multi:!mobile&&!window.pantilesCapture&&renderer.extensions.has('WEBGL_multi_draw')})
   reflect=reflections(renderer,scene,staticScene,filterScene)
   return route
@@ -264,23 +262,15 @@ export function draw(occlusion=true,temporal=false){
   // sees only one room. Keep the first colour frame on the same visibility
   // rules as the next, including after changing light or graphics quality.
   if(renderer.shadowMap.needsUpdate){
-    distanceLayer?.reset()
     temporal=false
     filterScene.reveal()
     lighting.renderShadows()
   }
   const mirror=reflect(camera,economy())
-  const cached=quality==='turbo'&&renderer.extensions.has('EXT_color_buffer_float')&&
-    occlusion&&!mirror&&enclosure(camera.position.x,camera.position.z)<.15
-  if(cached){
-    distanceLayer??=distantView(renderer,scene,staticScene,camera,filterScene)
-    distanceLayer.render()
-  }else{
-    distanceLayer?.reset(quality!=='turbo')
-    filterScene(camera,occlusion)
-  }
+  // Always submit current geometry. A previous frame cannot supply
+  // the surfaces newly revealed behind railings, columns or pedestrians.
+  filterScene(camera,occlusion)
   moving=mirror||filterScene.animated(camera.position)
-  try{composite(scene,lighting.expose(camera.position),economy(),temporal)}
-  finally{if(cached)distanceLayer.end()}
+  composite(scene,lighting.expose(camera.position),economy(),temporal)
 }
 resize()

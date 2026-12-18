@@ -174,7 +174,7 @@ export function movingVisibility(){
   return camera=>{project(camera);return canSee}
 }
 
-export function visibility(world,{props,trim=true,multi=false,economy=()=>false,adaptive=()=>false,fast=()=>false}={}){
+export function visibility(world,{props,trim=true,multi=false,economy=()=>false,adaptive=()=>false,fast=()=>false,turbo=()=>false}={}){
   world.updateMatrixWorld(true)
   const view=streetView(trim?masonry(world):[]),{rooms}=view
   const holder=box=>rooms.find(r=>r.shell.containsBox(box)&&r.encloses(box))
@@ -219,12 +219,7 @@ export function visibility(world,{props,trim=true,multi=false,economy=()=>false,
     if(o.isInstancedMesh)o.count=end
     else o.geometry.setDrawRange(start,end-start)
   }
-  // Between captures the partition stays fixed in world space. The first
-  // near pass hides the entire far set. Subsequent passes only revisit
-  // nearby tiles, even on a turn. Mirrors and shadow passes invalidate it.
-  let previousLayer
-  const subset=[]
-  const filter=(camera,enable,include)=>{
+  const filter=(camera,enable)=>{
     const p=camera.position
     const quick=trim&&fast()&&!camera.view?.enabled
     if(enable)view.project(camera,quick)
@@ -241,16 +236,12 @@ export function visibility(world,{props,trim=true,multi=false,economy=()=>false,
     function fine(part){
       return part.box.distanceToPoint(p)<threshold&&shown(part)
     }
-    const reuse=include&&previousLayer===include
-    previousLayer=include
-    if(!reuse)subset.length=0
-    for(const item of reuse?subset:items){
+    const compact=quick&&enable&&turbo()
+    for(const item of items){
       const {o,sphere,range,lowRange,autoRange,children,blades}=item
-      const keep=!include||reuse||include(item)
-      if(include&&!reuse&&keep)subset.push(item)
       const distance2=sphere.center.distanceToSquared(p)
       const test=quick&&item.detail?fine:shown
-      const visible=keep&&distance2<(low?lowRange:auto?autoRange:range)&&test(item)
+      const visible=distance2<(low?lowRange:auto?autoRange:range)&&test(item)
       if(!o){showSurface(item,visible,test);continue}
       o.visible=visible
       if(!visible)continue
@@ -278,12 +269,11 @@ export function visibility(world,{props,trim=true,multi=false,economy=()=>false,
       if(!o.isInstancedMesh)while(first<last&&!test(children[first]))first++
       span(item,children[first].start,children[last].start+children[last].count)
     }
-    flushInstances?.()
+    flushInstances?.(compact?shown:null)
   }
   filter.animated=({x,z})=>foliage.some(isVisible)||x>71&&z<14&&water.some(isVisible)
   function isVisible(o){return o.visible}
   filter.reveal=()=>{
-    previousLayer=undefined
     filterProps?.()
     for(const item of items){
       if(!item.o){showSurface(item,true);continue}
