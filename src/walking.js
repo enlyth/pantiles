@@ -9,10 +9,11 @@ const angle=r=>Math.atan2(sin(r),cos(r))
 const down=(keys,k)=>Number(keys.has(k))
 const screen=new T.Vector3(),ray=new T.Raycaster()
 
-export function walker(camera,route,prefs,ui){
+export function walker(camera,route,prefs,ui,people=[]){
   const p=camera.position,r=camera.rotation
   const velocity=new T.Vector2(),head=gait(camera,prefs,route.clearance)
   const keys=new Set(),stick=new T.Vector2()
+  const nearby=[]
   let trail=null,landing=null,manualLook=0,footing=0
   function cancel(){
     trail=landing=null
@@ -103,14 +104,14 @@ export function walker(camera,route,prefs,ui){
   // unchecked endpoint would slow people passing a raised shop window.
   function stride(dx,dz){
     const {x,z}=p
-    route.move(p,dx,dz)
+    route.move(p,dx,dz,nearby)
     const step=hypot(p.x-x,p.z-z)
     if(step<.0001)return
     const grade=Math.abs(ground(p.x,p.z)-ground(x,z))/step
     if(grade<=.14)return
     const pace=Math.max(.32,1/hypot(1,(grade-.14)*4.63))
     p.x=x;p.z=z
-    route.move(p,dx*pace,dz*pace)
+    route.move(p,dx*pace,dz*pace,nearby)
   }
   function advance(dt,speed){
     const t=trail,{way,name,pose}=t
@@ -165,6 +166,12 @@ export function walker(camera,route,prefs,ui){
     const turn=down(keys,'ArrowLeft')-down(keys,'ArrowRight')
     if(turn)look(-turn*dt,0,1.71*prefs.sensitivity/100)
     const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.65:2.04)*prefs.speed/100
+    // One shortlist covers all substeps, including a sprint on a long
+    // frame. Ignore guests on the floor above or below a staircase.
+    nearby.length=0
+    if(prefs.people)for(const q of people){
+      if(Math.abs(q.x-x)<1.5&&Math.abs(q.z-z)<1.5&&Math.abs(q.y-(p.y-eye))<1)nearby.push(q)
+    }
     if(trail&&(side||forward))cancel()
     if(trail){
       advance(dt,speed)

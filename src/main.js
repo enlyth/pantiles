@@ -243,7 +243,7 @@ async function start(){
     const addPerson=await models
     if(addPerson)people=townLife(town,paths,addPerson,sound.passingStep,tabby.position)
   })
-  walk=walker(camera,route,prefs,ui)
+  walk=walker(camera,route,prefs,ui,people?.bodies)
   pointer=gestures(walk,prefs,ui)
   refreshMap=makePlan(camera,route,travel)
   controls()

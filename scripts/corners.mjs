@@ -39,3 +39,18 @@ for(const box of boxes){
   }
 }
 console.log({paths,count,minProgress})
+
+// The visitor can run into a pedestrian head-on, glance past their
+// shoulder or step away if the people setting changed mid-stride.
+const person={x:0,z:0},people=[person],p={x:-1,z:0}
+route.move(p,2,0,people)
+assert(Math.abs(p.x+.495)<1e-7)
+route.move(p,.3,.3,people)
+assert(p.z>.28&&Math.hypot(p.x,p.z)>=.495-1e-7)
+person.x=p.x+.1
+person.z=p.z
+const start=p.x
+route.move(p,-.6,0,people)
+assert(Math.abs(p.x-start+.6)<1e-7)
+route.move(p,1,0)
+assert(p.x>person.x)

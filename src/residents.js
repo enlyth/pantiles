@@ -62,6 +62,10 @@ export function townLife(scene,route,addPerson,onStep,cat){
   counterGuests(parent,addPerson,tables)
   const seatedGuests=customers(parent,addPerson,tables)
   const walkers=pedestrians(parent,route,addPerson,onStep,cat)
+  // Seat origins are fixed in their table's local space. Keep live references
+  // to walkers even when the camera faces away and their rigs are culled.
+  const seats=tables.flatMap(({root})=>root.children.map(seat=>seat.getWorldPosition(new T.Vector3())))
+  tick.bodies=[...walkers.positions,...seats]
   function tick(dt,camera,time,prefs){
     parent.visible=prefs.people&&!window.pantilesCapture
     const dining=parent.visible&&seatedGuests(dt,camera,time,prefs.reduce)

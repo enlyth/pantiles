@@ -1,7 +1,7 @@
 // Collision and path finding share the same obstacles. A circular footprint
 // slides around corners and allows the narrow bandstand and pub stairs.
 const {abs,ceil,floor,round,min,max,hypot}=Math
-const radius=.235,cellSize=3
+const radius=.235,personRadius=.26,cellSize=3
 function separation(x,z,b){
   const a=x-b.x,d=z-b.z
   if(b.r!==undefined)return Math.sqrt(a*a+d*d)-b.r
@@ -79,8 +79,11 @@ function obstacles(bounds,discs){
     if(distance<1e-12)return
     fraction=t;nx=a/distance;nz=d/distance
   }
-  function sweep(x,z,dx,dz){
+  function sweep(x,z,dx,dz,people){
     fraction=1
+    // People move between frames. Only the visitor's step tests them,
+    // leaving the shared path grid and the pedestrians' own routes intact.
+    if(people)for(const q of people)circle(x-q.x,z-q.z,dx,dz,radius+personRadius)
     const reach=abs(dx)+abs(dz)
     for(const b of nearby(x,z)){
       const a=x-b.x,d=z-b.z
@@ -116,12 +119,12 @@ function obstacles(bounds,discs){
       }
     }
   }
-  function move(p,dx,dz){
+  function move(p,dx,dz,people){
     const steps=max(1,ceil(hypot(dx,dz)/.058))
     for(let i=0;i<steps;i++){
       let vx=dx/steps,vz=dz/steps
       for(let contact=0;contact<5&&vx*vx+vz*vz>1e-18;contact++){
-        sweep(p.x,p.z,vx,vz)
+        sweep(p.x,p.z,vx,vz,people)
         p.x+=vx*fraction;p.z+=vz*fraction
         if(fraction===1)break
         const normal=vx*nx+vz*nz
