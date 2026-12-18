@@ -130,8 +130,28 @@ try{
   await pg.mouse.move(540,480,{steps:5})
   const pitch=await pg.evaluate(()=>pantiles.camera.rotation.x)
   assert(pitch<.05)
+  assert(await pg.evaluate(()=>document.pointerLockElement===document.getElementById('scene')))
   await pg.keyboard.press('Escape')
   await pg.waitForFunction(()=>!pantiles.captured)
+  // A denied lock (e.g. just after Esc) must never turn ordinary cursor
+  // movement into bounded mouse look. Repeated drags can turn a full circle.
+  await pg.evaluate(()=>{
+    document.getElementById('scene').requestPointerLock=()=>Promise.reject(new DOMException('Denied','NotAllowedError'))
+  })
+  await pg.mouse.click(330,380)
+  const yaw=()=>pg.evaluate(()=>pantiles.camera.rotation.y)
+  const facing=await yaw()
+  await pg.mouse.move(1100,380)
+  assert.equal(await yaw(),facing)
+  assert(await pg.evaluate(()=>!pantiles.captured&&document.getElementById('aim').hidden&&!document.body.classList.contains('captured')))
+  for(let i=0;i<3;i++){
+    await pg.mouse.move(100,380)
+    await pg.mouse.down()
+    await pg.mouse.move(1250,380,{steps:4})
+    await pg.mouse.up()
+  }
+  assert(facing-await yaw()>Math.PI*2)
+  await pg.evaluate(()=>delete document.getElementById('scene').requestPointerLock)
   await pg.keyboard.press('Space')
   await pg.waitForFunction(()=>pantiles.captured)
   await pg.keyboard.press('h')

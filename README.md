@@ -37,7 +37,7 @@ Listen near the outdoor tables or inside the Sussex Arms. The pub and café each
 
 The [pigeon rig](src/pigeonRig.js) adds a skeleton and articulated flight feathers to [Mint’s City Pigeon](https://mint.gg/free-3d-models/city-pigeon) (CC0). The packed mesh and texture are included. To regenerate them, download the original GLB and run `node scripts/pigeon.mjs path/to/city-pigeon.glb`.
 
-- **Click once** in the scene for first-person mouse look. Move the mouse freely to turn. **Esc** releases the cursor and stops any guided walk. **Space** toggles mouse capture.
+- **Click once** in the scene for first-person mouse look. Move the mouse freely to turn. **Esc** releases the cursor and stops any guided walk. **Space** toggles mouse capture. If the browser refuses capture, drag to turn and click again to retry.
 - Walk with **W A S D** and hold **Shift** to sprint. The arrow keys also move and turn.
 - Aim the central dot at the paving and press **E** or click to walk there. With the cursor free, use **Shift + click** on the ground.
 - Press **M** for the map. Use **Pubs & bars** or **Shops & cafés** to preview the rooms. Choose **Walk to** and select **Inside Sussex Arms** for a guided walk via Coach and Horses Passage and the glazed lobby. Select **Beer garden** from the bar to walk out of the rear room. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.

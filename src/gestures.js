@@ -55,23 +55,22 @@ export function preferences(refresh){
 
 export function gestures(walk,prefs,ui){
   const scene=$('scene'),stick=$('stick'),points=new Map()
-  let stickID=null,free=false,pending=false
-  const captured=()=>free||document.pointerLockElement===scene
+  let stickID=null,pending=false
+  const captured=()=>document.pointerLockElement===scene
   function indicator(){
     document.body.classList.toggle('captured',captured())
     $('aim').hidden=!captured()
   }
   function leave(){
-    pending=false;free=false
-    if(document.pointerLockElement===scene)document.exitPointerLock()
+    pending=false
+    if(captured())document.exitPointerLock()
     indicator();reset()
   }
   function fallback(){
     if(!pending)return
     pending=false
-    if($('panel').open)return
-    free=true;indicator()
-    ui.notice('Mouse look · Esc for cursor')
+    if(!$('panel').open&&!captured())ui.notice(scene.requestPointerLock?
+      'Drag to look around · Click to retry mouse capture':'Drag to look around')
   }
   function capture(){
     if(pending||captured())return
@@ -114,28 +113,31 @@ export function gestures(walk,prefs,ui){
     if(e.button!==0)return
     if(e.pointerType==='mouse'){
       e.preventDefault()
-      if(captured())aim()
-      else if(e.shiftKey){ui.interact();walk.walkTo(e.clientX,e.clientY)}
-      else capture()
-      return
+      if(captured()){aim();return}
+      if(e.shiftKey){ui.interact();walk.walkTo(e.clientX,e.clientY);return}
     }
+    // Keep the press available for dragging if the browser refuses lock.
+    // A successful lock releases pointer capture and clears the drag.
     scene.setPointerCapture(e.pointerId)
     points.set(e.pointerId,{x:e.clientX,y:e.clientY,total:0,t:performance.now()})
+    if(e.pointerType==='mouse'){capture();return}
     if(points.size>1)for(const p of points.values())p.total=999
     scene.style.cursor='grabbing';ui.interact()
   }
   scene.onpointermove=e=>{
     const p=points.get(e.pointerId)
-    if(!p)return
+    if(!p||captured())return
     const d=points.size===2?pinch():0
     const dx=e.clientX-p.x,dy=e.clientY-p.y
     p.total+=hypot(dx,dy);p.x=e.clientX;p.y=e.clientY
-    if(points.size===1)look(dx,dy,false)
+    if(e.pointerType==='mouse'){
+      if(!pending){scene.style.cursor='grabbing';look(dx,dy,true)}
+    }else if(points.size===1)look(dx,dy,false)
     else if(d){setZoom(getZoom()*pinch()/d);ui.refresh()}
   }
   scene.onpointerup=e=>{
     const p=points.get(e.pointerId)
-    if(p&&p.total<6&&performance.now()-p.t<500&&!walk.walkTo(e.clientX,e.clientY))walk.cancel()
+    if(p&&e.pointerType!=='mouse'&&p.total<6&&performance.now()-p.t<500&&!walk.walkTo(e.clientX,e.clientY))walk.cancel()
     release(e)
   }
   function release(e){
@@ -155,9 +157,10 @@ export function gestures(walk,prefs,ui){
   })
   document.addEventListener('pointerlockerror',fallback)
   document.addEventListener('pointerlockchange',()=>{
-    pending=false;free=false;reset()
-    if(document.pointerLockElement===scene){
-      if($('panel').open||document.hidden){leave();return}
+    const requested=pending
+    pending=false;reset()
+    if(captured()){
+      if(!requested||$('panel').open||document.hidden){leave();return}
       ui.notice('Mouse look · Esc for cursor')
     }else walk.stop()
     indicator()
