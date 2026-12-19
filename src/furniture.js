@@ -1,3 +1,4 @@
+import {cover} from './shelter.js'
 // Upper and Lower Walk street furniture. Local front is +Z. All dimensions in metres.
 import * as T from 'three'
 import {artCanvas} from './mobile.js'
@@ -809,6 +810,7 @@ export function bandstand(shadeDeck){
   }
   octagon(g,white,4.11,2.983,1.397,3.353,.18)
   octagon(g,cream,4.134,3.004,1.413,3.533,.051)
+  cover(g,clippedRect(4.134,3.004,1.413))
   box(g,cream,0,3.35,0,3.589,.041,2.749)
   const lens=new T.MeshStandardMaterial({color:0xffefcf,emissive:0xffd08d})
   lens.userData.light='sconce'

@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {roomZones,zoneShader} from './roomZones.js'
+import {shopLight} from './shopHours.js'
 import {loadFields} from './loadLighting.js'
 import {street,atlasSize,mobileAtlasSize} from './lightVolumes.js'
 import {smallLighting,mobile} from './mobile.js'
+import {liveLight} from './liveLight.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
@@ -21,12 +23,12 @@ export const times={
   dusk:{title:'Dusk',texture:'./lighting/dusk.hdr',sun:[-.86,.445,-.247],key:0x9cb7ff,strength:0,
     light:[.32,.54,1.08],bounce:[0,0,0],haze:0x6f859e,fog:.006,sky:[.058,.102,.237],
     elevation:20.6,scatter:.103,exposure:1.46,glow:1.58,indoor:1,brightness:.104},
-  night:{title:'Night',texture:'./lighting/night.hdr',sun:[-.927,.363,-.124],key:0xadcaff,strength:.16,
-    light:[.082,.141,.261],bounce:[0,0,0],haze:0x1e2942,fog:.0072,sky:[.015,.026,.048],
+  night:{title:'Night',texture:'./lighting/night.hdr',sun:[-.927,.363,-.124],key:0xadcaff,strength:.095,
+    light:[.054,.091,.164],bounce:[0,0,0],haze:0x141e30,fog:.0072,sky:[.0075,.013,.024],
     elevation:13.88,scatter:.126,exposure:1.47,glow:1.49,indoor:.96,brightness:.046},
-  overcast:{title:'After rain',texture:'./lighting/overcast.hdr',sun:[-.60,.573,.56],key:0xfff3e1,strength:0,
-    light:[3.27,3.75,4.4],bounce:[0,0,0],haze:0xb4c3cf,fog:.0067,sky:[1.17,1.25,1.3],
-    elevation:34.8,scatter:.035,exposure:1.17,glow:.34,indoor:.38,brightness:.35}
+  overcast:{title:'Overcast',texture:'./lighting/overcast.hdr',sun:[-.60,.573,.56],key:0xfff3e1,strength:0,
+    light:[2.05,2.31,2.7],bounce:[0,0,0],haze:0x95a5b4,fog:.0067,sky:[.42,.48,.54],
+    elevation:34.8,scatter:.035,exposure:1.17,glow:.34,indoor:.38,brightness:.266}
 }
 const presets=Object.keys(times)
 const skies=new Map()
@@ -36,7 +38,7 @@ function loadSky(time){
       t.wrapS=T.RepeatWrapping
       t.mapping=T.UVMapping
       return t
-    }))
+    }).catch(error=>{skies.delete(time);throw error}))
   }
   return skies.get(time)
 }
@@ -47,11 +49,14 @@ export function hearthLight(seconds){
 }
 const fieldUniforms={
   ...beamUniforms,...roomZones(),
-  hearthPulse,
+  hearthPulse,concert:{value:1},
   lightField:{value:null},roomField:{value:null},
   skyFactor:{value:new T.Vector3()},solarFactor:{value:new T.Vector3()},
   moon:{value:0},lampFactor:{value:0},ambientFloor:{value:.17},eveningFactor:{value:0},
 }
+// Moving precipitation samples the same street lamps and skylight as the paving.
+export const weatherLight={lightField:fieldUniforms.lightField,
+  skyFactor:fieldUniforms.skyFactor,lampFactor:fieldUniforms.lampFactor}
 function lightTexture(data,x,y,z){
   const t=new T.Data3DTexture(data,x,y,z)
   t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=t.magFilter=T.LinearFilter
@@ -79,7 +84,7 @@ vec3 roomCoord(vec3 p,vec3 origin,vec3 size,vec3 corner){
   return (texel+corner)/(stride*vec3(textureSize(roomField,0)));
 }
 uniform vec3 skyFactor,solarFactor;
-uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse,moon;
+uniform float ambientFloor,lampFactor,eveningFactor,hearthPulse,moon,concert;
 ${zoneShader}
 vec4 readField(vec3 p) {
   vec3 grid=2.*(p-vec3(${street.origin}));
@@ -95,14 +100,20 @@ const indirect=`
   vec4 field=readField(wp+wn*.305);
   vec3 testPoint=wp+wn*.114;
   int zone=roomIndex(testPoint);
-  float indoor=0.;
+  float indoor=0.,roomPower=1.;
   vec3 tint=vec3(1.,.607,.328);
   vec3 arrival=vec3(0.);
   float roomAO=1.;
   if(zone>0)indoor=smoothstep(-.055,.235,roomInset(testPoint,zone));
+  if(zone>atlasRooms){
+    field.w*=mix(1.,roomRow(zone,2).w,indoor);
+    indoor=0.;
+  }
   if(indoor>0.){
     vec4 origin=roomRow(zone,0),dims=roomRow(zone,1);
-    vec3 uvw=roomCoord(wp+wn*.084,origin.xyz,dims.xyz,roomRow(zone,2).xyz);
+    vec4 slot=roomRow(zone,2);
+    roomPower=slot.w;
+    vec3 uvw=roomCoord(wp+wn*.084,origin.xyz,dims.xyz,slot.xyz);
     tint=vec3(1.,origin.w,dims.w);
     // Fixed gel washes above the low stage at 70–72. The room bake
     // supplies the intensity and occlusion, these only colour the lamps.
@@ -123,6 +134,9 @@ const indirect=`
     arrival=indoor*(2.*detail.rgb-1.);
     roomAO=mix(1.,.43+.634*detail.w,indoor);
   }
+  #ifdef STANDARD
+    totalEmissiveRadiance*=mix(1.,roomPower,indoor);
+  #endif
   float skyAccess=field.x;
   float groundGlow=mix(field.y,field.z,eveningFactor);
   vec3 skyLight=skyFactor*(.15+pow(skyAccess,.81)*.93)*(.8+.29*wn.y);
@@ -133,7 +147,7 @@ const indirect=`
   vec3 stageFill=vec3(0.);
   // On jazz evenings a pair of coloured washes meet below the bandstand
   // canopy. Keep the practical spill along the path and stairs amber.
-  if(power>1.&&wp.x>-37.12&&wp.x<-27.92&&wp.z>3.31&&wp.z<10.51&&wp.y>2.51){
+  if(concert>0.&&power>1.&&wp.x>-37.12&&wp.x<-27.92&&wp.z>3.31&&wp.z<10.51&&wp.y>2.51){
     vec2 stage=wp.xz-vec2(-32.52,6.91);
     vec2 edge=abs(stage);
     float apron=max(max(edge.x-3.78,edge.y-2.50),.708*(edge.x+edge.y-5.42));
@@ -153,10 +167,13 @@ const indirect=`
   // pick out tread tops. Keep the vertical risers and shop walls darker.
   #ifdef PAVING
     float upward=max(0.,wn.y);
-    skyLight+=moon*vec3(.094,.119,.164)*upward*(.63+.37*skyAccess);
+    skyLight+=moon*vec3(.122,.158,.226)*upward*(.63+.37*skyAccess);
     power*=1.+moon*.48*upward;
   #endif
-  vec3 practical=lampColor*field.w*mix(power,1.17,indoor)*wrap+stageFill;
+  #ifdef DISPLAY_ROOM
+    power*=displayPower;
+  #endif
+  vec3 practical=lampColor*field.w*mix(power,1.17*roomPower,indoor)*wrap+stageFill;
   if(indoor>0.&&wp.z>61.&&wp.x< -17.){
     vec3 fire=wp-vec3(-29.51,.161,68.677);
     float d2=dot(fire,fire);
@@ -174,10 +191,11 @@ const indirect=`
     #ifdef STREET_GLASS
       vec3 skyLobe=skyFactor*(.078+.28*skyAccess)+.12*practical;
       if(material.roughness<.56){
-        vec3 mirror=streetReflection(wp,wn,material.roughness);
         #ifdef PAVING
+          vec3 mirror=pavingReflection(wp,wn,material.roughness);
           float strength=mix(.62,1.15,glassFactor);
         #else
+          vec3 mirror=streetReflection(wp,wn,material.roughness);
           float strength=mix(.74,2.91,glassFactor);
         #endif
         radiance=mix(mirror*strength,skyLobe,smoothstep(.35,.56,material.roughness));
@@ -201,10 +219,16 @@ const indirect=`
 `
 function applyField(m,glass){
   const original=m.onBeforeCompile,oldKey=m.customProgramCacheKey()
-  m.customProgramCacheKey=()=>oldKey+(glass?'local-reflections':'field')
+  const retail=['pendant','display'].includes(m.userData.light)
+  m.customProgramCacheKey=()=>oldKey+(glass?'local-reflections':'field')+(retail?'retail':'')
   m.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer)
     Object.assign(shader.uniforms,fieldUniforms)
+    if(retail){
+      shader.uniforms.retailPower=shopLight('shop')
+      shader.fragmentShader='uniform float retailPower;\n'+shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=retailPower;')
+    }
     if(glass){
       Object.assign(shader.uniforms,reflectionUniforms)
       shader.fragmentShader='#define STREET_GLASS\n'+reflectShader+shader.fragmentShader
@@ -214,7 +238,7 @@ function applyField(m,glass){
   }
 }
 function addSky(scene){
-  const uniforms={pano:{value:null},intensity:{value:new T.Vector3()},offset:{value:0},altitude:{value:0}}
+  const uniforms={pano:{value:null},intensity:{value:new T.Vector3()},offset:{value:0},altitude:{value:0},cloud:{value:0},raise:{value:0},nightCover:{value:0}}
   const material=new T.ShaderMaterial({
     uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:`
@@ -229,12 +253,24 @@ function addSky(scene){
     fragmentShader:`
       uniform sampler2D pano;
       uniform vec3 intensity;
-      uniform float offset,altitude;
+      uniform float offset,altitude,cloud,raise,nightCover;
       varying vec3 direction;
       void main(){
         vec3 d=normalize(direction);
         vec2 st=vec2(atan(d.z,d.x)*.159154943+offset,.5+atan(d.y*altitude,length(d.xz))*.318309886);
+        // For a low sun shift the panorama up its latitude axis instead
+        // of stretching the solar disc to the full height of the sky.
+        float latitudeShift=raise*min(1.,(1.-st.y)*2.45);
+        st.y+=latitudeShift<0.?latitudeShift*smoothstep(.5,.586,st.y):latitudeShift;
         vec3 col=texture2D(pano,st).rgb*intensity;
+        if(cloud>0.){
+          float luma=dot(col,vec3(.2126,.7152,.0722));
+          col=mix(col,min(luma,1.7)*vec3(.89,.95,1.),cloud);
+          // Keep a faint glow close to the roofs. Scale it with the night
+          // panorama so cloud cover follows the same twilight fade.
+          vec3 ceiling=intensity*mix(vec3(4.8,2.6,1.7),vec3(.8,.77,.71),smoothstep(.0,.48,d.y));
+          col=mix(col,ceiling,nightCover);
+        }
         gl_FragColor=vec4(min(col,vec3(22.,20.,18.)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -243,11 +279,16 @@ function addSky(scene){
   const dome=new T.Mesh(new T.SphereGeometry(12,32,24),material)
   dome.frustumCulled=false;dome.renderOrder=2000
   scene.add(dome)
-  return function updateSky(s,map){
+  return function updateSky(s,map,time,live){
     const [x,y,z]=s.sun
     uniforms.pano.value=map
-    uniforms.offset.value=(s===times.overcast?.4668:s===times.day?.595:s===times.dusk?.594:.6)-Math.atan2(z,x)/(Math.PI*2)
-    uniforms.altitude.value=Math.tan(s.elevation*Math.PI/180)*Math.hypot(x,z)/y
+    uniforms.offset.value=(time==='overcast'?.4668:time==='day'?.595:time==='dusk'?.594:.6)-Math.atan2(z,x)/(Math.PI*2)
+    const align=live?.altitude!=null&&(time==='day'||time==='afternoon')
+    uniforms.altitude.value=live?.altitude!=null?1:Math.tan(s.elevation*Math.PI/180)*Math.hypot(x,z)/y
+    const a=live?.altitude??0
+    uniforms.raise.value=align?(s.elevation-a)/(180*Math.min(1,(.5-a/180)*2.45)):0
+    uniforms.cloud.value=live&&time!=='overcast'?T.MathUtils.smoothstep(live.cloud,.18,.81):0
+    uniforms.nightCover.value=time==='night'?uniforms.cloud.value:0
     uniforms.intensity.value.set(...s.sky)
   }
 }
@@ -256,8 +297,10 @@ function shadeLamps(m,s){
   if(!type)return
   const k=m.userData.indoorLamp?.772:s.indoor
   if(type==='stage'){
-    m.emissive.set(s.glow>1?m.userData.gel:0xffc484)
-    m.emissiveIntensity=s.glow>1?12:.11+k*k*8
+    const concert=fieldUniforms.concert.value
+    const show=s.glow>1&&concert
+    m.emissive.set(show?m.userData.gel:0xffc484)
+    m.emissiveIntensity=show?12:concert?.11+k*k*8:.11
   }else if(type==='festoon'){
     m.color.set(0xffcf7d).multiplyScalar(.72+k*k*21)
   }else if(type==='shop'){
@@ -270,7 +313,8 @@ function shadeLamps(m,s){
       const dim=[0,.45,1,0,.1,.76][variant]||.01
       m.emissiveMap=m.map
       m.emissive.set(0xffb065)
-      m.emissiveIntensity=dim*k*k*3.6
+      const occupied=s.awake==null?1:T.MathUtils.smoothstep(s.awake,variant*.12,.38+variant*.12)
+      m.emissiveIntensity=dim*k*k*3.6*(.045+.955*occupied)
     }else{
       m.emissive.set(0xffb35b)
       if(type==='glass')m.emissiveIntensity=.21*k
@@ -318,7 +362,7 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
   sun.layers.enable(1)
   sun.shadow.camera.layers.enable(1)
   function shadows(low){
-    // At dusk and after rain the sun contributes no direct light. Keep a
+    // At dusk and under heavy cloud the sun contributes no direct light. Keep a
     // valid sampler and the same shader variants for later time changes,
     // without uploading every shadow caster on a phone's first frame.
     const empty=mobile&&sun.intensity===0
@@ -343,30 +387,38 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
   const cube=new T.WebGLCubeRenderTarget(compact?128:256,{type:hasFloat?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
   const probe=new T.CubeCamera(.18,250,cube)
   probe.position.set(32,4,-3.8)
-  const materials=new Set()
-  let current,pending
-  function apply(time,texture,reflections){
+  const materials=new Set(),stageLamps=[]
+  let current,pending,active,currentSky,liveMode=false
+  function apply(time,texture,reflections,live){
+    const s=live?liveLight(times,live):times[time]
+    const moved=!active||active.strength!==s.strength||s.strength>0&&s.sun.some((v,i)=>v!==active.sun[i])
+    const changed=time!==current
+    active=s
+    currentSky=texture
     current=time
-    const s=times[time]
-    aimSun(sun,s)
+    liveMode=!!live
+    if(moved)aimSun(sun,s)
     if(mobile)shadows(compact)
-    updateSky(s,texture)
+    updateSky(s,texture,time,live)
     sky.intensity=s.light[1]*(field?.46:.62)
-    pavingUniforms.rain.value=time==='overcast'?1:0
+    pavingUniforms.rain.value=live?.weather?.fall?Math.min(1,.65+live.weather.fall):0
     fieldUniforms.ambientFloor.value=s.brightness
     fieldUniforms.lampFactor.value=s.glow
     fieldUniforms.moon.value=time==='night'?1:0
     fieldUniforms.skyFactor.value.set(...s.light)
     fieldUniforms.solarFactor.value.set(...s.bounce)
-    fieldUniforms.eveningFactor.value=time==='day'?0:1
+    fieldUniforms.eveningFactor.value=live?.altitude!=null?1-T.MathUtils.smoothstep(live.altitude,7,30):time==='day'?0:1
     for(const m of materials)shadeLamps(m,s)
     scene.fog.color.set(s.haze);scene.fog.density=s.fog
-    renderer.toneMappingExposure=s.exposure
-    renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+    if(changed)renderer.toneMappingExposure=s.exposure
+    renderer.shadowMap.autoUpdate=false
+    if(moved)renderer.shadowMap.needsUpdate=true
     if(glass){
-      reflectionUniforms.streetViews.value?.dispose()
-      reflectionUniforms.streetViews.value=reflections
-    }else{
+      if(reflections){
+        reflectionUniforms.streetViews.value?.dispose()
+        reflectionUniforms.streetViews.value=reflections
+      }
+    }else if(changed){
       scene.environment=null
       scene.traverse(o=>o.visible=true)
       probe.update(renderer,scene)
@@ -380,6 +432,11 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
   let last=0,adjusting=false
   return {
     shadows,
+    stage(on){
+      if(fieldUniforms.concert.value===Number(on))return
+      fieldUniforms.concert.value=Number(on)
+      for(const m of stageLamps)shadeLamps(m,active)
+    },
     renderShadows(){
       const previous=renderer.getRenderTarget()
       renderer.setRenderTarget(shadowPass)
@@ -388,7 +445,7 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
     },
     get adjusting(){return adjusting},
     expose(position){
-      const s=times[current]
+      const s=active
       let exposure=s.exposure
       if(field){
         const data=fieldUniforms.lightField.value.image.data
@@ -414,27 +471,31 @@ export async function daylight(renderer,scene,compact,initial,loaded=()=>{}){
       previous.copy(position);last=now
       return s.scatter
     },
-    attach(world){
+    attach(world,live){
       world.traverse(o=>{if(o.isMesh)materials.add(o.material)})
+      for(const m of materials)if(m.userData.light==='stage')stageLamps.push(m)
       for(const m of materials)if(m.userData.paving)surfaceShader(m)
       if(field)for(const m of materials){
         if(m.isMeshStandardMaterial)applyField(m,glass)
         else if(m.isMeshLambertMaterial)applyField(m,false)
       }
-      apply(initial,map,pan)
+      apply(initial,map,pan,live)
     },
     get current(){return current},
-    async set(time){
+    async set(time,live){
       if(!presets.includes(time))return
       // Rapid presses of L must never keep several 104 MB reflection
       // sets in flight or replace the last choice with a stale result.
       pending?.abort()
-      if(time===current)return
+      if(time===current){
+        if(live||liveMode)apply(time,currentSky,null,live)
+        return
+      }
       const request=pending=new AbortController()
       const {signal}=request
       try{
         const [map,refl]=await Promise.all([loadSky(time),glass?loadGlass(time,signal):null])
-        if(!signal.aborted)apply(time,map,refl)
+        if(!signal.aborted)apply(time,map,refl,live)
       }catch(error){
         if(!signal.aborted)throw error
       }finally{

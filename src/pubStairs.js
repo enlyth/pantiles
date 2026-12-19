@@ -150,7 +150,7 @@ export function wcStair(g){
   stickers(rail,0,.776,0,true)
 }
 // The older stair at the other end of the building is a tight half-turn
-// under the cut corner by the Exchange. Retain the latched gallery gate.
+// under the cut corner by the Exchange. The rope spans the landing.
 export function forumStair(g){
   const run=.221,rise=.197,drop=12*rise,z=-.317,front=z+5*run
   const exposed=pbr('brick_wall_006',0xb89a84,.537)
@@ -195,11 +195,15 @@ export function forumStair(g){
   mesh(g,buffers(verts,index,uv),mahogany)
   // Guard the exposed edge of the short run and carry the handrail
   // continuously down the curve inside the enclosing wall.
-  const path=[[-.782,.911,front+.019],[-.782,.911-5*rise,z]]
+  // At the open side of the landing, return the short outer grip into
+  // the newel. The inner handrail still reaches the top tread.
+  const path=[[-.782,.911-5*rise,z]]
+  bar(g,mahogany,[-.899,.231,.002],[-.782,.231,.002],.033,8)
+  bar(g,mahogany,[-.782,.231,.002],path[0],.033,8)
   for(let i=1;i<=14;i++)path.push(pt(i/2,.782,.911-(5+i/2)*rise))
   path.push([.782,.911-drop,.364])
   for(let i=1;i<path.length;i++)bar(g,mahogany,path[i-1],path[i],.033,8)
-  for(const [x,y,w] of [path[0],path[1],path[8],path[15],path[16]]){
+  for(const [x,y,w] of [path[0],path[7],path[14],path[15]]){
     bar(g,brass,[x,y,w],[x*1.105,y-.099,z+(w-z)*1.102],.014,7)
   }
   timber(g,elm,.009,-(drop+.166)/2,(z+front)/2,.103,drop-.01,front-z)

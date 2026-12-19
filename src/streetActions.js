@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {box,bar,cyl,mesh,group,place,paint,PI,sin,cos} from './core.js'
 import {registerAction} from './actions.js'
+import {clockHands} from './liveClock.js'
 import {artCanvas} from './mobile.js'
 
 const ease=t=>t*t*(3-2*t)
@@ -23,44 +24,43 @@ function ratchet(ctx,to,n,duration,hz){
 }
 
 export function windClock(g){
-  const model=group(),hands=[]
-  const gold=paint(0xffcf6e,.34,.38)
+  const model=group()
+  const gold=new T.MeshStandardMaterial({color:0xffcf6e,roughness:.34,metalness:.38,
+    emissive:0xffcf6e,emissiveIntensity:0})
   for(const side of [-1,1]){
     const face=place(model,group(),side*.174,4.26,.622,side*PI/2)
-    for(const minute of [false,true]){
+    function hand(length,z){
       const shape=new T.Shape()
       shape.moveTo(-.008,-.032)
       shape.lineTo(.008,-.032);shape.lineTo(.008,.114);shape.lineTo(.016,.147)
-      shape.lineTo(0,minute?.294:.222);shape.lineTo(-.016,.147);shape.lineTo(-.008,.114)
-      const hand=mesh(face,new T.ShapeGeometry(shape),gold,0,0,minute?.005:0)
-      hands.push(hand)
+      shape.lineTo(0,length);shape.lineTo(-.016,.147);shape.lineTo(-.008,.114)
+      return mesh(face,new T.ShapeGeometry(shape),gold,0,0,z)
     }
+    clockHands(hand(.222,0),hand(.294,.005))
     cyl(face,gold,0,0,.01,.021,.021,.009,14).rotation.x=PI/2
   }
-  function set(minutes){
-    hands.forEach((hand,i)=>hand.rotation.z=-minutes*PI/(i%2?30:360))
-  }
-  let t=0,time=610,advance
-  set(time)
+  const notes=[659,523,587,392],start=.73,interval=.28
+  let t=0
   registerAction(g,{
     model,point:[0,4.26,.622],radius:.69,reach:5.4,range:64,label:'Chime the quarter',
     map:['Chime the quarter',61.24,-2.32,2.61,.6,'Pantiles Clock'],
     use({play}){
-      t=0;advance=15-time%15
+      t=0
       play((ctx,to)=>{
         ratchet(ctx,to,14,.74,1220)
-        for(const [i,hz] of [659,523,587,392].entries()){
+        for(const [i,hz] of notes.entries()){
           for(const [ratio,v] of [[1,.12],[2.01,.055],[3.12,.021]])
-            note(ctx,to,.73+.28*i,hz*ratio,1.66,v)
+            note(ctx,to,start+interval*i,hz*ratio,1.66,v)
         }
       })
     },
     update(dt,{reduce}){
       t+=dt
-      set(time+advance*ease(reduce?1:Math.min(1,t/.75)))
-      if(t<1.62)return true
-      time=(time+advance)%720
-      return false
+      // Let the hands catch the light with each note, without moving
+      // either face away from the real time.
+      const beat=(t-start)/interval
+      gold.emissiveIntensity=!reduce&&beat>=0&&beat<notes.length ? .75*(1-beat%1)**3 : 0
+      return beat<notes.length
     }
   })
 }

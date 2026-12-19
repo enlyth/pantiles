@@ -41,7 +41,7 @@ async function setup(mobile=false){
   assert.match(await pg.evaluate(()=>window.loadVersion),/^(v\d+(\.\d+)?|local-[a-z0-9]+)$/)
   assert.equal(await pg.locator('#quality').inputValue(),'turbo')
   assert.equal(await pg.evaluate(()=>pantiles.getTime()),'day')
-  assert.equal(await pg.locator('#skies [aria-pressed=true]').getAttribute('data-time'),'day')
+  assert.equal(await pg.locator('#skies [data-time][aria-pressed=true]').getAttribute('data-time'),'day')
   assert(await pg.evaluate(()=>{
     const {camera,places}=pantiles,[,x,z]=places[26]
     const direction=camera.getWorldDirection(camera.position.clone())
@@ -139,8 +139,8 @@ try{
   assert.equal(await pg.evaluate(()=>window.dragCaptures),0,'No drag capture before pointer lock')
   await pg.evaluate(()=>delete document.getElementById('scene').setPointerCapture)
   await pg.mouse.move(540,480,{steps:5})
-  const pitch=await pg.evaluate(()=>pantiles.camera.rotation.x)
-  assert(pitch<.05)
+  // A locked move can be coalesced until the next rendered frame.
+  await pg.waitForFunction(()=>pantiles.camera.rotation.x<.05,null,{timeout:3000})
   assert(await pg.evaluate(()=>document.pointerLockElement===document.getElementById('scene')))
   // Sprint with small mouse deltas across multiple full revolutions.
   // Check every frame so an intermittent lock followed by a catch-up fails.
@@ -148,6 +148,12 @@ try{
   try{
     await pg.evaluate(async()=>{
       const {camera}=pantiles,scene=document.getElementById('scene')
+      // The relative inputs below must be the only deltas for this exact
+      // angle comparison. Chromium can deliver a pending native move after
+      // pointer lock on Windows, even after mouse.move() resolves.
+      const isolate=e=>{if(e.isTrusted)e.stopImmediatePropagation()}
+      const events=['pointerrawupdate','mousemove']
+      for(const type of events)window.addEventListener(type,isolate,true)
       const sample=movementX=>new PointerEvent('pointerrawupdate',{pointerType:'mouse',bubbles:true,movementX})
       const move=dx=>scene.dispatchEvent(sample(dx))
       const next=()=>new Promise(requestAnimationFrame)
@@ -172,6 +178,7 @@ try{
       expected+=3*.0021
       await next()
       check()
+      for(const type of events)window.removeEventListener(type,isolate,true)
     })
   }finally{await pg.keyboard.up('w');await pg.keyboard.up('Shift')}
   await pg.keyboard.press('Escape')
@@ -358,8 +365,13 @@ try{
   await pg.waitForFunction(()=>pantiles.getTime()==='night'&&document.body.dataset.time==='night')
   await snap(pg,'night')
   await pg.keyboard.press('l')
-  await pg.waitForFunction(()=>pantiles.getTime()==='overcast'&&document.body.dataset.time==='overcast')
-  await pg.keyboard.press('l')
+  await pg.waitForFunction(()=>pantiles.getTime()==='day'&&document.body.dataset.time==='day')
+  await pg.click('#light')
+  await pg.click('#skies [data-weather=rain]')
+  await pg.waitForFunction(()=>pantiles.getWeather()==='rain'&&document.body.dataset.time==='overcast')
+  await pg.click('#skies [data-weather=clear]')
+  await pg.waitForFunction(()=>pantiles.getWeather()==='clear')
+  await pg.click('#light')
   await pg.waitForFunction(()=>pantiles.getTime()==='day')
   // Each activity must be reachable from the map, facing a usable target.
   // Printing and posting share one card, even after moving across town.
@@ -443,9 +455,9 @@ try{
   await phone.waitForFunction(f=>pantiles.camera.fov<f*.85,fov)
   assert(!await phone.evaluate(()=>pantiles.walking))
   await phone.locator('#light').tap()
-  await phone.locator('[data-time=overcast]').tap()
-  await phone.waitForFunction(()=>pantiles.getTime()==='overcast')
-  await phone.evaluate(()=>pantiles.setTime('day'))
+  await phone.locator('[data-weather=rain]').tap()
+  await phone.waitForFunction(()=>pantiles.getWeather()==='rain'&&pantiles.getTime()==='day')
+  await phone.evaluate(()=>pantiles.setWeather('clear'))
   assert(await phone.evaluate(()=>pantiles.renderer.info.memory.geometries>2000&&
     !pantiles.renderer.getContext().isContextLost()),'Restore full shadow casters in daylight')
   await phone.tap('#map')

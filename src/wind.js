@@ -29,12 +29,12 @@ export function wind(parent){
   leaves.instanceColor.setUsage(T.DynamicDrawUsage)
   leaves.visible=false
   parent.add(leaves)
-  return (dt,camera,time,reduced)=>{
+  return (dt,camera,time,reduced,kmh)=>{
     if(reduced){
       leaves.visible=false
       return false
     }
-    windTime.value+=dt
+    windTime.value+=dt*(kmh==null?1:clamp(.3+kmh/22,.35,2.25))
     const t=windTime.value,eye=camera.position
     let count=0
     for(const drop of drops){

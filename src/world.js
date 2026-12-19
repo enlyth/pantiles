@@ -1,3 +1,4 @@
+import {resetRoofs,buildShelter} from './shelter.js'
 import {parkedVehicles} from './vehicles.js'
 import {odey,odeyBoard} from './odey.js'
 import {lounge} from './lounge.js'
@@ -71,6 +72,7 @@ export function* worldSteps({terraces=true}={}){
   yield 'Paving and surrounding streets'
   resetObstacles()
   footprints.length=0
+  resetRoofs()
   terraceTables.length=0
   const g=group(),rng=random(2496)
   g.add(terrain(),context({terraces}))
@@ -315,6 +317,7 @@ export function* worldSteps({terraces=true}={}){
   pinkAlley(g,footprints,plant)
   marketStreet(g,footprints,plant)
   parkedVehicles(g)
+  buildShelter(footprints)
   contacts()
   return g
 }

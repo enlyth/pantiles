@@ -19,11 +19,23 @@ npm run dev
 
 Open [127.0.0.1:5190](http://127.0.0.1:5190/) or the address Vite prints. On a later visit, use `git pull --ff-only` to get updates. All runtime assets are included.
 
-For a standalone file, run `npm run portable`, then open **release/The Pantiles.html** in your browser. Once built it runs entirely offline.
+For a standalone file, run `npm run portable`, then open **release/The Pantiles.html** in your browser. The walk runs offline. Live mode contacts Open-Meteo for weather when connected.
 
 ![Looking down the Lower Walk past the Pantiles Clock](data/views/entrance.jpg)
 
+## Time and weather
+
+Open **Light & weather** and select **Live** in both columns to follow Tunbridge Wells. Each column works independently. Try **Night** with **Rain**, or keep **Time of day** live while you choose **Clear**, **Cloudy**, **Rain**, **Snow** or **Fog**. The green badge shows the time or temperature for the live settings. New visitors start in clear daylight. The browser remembers both choices.
+
+The public clocks show London time in every mode. Live time also updates sunlight and shadows each minute, accounting for the date and the [survey orientation](scripts/geo.py). It uses the [US Naval Observatory solar equations](https://aa.usno.navy.mil/faq/sun_approx) and the browser’s Europe/London time zone for GMT and BST. Sky panoramas, bounced light and reflections use the closest existing lighting sets. The moon is decorative.
+
+With live weather selected, [Open-Meteo](https://open-meteo.com/en/docs) supplies modelled conditions at the promenade, refreshed every 15 minutes. Only the town coordinates are requested. Clouds, fog, wind, wet paving and falling rain or snow respond to the report. **Reduce motion** hides falling precipitation. If the service is unavailable, the walk uses the last report for up to an hour, then uses clear skies at the selected time. Weather data © [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), adapted for the scene.
+
+In live time, crowds, conversations, music and shop lighting follow [simulated hours](src/townHours.js), with earlier café openings and later weekend evenings. These schedules do not describe actual trading hours or attendance. Rooms remain accessible after closing.
+
 ## Explore
+
+Turn on **Explore alone** at the bottom of **Light & weather** for a quiet walk in Live or any manual preset. The streets, cafés and bandstand empty and the conversations and music fade out. Wildlife, street sounds and playable objects stay active. Your browser remembers this switch. Turn it off to restore your previous **Customers and pedestrians** setting and the usual band schedule.
 
 Choose **Bandstand** on the map to hear the quartet. Watch the brush sweeps on the snare, the bassist shifting up the neck and the pianist rolling a chord. The tenor takes a break during the second chorus. The instruments follow the same [score](src/bandScore.js) as the music. Muting keeps the performance running and **Reduce motion** holds the players still. The [four rigged models](public/band/source.txt) come from Microsoft Rocketbox.
 
@@ -34,6 +46,8 @@ Look down the Lower Walk and approach the pigeons on the brick paving. Listen fo
 Press **L** to reach dusk or night. Look up over Ripples for a figure crossing a lit window. Other rooms have lamps going on and off or the flicker of a television. By the railings on Nevill Street or along Frant Road, listen for passing tyres and watch the headlights sweep over the brickwork. **Reduce motion** pauses the animals, wind and upstairs activity and removes moving traffic.
 
 Listen near the outdoor tables or inside the Sussex Arms. The pub and café each have their own continuous conversations over a quieter background of voices. Try walking into Pantiles Cameras or Trevor Mottram in daylight to hear the door chime. These [street recordings](public/sounds/CREDITS.txt) follow the sound volume control and remain audible with music turned down.
+
+Try **Rain** in Coach and Horses Passage. Under cover you can hear drops on the roof and runoff towards the openings. Step out and the rain on the paving comes forward. The trees add a rustle of heavier drops, and inside a pub you hear rain through the roof. The [five CC0 recordings](public/sounds/CREDITS.txt) load together on the first audible shower and work with **Reduce motion** and **Explore alone**. Run `python scripts/rainSounds.py <scratch-directory>` with FFmpeg, NumPy and SciPy to rebuild the loops.
 
 The [pigeon rig](src/pigeonRig.js) adds a skeleton and articulated flight feathers to [Mint’s City Pigeon](https://mint.gg/free-3d-models/city-pigeon) (CC0). The packed mesh and texture are included. To regenerate them, download the original GLB and run `node scripts/pigeon.mjs path/to/city-pigeon.glb`.
 
@@ -46,14 +60,14 @@ The [pigeon rig](src/pigeonRig.js) adds a skeleton and articulated flight feathe
 - Print a postcard in the Pantiles Cameras window, then take it to the red Penfold pillar box. Each print gives you a different view. The latest print stays with you until you post it or reload the walk.
 - Press **M** for the map. Use **Pubs & bars** or **Shops & cafés** to preview the rooms. Choose **Walk to** and select **Inside Sussex Arms** for a guided walk via Coach and Horses Passage and the glazed lobby. Select **Beer garden** from the bar to walk out of the rear room. **Jump to** takes you straight to any landmark or open point. The orange marker shows your position and bearing.
 - **V** or the speaker button toggles sound. The first click, tap or key press enables browser audio unless you saved a muted volume. You can also tap the speaker first to start sound. Under **H**, adjust the overall volume and music level separately. Set the music to zero to keep just the footsteps and surroundings.
-- **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour, dusk, night and after rain. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
+- **H** opens pace, sensitivity, graphics, walking motion and reset controls. Set walking motion to zero or enable Reduce motion for a steady view. **L** cycles daylight, golden hour, dusk and night while keeping the selected weather. Scroll or use + and − to zoom, then **R** to level and reset the lens. **F** switches fullscreen where supported. **U** hides or restores the interface.
 - **High FPS** and **Turbo** use the same fixed drawing resolution as **High detail** (up to 5.2 million pixels and 2× device scale). High FPS simplifies distant objects, uses lighter edge smoothing and contact shading, and skips reflections on wet paving. Fine railings and branches can shimmer more during turns.
 - **Turbo** is the default for new visits and **Restore defaults**. Previously saved rendering choices are preserved. Turbo draws the street from the current camera every frame. On devices with multi-draw support, it also skips hidden sections within groups of repeated objects. It uses the same shading and resolution as High FPS.
 - Select **Performance** under **H** to lower drawing resolution, shadow size and detail distances. Reload once to load simpler trees, smaller artwork and, on the hosted site, smaller room lighting and reflections. Reload after returning to **Adaptive** or **High detail** to restore the full desktop assets. Phones always use the smaller scene. **High detail** still increases their drawing resolution.
 - On touchscreens use the left stick to walk. Push towards the rim to ease into a run. The gold ring shows how far into the run you are. Swipe to look, pinch to zoom and tap the ground to walk.
 - The fullscreen button uses the browser’s fullscreen mode when available. On phones without it, the same button hides the toolbar and compass while keeping the stick and a button to restore the controls. On iPhone, choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, then launch from the Home Screen to hide Safari’s toolbars.
 
-The walk opens in daylight at **Nevill Street** (pin 27), facing into The Pantiles. Walk between And So To Bed and Imperial Pharmacy into Bath Square, then follow the Lower Walk to the steps up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. On the map, choose **Polar Dance** for a view of the bear and dancer from the Upper Walk. The steps beside the bandstand connect to the road below. The Chalybeate Spring is by the Bath House at the opposite end.
+The walk opens at **Nevill Street** (pin 27), facing into The Pantiles. Walk between And So To Bed and Imperial Pharmacy into Bath Square, then follow the Lower Walk to the steps up to the clock. Continue under the colonnade toward the bandstand and use its southwest side steps to climb onto the deck. On the map, choose **Polar Dance** for a view of the bear and dancer from the Upper Walk. The steps beside the bandstand connect to the road below. The Chalybeate Spring is by the Bath House at the opposite end.
 
 [Market Street](data/views/market.jpg) · [Inside the Sussex Arms](data/views/bar.jpg) · [Coach and Horses Passage](data/views/passage.jpg) · [The Sussex Arms at dusk](data/views/sussex.jpg) · [Bandstand](data/views/bandstand.jpg) · [Bath House](data/views/bath.jpg) · [Clock](data/views/clock.jpg) · [Colonnade](data/views/arcade.jpg)
 
@@ -61,7 +75,7 @@ The walk opens in daylight at **Nevill Street** (pin 27), facing into The Pantil
 
 The outdoor route includes both walks, the bandstand deck, Fish Market, Bath Square, Pink Alley, Market Street beside Catherine Hills, the approach to Nevill Street, Coach and Horses Passage, Sussex Mews, both pub terraces, the raised approach to the Old Auction House and a return via Linden Park Road. Gates, planting and street furniture close off the unfinished streets beyond the precinct. The [railings by the Potteries](data/geo/swan.md) mark the end of the walk. The railings and [parked vehicles](data/geo/vehicles.md) on Lower Walk and by the Old Auction House are illustrative.
 
-At the Sussex Arms, climb the five shallow steps by the string lights or take the ramp alongside them. As you enter, the two red sofas are tucked into the corner on your right. To find the WC stairs, turn right just past the bar, follow the short wall and turn right again. You can walk down to the door and back. To reach the parlour, go through the opening by the clock. Look for the gig flyers above the basement stairs. The garden door leads down to the picnic tables. The [reference photographs and construction notes](data/sussex/interior.md) explain the estimated room layout and furniture. The separate Forum Basement stair behind the rail in the parlour, upper floor and staff areas stay closed. The white PRIVATE door beside the pub has its own [five steps and landing](data/architecture/exchangeSteps.md).
+At the Sussex Arms, climb the five shallow steps by the string lights or take the ramp alongside them. As you enter, the two red sofas are tucked into the corner on your right. To find the WC stairs, turn right just past the bar, follow the short wall and turn right again. You can walk down to the door and back. To reach the parlour, go through the opening by the clock. Look for the gig flyers above the basement stairs. The garden door leads down to the picnic tables. The [reference photographs and construction notes](data/sussex/interior.md) explain the estimated room layout and furniture. A rope closes off the Forum Basement stairs in the parlour. The green side door to the lane, upper floor and staff areas stay closed. The white PRIVATE door beside the pub has its own [five steps and landing](data/architecture/exchangeSteps.md).
 
 In the Fish Market, the [Duke of York and Sankey’s](data/architecture/dukeRooms.md) have separate public rooms. Enter the Duke through its corner doors, walk along the oak bar and return to the benches through the door by the steps. At Sankey’s the customer aisle wraps around the oyster bar. The [Mad Dog Taproom](data/architecture/taproom.md), formerly The Pantiles Tap, is down on the sunken terrace opposite the Corn Exchange. Go forward and left past the window shelf to reach the snug. On the right, the angled bar leads towards the brick fireplace.
 
@@ -75,7 +89,7 @@ Walk into [Trevor Mottram](data/architecture/mottram.md) through the open door a
 
 Footsteps change with the surface. The birds, foliage, water, traffic, footsteps and fire use [CC0 recordings](public/CREDITS.txt) from other locations. The bandstand and bars play quiet [original instrumental music](src/music.js). On the Upper Walk, listen for a swinging tenor sax over keys, upright bass and brushed drums. Upstairs at The Grey Lady the band plays a waltz. The music falls away as you go upstairs at Framptons or downstairs at the Sussex Arms.
 
-This is an artistic reconstruction. The terrace alignments, height changes and major landmarks follow mapped geometry and survey samples. The model uses estimated dimensions for individual bays, stepped surfaces, signs, furnishings and roof details. Some tenants and signs come from different years. The trees depict summer foliage. There are no people. The result is unsuitable for measuring the site or assessing access.
+This is an artistic reconstruction. The terrace alignments, height changes and major landmarks follow mapped geometry and survey samples. The model uses estimated dimensions for individual bays, stepped surfaces, signs, furnishings and roof details. Some tenants and signs come from different years. The trees depict summer foliage. The result is unsuitable for measuring the site or assessing access.
 
 ## Reference material
 
@@ -116,6 +130,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/shimmer.mjs` | Measure luminance variation and retained edge detail during a slow camera pan |
 | `node scripts/motion.mjs` | Compare moving frames, stops and jumps to a fresh frame at the same viewpoint |
 | `node scripts/seams.mjs` | Identify the overlapping meshes and their local coordinates after a depth scan |
+| `node scripts/live.mjs` | Check UK summer time, solar direction, weather, cached and missing data, and leaving Live after a production build. Set `PHONE=1` for a mobile viewport |
 | `node scripts/touch.mjs` | Check first-tap audio, saved mute, fullscreen and variable stick speed on an emulated phone after building |
 | `node scripts/parasols.mjs` | Fold and reopen two white parasols independently, including with reduced motion |
 | `node scripts/stairs.mjs` | Walk both ways on each flight and ramp. Compare the floor height with the visible treads and check clearance overhead |
@@ -125,7 +140,7 @@ The project was built with Node.js 22 and npm. A fresh checkout needs `npm ci`. 
 | `node scripts/interior.mjs` | Walk 7,560 combinations of shop and pub routes, frame rates and speeds, checking body and head clearance |
 | `node scripts/collision.mjs` | Sprint at walls and around furniture at varying frame rates |
 | `node scripts/reload.mjs` | Verify that a dev server update rebuilds collision shapes and pathfinding together |
-| `node scripts/audio.mjs` | Check audio output, muting, footfalls, chatter, wingbeats, the Sussex stairwell and the upstairs music in Chromium. Repeat with `ENGINE=firefox` and `ENGINE=webkit` |
+| `node scripts/audio.mjs` | Check audio output, muting, footfalls, chatter, wingbeats, rain under cover and in the open, the Sussex stairwell and the upstairs music in Chromium. Repeat with `ENGINE=firefox` and `ENGINE=webkit` |
 | `node scripts/walkthrough.mjs` | With Vite running, walk into the Sussex Arms on screen. Use `FROM="Inside Sussex Arms" TO="Beer garden"` for the exit |
 | `node scripts/engines.mjs` | Check walking and lighting changes in Firefox and WebKit |
 | `python3 scripts/references.py` | Recreate missing local study copies from Wikimedia Commons and rebuild the gallery |
@@ -151,7 +166,7 @@ For the hosted walk, [the Vite plugin](scripts/mobile.mjs) builds phone assets u
 
 The material shader looks up the local room and its exact wall and ceiling planes. A baked street grid selects a column of reflection probes at 6.25 cm intervals, with separate heights for stacked floors. The window reflections use 88 local panoramic captures per lighting condition. Each reflected ray is projected onto its street or courtyard before lookup. A half-metre grid stores indirect light and visibility for the sky, two solar positions and warm lamps. Finer 12.5 cm grids add directional lighting and near-surface occlusion inside the pubs and shops. The browser unpacks losslessly compressed samples into 3D textures. The interior volumes share one texture for both light and direction. Upper sashes project the view through the glass into shallow rooms with separate blinds, fixtures and back walls. The mirror above the fire renders the room from the reflected eye position. Directional shadows, a depth-based ambient occlusion pass, a small exposure adjustment in the passage and filtered glow around bright sources complete the lighting.
 
-At night a [moonlit sky](https://polyhaven.com/a/qwantani_moonrise_puresky), cooler shadows, pools of light from the lanterns and the glow behind the glass replace the sun. Birds fall silent and distant traffic recedes. After rain, the weathered paving collects water according to surface relief and exposure to the sky.
+At night a [moonlit sky](https://polyhaven.com/a/qwantani_moonrise_puresky), cooler shadows, pools of light from the lanterns and the glow behind the glass replace the sun. Birds fall silent and distant traffic recedes. In rain and snow, the paving collects water according to surface relief and exposure to the sky. The same [roof map](src/shelter.js) controls falling precipitation, wet paving and footsteps. In Coach and Horses Passage, the two tunnels and the slanted return provide cover while the alley between them stays open to the sky.
 
 Navigation derives its occupancy grid from the same collision shapes that constrain keyboard and touch movement. Manual movement sweeps a disc along the requested step and preserves motion parallel to the walls at each contact.
 

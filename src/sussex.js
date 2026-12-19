@@ -1,3 +1,4 @@
+import {coverRect} from './shelter.js'
 // The Sussex Arms, Sussex Mews. Dimensions in metres. The local origin is the
 // centre of the east-facing wall, immediately behind the white entrance lobby.
 // See data/sussex for the survey, photographs and choices behind this model.
@@ -882,6 +883,7 @@ function canopy(p,m){
   const g=orient(p,.02,0,3.23)
   const shaft=twistedShaft()
   const e=2.154,r=4.683,a=3.076,b=.224,skirt=.27,hip=2.627
+  coverRect(g,-a,a,-3.23,a)
   const border=paint(0x8e8476,.41,.43)
   const under=paint(0xb6aea1,.6,.22)
   for(const side of [-1,1]){

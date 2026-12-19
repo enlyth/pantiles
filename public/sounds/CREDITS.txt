@@ -11,3 +11,14 @@ Shop door bell by 775noise — https://freesound.org/people/775noise/sounds/4945
 Pigeons by 5ro4 — https://freesound.org/people/5ro4/sounds/701283/
 Passing cars by chiliwau — https://freesound.org/people/chiliwau/sounds/772247/
 https://freesound.org/people/chiliwau/sounds/772248/
+
+Rain ambience · CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Excerpts trimmed, filtered, levelled, crossfaded and encoded in scripts/rainSounds.py.
+These field recordings from other locations stand in for rain on The Pantiles.
+
+Rain background by xkeril — https://freesound.org/people/xkeril/sounds/669485/
+Summer rain on quiet city street by tarasyoung — https://freesound.org/people/tarasyoung/sounds/399685/
+Rain Hitting Pavement by blewis20 — https://freesound.org/people/blewis20/sounds/369493/
+Rain on roofs by xkeril — https://freesound.org/people/xkeril/sounds/669487/
+Stereo Interior Rain on Roof (loopable) by AderuMoro — https://freesound.org/people/AderuMoro/sounds/845592/

@@ -4,6 +4,7 @@ import * as T from 'three'
 import {nevillOffset} from './grades.js'
 import {pavement as paving} from './paving.js'
 import {tree} from './trees.js'
+import {clockHands,towerHands} from './liveClock.js'
 import {box,cyl,bar,group,place,mesh,buffers,textureFile,paint,pbr,random,lerp,PI,cos,sin} from './core.js'
 
 const trim=paint(0xe9e2d4,.68),stone=paint(0xafa592),lead=paint(0x4b5155,.6,.34)
@@ -312,14 +313,20 @@ function clock(){
       c.fillText(i,0,-170,81);c.rotate(PI/6)
     }
     c.fillStyle='#e9be57'
-    for(const [a,l,w] of [[PI/3,221,5],[-.964,151,9]]){
-      c.save();c.rotate(a)
-      c.fillRect(-w,-l+26,w*2,l+13)
-      c.beginPath();c.moveTo(0,-l);c.lineTo(w*2,-l+34);c.lineTo(0,-l+52)
-      c.lineTo(-w*2,-l+34);c.fill();c.restore()
-    }
     c.beginPath();c.arc(0,0,15,0,2*PI);c.fill()
   },.48)
+}
+function towerClock(g){
+  const dial=mesh(g,new T.CircleGeometry(1.192,48),clock(),0,12.927,1.587)
+  const axle=towerHands(dial),gold=paint(0xe9be57,.48)
+  function hand(length,w,z){
+    // Preserve the arrowheads and proportions of the original 512px dial.
+    const outline=[[-w,-39],[w,-39],[w,length-43],[2*w,length-34],[0,length],
+      [-2*w,length-34],[-w,length-43]]
+    const shape=new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y).multiplyScalar(1.192/256)))
+    return mesh(axle,new T.ShapeGeometry(shape),gold,0,0,z)
+  }
+  clockHands(hand(151,9,.018),hand(221,5,.032))
 }
 function vane(g){
   cyl(g,iron,0,18.647,0,.028,.022,1.535,6)
@@ -369,7 +376,7 @@ function tower(g){
       const aperture=Array.from({length:48},(_,k)=>new T.Vector2(1.178*cos(k*PI/24),-1.178*sin(k*PI/24)))
       surround.holes.push(new T.Path(aperture))
       mesh(f,new T.ShapeGeometry(surround),trim,0,12.927,1.552)
-      mesh(f,new T.CircleGeometry(1.192,48),clock(),0,12.927,1.587)
+      towerClock(f)
       mesh(f,new T.TorusGeometry(1.195,.027,5,40),lead,0,12.927,1.59)
     }
   }

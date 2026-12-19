@@ -1,3 +1,4 @@
+import {cover,coverRect} from './shelter.js'
 import {emblem} from './tapGraphics.js'
 import {cellar,entrance} from './tapRoom.js'
 import * as T from 'three'
@@ -111,6 +112,7 @@ function canopy(parent,x0,x1){
   box(q,iron,l/2,2.21,.721,l+.04,.058,.051)
   box(q,lead,l/2,2.411,.032,l+.04,.059,.062)
   box(q,glass,l/2,2.313,.377,l,.018,.754).rotation.x=.267
+  coverRect(q,0,l,0,.754)
   const n=Math.ceil(l/.611)
   for(let i=0;i<=n;i++){
     const x=l*i/n
@@ -158,7 +160,7 @@ function westElevation(g){
   // The window frame projects over the last few steps.
   hit(-3.404,4.899,3.57,.223,-Math.atan2(3.366,-.17),false)
   caption(shop,'PETER  JENNER',1.693,4.185,.112,3.281,.39,'#efe9d8','#302b26',{track:.081,border:false})
-  slabRoof(g,lead,[[-3.47,6.544],[-3.47,10.76],[1.2,10.76],[1.2,6.544]],4.417,.142)
+  slabRoof(g,lead,cover(g,[[-3.47,6.544],[-3.47,10.76],[1.2,10.76],[1.2,6.544]]),4.417,.142)
   for(const f of [bay,wallFrame(g,-3.42,10.737,1.076,10.737)]){
     box(f,0x233e31,f.len/2,5.013,-.106,f.len,.91,.064)
     box(f,iron,f.len/2,5.463,-.047,f.len,.055,.064)
@@ -239,7 +241,7 @@ function taproom(g){
   elevation(wallFrame(g,1.075,15.998,4.197,16.259),worn,2.49,4.485,[[1.25,2.808,1.18,1.22,'office']])
   elevation(wallFrame(g,4.197,16.259,4.197,14.838),worn,2.489,4.467)
   slabRoof(g,roofTile,[[1.032,10.773],[3.71,10.773],[4.234,16.304],[1.022,16.052]],4.43,.145)
-  slabRoof(g,ivory,[[1.065,10.773],[3.71,10.773],[4.199,16.279],[1.068,16.022]],2.415,.087)
+  slabRoof(g,ivory,cover(g,[[1.065,10.773],[3.71,10.773],[4.199,16.279],[1.068,16.022]]),2.415,.087)
   pipe(wing,4.994,2.26,4.527)
   for(const z of [11.754,14.802])downlight(g,1.481,2.435,z)
   for(const s of [.677,1.93,3.24]){

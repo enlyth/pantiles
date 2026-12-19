@@ -4,13 +4,18 @@ import {diagonal,wallSteps,lindenSteps,terraceEdge} from './grades.js'
 import {enclosure,venueAt,venues} from './venues.js'
 import {pubInterior,onWcStair,wcFlight} from './pubFloor.js'
 import {streetTrees} from './trees.js'
+import {pressure,windTime} from './gust.js'
 import {instruments,trio} from './music.js'
 import {propSound} from './propSound.js'
 import {hattonsInterior} from './hattonsFloor.js'
 import {cameraInterior} from './camerasFloor.js'
 import {mottramInterior} from './mottramFloor.js'
+import {pavingUniforms} from './paving.js'
+import {sheltered} from './shelter.js'
+import {crowd,performanceOn} from './population.js'
 
 const $=id=>document.getElementById(id)
+const sussex=venues.find(room=>room.inside===pubInterior)
 const randomBetween=(a,b)=>lerp(a,b,Math.random())
 const choose=(count,last)=>{
   if(last<0)return Math.floor(Math.random()*count)
@@ -77,28 +82,109 @@ function reflections(ctx,to){
   return ir
 }
 
-// Decode once in mono at the recording rate, independently of the device's
+// Decode once at the recording rate, independently of the device's
 // output rate. The portable build resolves the same URL to an embedded blob.
-async function recording(decoder,street){
-  const file=await fetch(DefaultLoadingManager.resolveURL(street?'./sounds/street.mp3':'./sounds/pantiles.mp3'))
+async function recording(decoder,name){
+  const file=await fetch(DefaultLoadingManager.resolveURL('./sounds/'+name+'.mp3'))
   if(!file.ok)throw Error('Sound bank unavailable')
   return decoder.decodeAudioData(await file.arrayBuffer())
 }
-async function loadBank(street=false){
-  const decoder=new OfflineAudioContext(1,1,24000)
-  const [buffer,notes]=await Promise.all([recording(decoder,street),street?null:instruments(decoder)])
+async function loadBank(name='pantiles'){
+  const decoder=new OfflineAudioContext(name==='rain'?2:1,1,24000)
+  const [buffer,notes]=await Promise.all([recording(decoder,name),name==='pantiles'?instruments(decoder):null])
   const marker=buffer.getChannelData(0).findIndex(v=>v>.26)
-  if(marker<0||marker>4800||buffer.duration<(street?152.7:81.5))throw Error('Incomplete sound bank')
+  const end={street:152.7,pantiles:81.5,rain:76.5}
+  if(marker<0||marker>4800||buffer.duration<end[name])throw Error('Incomplete sound bank')
   return {buffer,offset:marker/buffer.sampleRate-.0496,notes}
+}
+
+function ambience(ctx,bank,to,start,length){
+  const channel=stereo(ctx,to)
+  const source=ctx.createBufferSource()
+  source.buffer=bank.buffer
+  source.loop=true
+  source.loopStart=start+bank.offset
+  source.loopEnd=source.loopStart+length
+  source.playbackRate.value=randomBetween(.985,1.015)
+  source.connect(channel.input)
+  source.start(0,source.loopStart+Math.random()*length)
+  return {...channel,source}
+}
+
+// Listen across the roof edge in both directions. From the open walk the
+// runoff is on the covered side. In a passage the patter comes from the exit.
+const bearings=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)])
+function rainSounds(ctx,to){
+  let bank,loading=false,retry=0,layers
+  const air=filter(ctx,to,11600)
+  return (t,x,z,pan,inside,downstairs,w)=>{
+    const fall=w?.snow?0:w?.fall??0
+    if(!fall){
+      if(layers){
+        for(const layer of layers){
+          layer.set(0,0,t,.14)
+          layer.source.onended=layer.disconnect
+          layer.source.stop(t+1)
+        }
+        layers=null
+      }
+      return
+    }
+    if(!bank){
+      if(!loading&&t>=retry){
+        loading=true
+        loadBank('rain').then(data=>{bank=data}).catch(error=>{
+          retry=ctx.currentTime+60
+          console.warn('Rain ambience unavailable',error)
+        }).finally(()=>{loading=false})
+      }
+      return
+    }
+    if(!layers)layers=[
+      ambience(ctx,bank,air,1,21.73),ambience(ctx,bank,air,24,16.31),
+      ambience(ctx,bank,air,41,10.17),ambience(ctx,bank,air,52,10.59),
+      ambience(ctx,bank,to,64,12.41)
+    ]
+    const [street,leaves,runoff,roof,room]=layers
+    const covered=sheltered(x,z)
+    let edge=0,bearing=0,trees=0,treePan=0
+    for(const [dx,dz] of bearings){
+      for(const d of [.55,1.55,3.2,5.5]){
+        if(sheltered(x+d*dx,z+d*dz)===covered)continue
+        const weight=1-d/6
+        edge+=weight
+        bearing+=weight*pan(x+4*dx,z+4*dz)
+        break
+      }
+    }
+    bearing/=Math.max(edge,1)
+    edge=Math.min(1,edge/4)
+    for(const [,u,v,,,width] of streetTrees){
+      const near=ramp(Math.hypot(x-u,z-v),width*.5+5,1)
+      trees+=near
+      treePan+=near*pan(u,v)
+    }
+    const gust=pressure(x,z,windTime.value)
+    const level=Math.sqrt(fall)*(.84+.16*fall)*(1-.79*downstairs)
+    const open=covered?.28+.42*edge:1
+    const direct=level*(1-.86*inside)
+    air.frequency.setTargetAtTime((3100+8800*open)*.12**inside,t,.15)
+    street.set(.33*direct*open*(.94+.16*gust),covered?.46*bearing:0,t,.18)
+    leaves.set(.19*direct*open*Math.min(1,trees)*(.83+.42*gust),.65*treePan/Math.max(1,trees),t,.21)
+    runoff.set(.155*direct*edge*(.55+.45*fall),.88*bearing,t,.14)
+    roof.set(direct*(covered?.24:.09*edge),covered?0:.54*bearing,t,.17)
+    room.set(.132*level*inside,0,t,.24)
+  }
 }
 
 // Independent conversations continue as the listener turns, changes rooms
 // or walks away. The third layer sits across the room from the nearest table.
-function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
+function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars,prefs){
   const tables=[
-    {x:61.38,z:-3.47,cafe:true},{x:55.45,z:-4.24},{x:46.26,z:-5.22,cafe:true},
-    {x:41.8,z:12.8},{x:23.2,z:-10.4,cafe:true},{x:10.1,z:-9.9},
-    {x:-17.2,z:66.8},{x:-31.5,z:69.3}
+    {x:61.38,z:-3.47,cafe:true,at:'terrace0'},{x:55.45,z:-4.24,at:venueAt(58,-11)},
+    {x:46.26,z:-5.22,cafe:true,at:'terrace0'},{x:41.8,z:12.8,at:venueAt(46,12)},
+    {x:23.2,z:-10.4,cafe:true,at:'terrace2'},{x:10.1,z:-9.9,at:venueAt(10,-16)},
+    {x:-17.2,z:66.8,at:sussex},{x:-31.5,z:69.3,at:sussex}
   ]
   const doors=new Map([[cameraInterior,[67.28,-8.7]],[mottramInterior,[8.55,4.1]]])
   const live=new Set()
@@ -117,20 +203,11 @@ function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
   let previousX,previousZ,previousRoom,doorAt=0,wingsAt=0
   const roomTone=filter(ctx,master,2800)
   function loop(start,length,to=roomTone){
-    const channel=stereo(ctx,to)
-    const source=ctx.createBufferSource()
-    source.buffer=bank.buffer
-    source.loop=true
-    source.loopStart=start+bank.offset
-    source.loopEnd=source.loopStart+length
-    source.playbackRate.value=randomBetween(.985,1.015)
-    source.connect(channel.input)
-    source.start(0,source.loopStart+Math.random()*length)
-    return {...channel,source}
+    return ambience(ctx,bank,to,start,length)
   }
   const pub=loop(1,51.13),cafe=loop(54,43.57),background=loop(99,37.89)
   const tyres=new Map(),panel=$('panel')
-  function passingCars(t,pan,x,z,weather){
+  function passingCars(t,pan,x,z,wet){
     const cars=getCars?.()
     if(!cars)return
     // The buildings screen passing tyres from the walks. Keep the
@@ -159,12 +236,13 @@ function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
       const pitch=(.77+.024*speed)*(1+closing/343)
       sound.source.playbackRate.setTargetAtTime(pitch,t,.085)
       const level=edge*ramp(d,33,16)/(1+.012*d*d)
-      sound.set(level*(weather==='overcast'?.36:.27),pan(u,v)*.87,t,.074)
+      sound.set(level*(wet?.36:.27),pan(u,v)*.87,t,.074)
     }
   }
   function update(t,pan,inside,downstairs,weather){
     const {x,z}=camera.position,room=inside>.48?venueAt(x,z):null
-    passingCars(t,pan,x,z,weather)
+    const wet=pavingUniforms.rain.value>.35
+    passingCars(t,pan,x,z,wet)
     const day=weather!=='night'&&weather!=='dusk'
     const door=doors.get(room?.inside)
     // A single chime when walking across a threshold, never on map jumps.
@@ -176,11 +254,11 @@ function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
     // Blend nearby terraces, with the strongest table in each group
     // setting the bearing. Indoors the room takes over as we cross the door.
     let bar=0,coffee=0,barPan=0,coffeePan=0
-    const outside=(1-inside)*(weather==='overcast'?.43:.8)
+    const outside=(1-inside)*(wet?.43:.8)
     for(const table of tables){
       if(table.cafe&&!day)continue
       const d=Math.hypot(x-table.x,z-table.z)
-      const amount=.085*outside*ramp(d,13,2)
+      const amount=.085*outside*ramp(d,13,2)*crowd(table.at,prefs)
       if(table.cafe){
         if(amount>coffee){coffee=amount;coffeePan=pan(table.x,table.z)}
       }else if(amount>bar){bar=amount;barPan=pan(table.x,table.z)}
@@ -191,7 +269,7 @@ function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
     const near=inside>0?venueAt(x,z,0):null
     if(near&&(near.group==='pub'||near.inside===hattonsInterior&&day)){
       const [,u,v]=near.place
-      const level=.15*inside*(near.transmission?.(x,z)??1)*(1-.91*downstairs)
+      const level=.15*inside*(near.transmission?.(x,z)??1)*(1-.91*downstairs)*crowd(near,prefs)
       roomPan=pan(u-2,v+1)
       if(near.group==='pub'){bar+=level;barPan=pan(u+2,v-1)}
       else{coffee+=level;coffeePan=pan(u+2,v-1)}
@@ -218,11 +296,12 @@ function streetSounds(ctx,master,send,bank,camera,outsideBus,getCars){
 
 function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
   const surroundings=gain(ctx,master,1)
+  const rain=rainSounds(ctx,surroundings)
   const exterior=gain(ctx,surroundings,1),outside=filter(ctx,exterior,11500)
   const reverb=reflections(ctx,master)
   const send=gain(ctx,reverb,.11)
   let street
-  streetBank.then(data=>{if(data)street=streetSounds(ctx,surroundings,send,data,camera,outside,getCars)})
+  streetBank.then(data=>{if(data)street=streetSounds(ctx,surroundings,send,data,camera,outside,getCars,prefs)})
   const shoes=gain(ctx,surroundings,1)
   shoes.connect(send)
   const feet=[-.095,.095].map(p=>{
@@ -256,14 +335,16 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
   music.input.connect(gain(ctx,reverb,.28))
   const score=trio(ctx,tone,bank.notes)
   let birdAt=ctx.currentTime+randomBetween(1.4,3.8),birdIndex=-1,perch
-  let lastUpdate=-1,weather='day'
+  let lastUpdate=-1,environment
   function spatial(t){
+    const weather=environment?.phase??'day'
     const {x,z}=camera.position,yaw=camera.rotation.y
     const pan=(u,v)=>clamp(((u-x)*Math.cos(yaw)-(v-z)*Math.sin(yaw))/Math.max(3,Math.hypot(u-x,v-z)),-1,1)
     const inside=enclosure(x,z)
     // The WC flight turns back beneath the bar. The two corners cut
     // off the direct sound even though the hearth is close in plan.
     const downstairs=onWcStair(x,z)?ramp(x+18.4,wcFlight.top-.19,wcFlight.top+2.95):0
+    rain(t,x,z,pan,inside,downstairs,environment?.weather)
     exterior.gain.setTargetAtTime((1-inside*.852)*(1-.73*downstairs),t,.07)
     outside.frequency.setTargetAtTime(11800*.049**inside,t,.09)
     const covered=x>4.5&&x<13&&z>23&&z<62||z< -4||x>81&&z>13&&x<88
@@ -293,10 +374,10 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
     }
     // Music belongs to a place. It recedes as the listener walks away.
     const distance=Math.hypot(x+32.52,z-6.91)
-    const stage=ramp(distance,27,3)
+    const stage=performanceOn(prefs)?ramp(distance,27,3):0
     const porch=.14*ramp(Math.hypot(x+17.2,z-66.8),8,1)
     const garden=.1*ramp(Math.hypot(x+31.5,z-69.3),6,1)
-    const pub=(pubInterior(x,z)*.67+Math.max(porch,garden))*(1-.81*downstairs)
+    const pub=crowd(sussex,prefs)?(pubInterior(x,z)*.67+Math.max(porch,garden))*(1-.81*downstairs):0
     let strength=Math.max((1-inside)*stage**1.55,pub)
     let source=stage>0?'bandstand':'pub'
     let bearing=stage?pan(-32.52,6.91):pan(-20.6,65)
@@ -304,7 +385,7 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
       if(!room.music)continue
       const [u,v,volume]=room.music
       const presence=room.inside(x,z)
-      if(!presence)continue
+      if(!presence||!crowd(room,prefs))continue
       const through=room.transmission?.(x,z)??1
       const level=presence*volume*through*(.48+.52*ramp(Math.hypot(x-u,z-v),12,2))
       if(level<=strength)continue
@@ -340,13 +421,13 @@ function mix(ctx,master,bank,camera,prefs,streetBank,getCars){
     const level=(.34+.13*run)*randomBetween(.87,1.03)*ramp(speed,.075,1.18)
     const mat=venue?.mat?.(x,z)
     step(type,level*(mat?.42:type===2?.8:1),randomBetween(.924,1.05)+run*.064)
-    if(weather==='overcast'&&inside<.22&&z> -4.2&&type!==3){
+    if(pavingUniforms.rain.value>.35&&inside<.22&&type!==3&&!sheltered(x,z)){
       step(4,level*randomBetween(.066,.273),randomBetween(.82,1.03))
     }
   }
   const update=(contact,mode,force=false)=>{
     const t=ctx.currentTime
-    weather=mode||weather
+    environment=mode||environment
     if(t-lastUpdate>.055||force){lastUpdate=t;spatial(t)}
     if(contact)footfall(contact)
   }
@@ -387,7 +468,7 @@ export function soundscape(camera,prefs,notice,getCars){
   }
   function prepare(){
     bank??=loadBank().catch(unavailable)
-    streetBank??=loadBank(true).catch(error=>console.warn('Street ambience unavailable',error))
+    streetBank??=loadBank('street').catch(error=>console.warn('Street ambience unavailable',error))
   }
   // A non-zero saved volume is only a preference until the browser
   // unlocks playback. Reflect interruptions and late resumes as well.

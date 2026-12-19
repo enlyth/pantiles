@@ -48,12 +48,13 @@ renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
 let staticScene,lighting,filterScene,reflect,budget
 const economy=()=>mobile||quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
-export async function setTime(time){
-  await lighting.set(time)
+export async function setTime(time,live){
+  await lighting.set(time,live)
   if(lighting.current===time)draw()
   return lighting.current
 }
 export const getTime=()=>lighting.current
+export const stageLights=on=>lighting.stage(on)
 // Give the browser a turn to paint between synchronous sections of the
 // town. Timers also let preparation finish in an inactive tab.
 const paint=()=>new Promise(resolve=>setTimeout(resolve,16))
@@ -93,7 +94,7 @@ async function buildScene(ready){
   reflect=reflections(renderer,scene,staticScene,filterScene)
   return route
 }
-export async function prepare(ready,initial='day',populate){
+export async function prepare(ready,initial='day',populate,live){
   enablePredecode(!economy()&&!window.pantilesCapture)
   // Percentages weight completed work, not elapsed time or network bytes.
   // Lighting downloads run concurrently with geometry and image decoding.
@@ -139,7 +140,7 @@ export async function prepare(ready,initial='day',populate){
   // Moving meshes stay out of static batches but share the town's
   // indirect lighting and the initial shader compilation pass.
   await populate?.(scene,route)
-  lighting.attach(scene)
+  lighting.attach(scene,live)
   if(!window.pantilesCapture){
     ready('Preparing the first walk',71,'Drawing shadows across the promenade')
     await paint()

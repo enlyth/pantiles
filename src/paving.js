@@ -1,4 +1,5 @@
 import {tex} from './core.js'
+import {shelterMap,shelterUV} from './shelter.js'
 
 // Median height of the scanned surface, scale of its relief and tendency to
 // retain water. Heights are stored with the same UVs as the albedo and normal.
@@ -9,7 +10,8 @@ const relief={
   asphalt_04:[.4,6,.78]
 }
 export const pavingUniforms={
-  shadeMap:{value:null},wearMap:{value:null},rain:{value:0}
+  roof:shelterMap,shadeMap:{value:null},wearMap:{value:null},rain:{value:0},
+  impact:{value:0},rippleTime:{value:0}
 }
 export function pavement(m,name,drain=1){
   const [level,scale,retention]=relief[name]
@@ -41,9 +43,10 @@ const surface=`
       exposure=smoothstep(.055,.42,readField(pt+vec3(0.,.31,0.)).x);
     #endif
     float horizontal=abs((normalize(vNormal)*mat3(viewMatrix)).y);
-    // Beneath a roof the edges dry out first. The carriage passage has
-    // a gravel margin and a central run of drainage bricks.
-    float wet=rain*mix(.12,1.,exposure)*mix(.34,1.,horizontal);
+    // Soften the drip line on stone while keeping the falling drops out.
+    vec2 xz=pt.xz;
+    float cover=textureLod(roof,${shelterUV},2.6).r;
+    float wet=rain*(1.-cover)*mix(.55,1.,exposure)*mix(.34,1.,horizontal);
     float basin=(.51-mottling)*3.9+(.49-stains)*2.36+.29*groove;
     float catchment=smoothstep(.22,.47,basin)*smoothstep(.966,.999,horizontal);
     puddle=wet*catchment*relief.z;
@@ -57,6 +60,27 @@ const surface=`
 const waterNormal=`
   #include <normal_fragment_maps>
   normal=normalize(mix(normal,nonPerturbedNormal,min(.987,puddle*.54+moisture*.45)));
+  // Tiny circular waves only perturb reflections on nearby exposed paving.
+  // Each impact dies before reaching its cell boundary. Re-seed the centre
+  // on every cycle so the rain never hits a visible repeating grid.
+  if(impact>0.&&moisture>.2&&vViewPosition.z<8.){
+    vec2 tile=u*3.4;
+    vec2 cell=floor(tile);
+    vec3 hash=fract(cell.xyx*vec3(.1031,.1030,.0973));
+    hash+=dot(hash,hash.yzx+33.33);
+    vec3 noise=fract((hash.xxy+hash.yzz)*hash.zyx);
+    float cycle=rippleTime*(.74+.51*noise.x)+noise.z;
+    float life=fract(cycle)*2.8;
+    vec2 centre=.29+.42*fract(noise.xy+floor(cycle)*vec2(.618,.414));
+    vec2 d=fract(tile)-centre;
+    float radius=length(d);
+    float wave=(radius-.24*life)/.05;
+    float pulse=max(0.,1.-wave*wave);
+    float energy=impact*(1.-smoothstep(.18,1.,life))*(1.-smoothstep(3.,8.,vViewPosition.z));
+    vec2 slope=d/max(.018,radius)*wave*pulse*energy*(.079*moisture+.29*puddle);
+    vec2 tilt=mat2(.6,.8,-.8,.6)*slope;
+    normal=normalize(normal+mat3(viewMatrix)*vec3(tilt.x,0.,tilt.y));
+  }
 `
 export function surfaceShader(m){
   const previous=m.customProgramCacheKey()
@@ -65,9 +89,9 @@ export function surfaceShader(m){
     Object.assign(shader.uniforms,pavingUniforms,{relief:{value:m.userData.paving}})
     shader.fragmentShader=`
       #define PAVING
-      uniform sampler2D shadeMap,wearMap;
+      uniform sampler2D shadeMap,wearMap,roof;
       uniform vec3 relief;
-      uniform float rain;
+      uniform float rain,impact,rippleTime;
     `+shader.fragmentShader.replace('#include <roughnessmap_fragment>',surface)
       .replace('#include <normal_fragment_maps>',waterNormal)
       .replace('#include <opaque_fragment>',`#include <opaque_fragment>

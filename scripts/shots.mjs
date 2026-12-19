@@ -166,6 +166,7 @@ const views={
   exchangeUp:[-36.32,47.51,.01,.066],exchangeDown:[-33.458,47.76,3.112,-.58],
   saapproach:[-10.208,66.791,3.14,-.492],sagate:[-12.859,66.761,.041,.023],sagarden:[-31.221,70.779,1.54,-.236],
   saexit:[-31.13,67.474,-1.51,-.599],saforum:[-31.858,65.233,1.408,-.634],sawinder:[-31.624,64.715,1.763,-.991],
+  sarope:[-31.431,65.68,1.55,-.538],salane:[-25.97,68.91,-1.571,-.134],
   bfront:[103.46807,8.01047,-.40564,.183],bstep:[107.08955,7.87687,2.57403,.094],
   bdoor:[104.56975,6.12715,-2.11302,-.28],btop:[105.90582,6.8969,2.97433,.011],
   odey:[2.27975,-13.47324,-.615,-.126],odeyin:[2.756,-8.335,1.651,-.022],
@@ -247,6 +248,7 @@ const views={
   duke:[38.4,4.1,-.771,.19],pubside:[38.79,10.72,-.15,.04],dukeend:[39.52,19.84,1.11,.12],duquet:[49,1.42,-2.84,.05],hotel:[-23,1.8,2.23,.31]
 }
 if(process.env.LIGHT)await pg.evaluate(t=>pantiles.setTime(t),process.env.LIGHT)
+if(process.env.WEATHER)await pg.evaluate(w=>pantiles.setWeather(w),process.env.WEATHER)
 if(process.env.CLEAN)await pg.keyboard.press('u')
 const initialFov=await pg.evaluate(()=>pantiles.camera.fov)
 for(let key of (process.argv.length>2?process.argv.slice(2):Object.keys(views))){

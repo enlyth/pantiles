@@ -30,11 +30,12 @@ try{
         renderer.setAnimationLoop(null)
         view(68.95,2.87,2.83,.145)
         const rows=[]
-        for(const light of ['afternoon','dusk','night','overcast','day']){
+        for(const light of ['afternoon','dusk','night','day','rain','clear']){
           for(let i=0;i<6;i++){draw(true,true);await new Promise(requestAnimationFrame)}
           const start=performance.now(),intervals=[]
           let last=start,done=false
-          const update=setTime(light).then(()=>done=true)
+          const weather=light==='rain'||light==='clear'
+          const update=(weather?pantiles.setWeather(light):setTime(light)).then(()=>done=true)
           do{
             await new Promise(requestAnimationFrame)
             const now=performance.now()
@@ -45,11 +46,11 @@ try{
             if(now-start>25000)throw Error('Sky failed to load')
           }while(!done)
           await update
-          if(getTime()!==light||gl.isContextLost())throw Error('Lost lighting')
+          if((weather?pantiles.getWeather():getTime())!==light||gl.isContextLost())throw Error('Lost lighting')
           rows.push({light,elapsed:Math.round(last-start),frames:intervals.length,longest:Math.round(Math.max(...intervals))})
         }
         // The last request must win, including when it is the current sky.
-        for(const sequence of [['night','afternoon','dusk','overcast','day'],['dusk','afternoon','dusk','night']]){
+        for(const sequence of [['night','afternoon','dusk','day'],['dusk','afternoon','dusk','night']]){
           const requests=[]
           for(const mode of sequence){
             requests.push(setTime(mode))

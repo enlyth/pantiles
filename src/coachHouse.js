@@ -7,6 +7,7 @@ import {flowers} from './architecture.js'
 import {ivory,dark,iron,lead,brass,zinc,roofTile,blockStone,masonry,wallFrame,pipe,caption,plate,artwork} from './masonry.js'
 import {streetName,lampBracket} from './mewsDetails.js'
 import {plank} from './timber.js'
+import {clockHands,towerHands} from './liveClock.js'
 
 const frame=(g,x,y,z,r=0)=>place(g,group(),x,y,z,r)
 const shade=0x211e1c,ghost=0xbfbcb2
@@ -836,17 +837,18 @@ function clock(g){
   cyl(g,dark,0,0,0,.493,.493,.092,48).rotation.x=PI/2
   mesh(g,new T.TorusGeometry(.484,.017,6,48),rim,0,0,.045)
   mesh(g,new T.CircleGeometry(.472,48),dial,0,0,.047)
-  for(const [a,d,z] of [[1.004,.291,.068],[-.832,.406,.083]]){
-    const h=frame(g,0,0,z)
-    h.rotation.z=a
+  const axle=towerHands(g)
+  function hand(d,z){
     const shape=new T.Shape()
     shape.moveTo(.012,-.057);shape.lineTo(.007,d*.612)
     shape.quadraticCurveTo(.044,d*.707,.011,d*.811)
     shape.lineTo(0,d);shape.lineTo(-.011,d*.811)
     shape.quadraticCurveTo(-.044,d*.707,-.007,d*.612)
     shape.lineTo(-.012,-.057);shape.closePath()
-    mesh(h,new T.ExtrudeGeometry(shape,{depth:.006,bevelEnabled:false,curveSegments:4}),leafGold)
+    const geo=new T.ExtrudeGeometry(shape,{depth:.006,bevelEnabled:false,curveSegments:4})
+    return mesh(axle,geo,leafGold,0,0,z)
   }
+  clockHands(hand(.291,.068),hand(.406,.083))
   cyl(g,leafGold,0,0,.098,.037,.035,.029,14).rotation.x=PI/2
 }
 function turret(p,m){

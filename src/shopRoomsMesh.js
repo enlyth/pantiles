@@ -3,23 +3,36 @@
 import * as T from 'three'
 import {random,clamp,PI,cos,sin} from './core.js'
 import {roomArt,tile,tileScale} from './shopRoomsAtlas.js'
+import {shopLight} from './shopHours.js'
 
-const material=new T.MeshStandardMaterial({map:roomArt,vertexColors:true,roughness:.79})
+const displays=new Map()
 const metal=new Set([0xc7995c,0xa0b1b6,0x604429])
 const satin=new Set([0xfff7db,0xfffaff,0x3d2720,0x643825,0x996043,0x892e22])
-material.userData.shopRoom=true
+function displayMaterial({style,name}){
+  const type=style==='vacant'||style==='cafe'||style==='hotel'?style:
+    style==='dining'||style==='casa'||name.startsWith('The Buzz')?'restaurant':
+    name.startsWith('Hotel')?'hotel':name==='Old Auction House'?'pub':'shop'
+  if(!displays.has(type)){
+    const material=new T.MeshStandardMaterial({map:roomArt,vertexColors:true,roughness:.79})
+    material.userData.shopRoom=true
+    material.onBeforeCompile=shader=>displayShader(shader,shopLight(type))
+    displays.set(type,material)
+  }
+  return displays.get(type)
+}
 // Warm contribution from the room's own lights. Keep the daylight field,
 // sun, fog and shadows, including the changing sun on the front displays.
-material.onBeforeCompile=shader=>{
+function displayShader(shader,light){
+  shader.uniforms.displayPower=light
   // A single finish byte distinguishes plaster and fabric, polished wood
   // and ceramics, and the small brass or stainless steel fittings.
   shader.vertexShader='attribute float finish; varying float polish;\n'+shader.vertexShader
     .replace('#include <color_vertex>','#include <color_vertex>\npolish=finish;')
-  shader.fragmentShader='varying float polish;\n'+shader.fragmentShader
+  shader.fragmentShader='#define DISPLAY_ROOM\nuniform float displayPower;\nvarying float polish;\n'+shader.fragmentShader
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.-.71*polish);')
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=.73*smoothstep(.51,.86,polish);')
     .replace('#include <emissivemap_fragment>',
-      'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.23,.209,.188);')
+      'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.23,.209,.188)*displayPower;')
 }
 const palettes=new Map()
 function rgb(tint){
@@ -176,7 +189,7 @@ export function roomMesh(parent,opts){
     geometry.setAttribute('uv',new T.Uint16BufferAttribute(uv,2,true))
     geometry.setAttribute('color',new T.Float16BufferAttribute(colors,3))
     geometry.setAttribute('finish',new T.Uint8BufferAttribute(finishCodes,1,true))
-    const m=new T.Mesh(geometry,material)
+    const m=new T.Mesh(geometry,displayMaterial(opts))
     m.name='Shop room • '+opts.name
     m.position.y=level;m.castShadow=m.receiveShadow=true
     m.userData.roomDisplay=true

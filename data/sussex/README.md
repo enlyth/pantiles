@@ -1,6 +1,6 @@
 # The Sussex Arms, Sussex Mews
 
-The [Three.js model](../../src/sussex.js) shows the pub from the covered terrace, side lane and rear steps. Walk down the shallow steps and between the picnic tables, through the glazed lobby and into the [public rooms](interior.md). You can follow the bar to the fire and leave through the rear annexe into the beer garden. The separate music venue in the basement stays behind a stair gate.
+The [Three.js model](../../src/sussex.js) shows the pub from the covered terrace, side lane and rear steps. Walk down the shallow steps and between the picnic tables, through the glazed lobby and into the [public rooms](interior.md). You can follow the bar to the fire and leave through the rear annexe into the beer garden. A rope across the stair landing marks the entrance to the separate music venue in the basement.
 
 ## Photographs and building record
 

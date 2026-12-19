@@ -43,6 +43,7 @@ export function interactions(camera,prefs,sound,ui,walk){
   const tried=new Set()
   // One map destination can introduce a repeated activity such as sitting.
   const stops=[...new Set(targets.map(t=>t.map).filter(Boolean))].sort((a,b)=>b[1]-a[1])
+  const canVisit=stop=>targets.some(t=>t.map===stop&&(!t.enabled||t.enabled()))
   for(const item of targets){
     item.context={camera,get reduce(){return prefs.reduce},
       // A jump across town can happen while a print or dice roll finishes.
@@ -125,5 +126,5 @@ export function interactions(camera,prefs,sound,ui,walk){
     if(prompt.hidden)prompt.hidden=false
     return changed
   }
-  return {tick,use,stops,tried}
+  return {tick,use,stops,tried,canVisit}
 }

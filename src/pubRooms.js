@@ -1,3 +1,4 @@
+import {coverRect} from './shelter.js'
 // The three connected public rooms of the Sussex Arms. Door positions
 // follow the existing exterior mesh. See data/sussex/interior.md for the
 // photographs used to estimate the furnishings and floor plan.
@@ -104,15 +105,14 @@ function screenDoor(g,x,y,width,height){
       box(a,0x495956,s*.214,t+v*h/2,.047,.344,.025,.027)
     }
   }
-  box(a,brass,.416,1.06,.042,.071,.24,.022)
-  bar(a,brass,[.416,1.089,.063],[.416,1.089,.142],.018)
-  bar(a,brass,[.416,1.089,.142],[.242,1.084,.144],.016)
-  cyl(a,ink,-.216,1.626,.041,.1,.103,.027,20).rotation.x=PI/2
-  const disk=art('staff',166,68,(c,w,h)=>{
-    c.fillStyle='#211e1a';c.fillRect(0,0,w,h)
-    text(c,'PRIVATE',w/2,h/2,24,w-9,'#e6c272')
-  })
-  label(a,disk,-.216,1.626,.056,.162,.067)
+  // The other face is the six-panel door above the lane steps in sussex.js.
+  // Match the exterior latch side and height, leaving the panels unmarked.
+  box(a,brass,-.421,.869,.052,.066,.202,.037)
+  bar(a,brass,[-.421,.908,.07],[-.421,.908,.142],.018)
+  bar(a,brass,[-.421,.908,.142],[-.247,.903,.144],.016)
+  cyl(a,ink,-.421,.833,.071,.008,.008,.004,12).rotation.x=PI/2
+  box(a,ink,-.421,.82,.071,.009,.021,.004)
+  for(const h of [.24,1.25,2.25])cyl(a,brass,.503,h,.047,.011,.011,.108,10)
 }
 
 function shell(g){
@@ -178,7 +178,31 @@ function shell(g){
 }
 
 
-// The separate Forum stair behind the latched guard in the parlour.
+// A velvet rope clips into the two newels beside the top landing.
+// Work face-on, with the middle of the opening at x=0.
+function forumRope(g){
+  const half=.466,low=.675,sag=.162,hang=.594
+  const height=x=>low+sag*(x/half)**2
+  const path=new T.QuadraticBezierCurve3(
+    new T.Vector3(-half,low+sag,0),new T.Vector3(0,low-sag,0),new T.Vector3(half,low+sag,0))
+  mesh(g,new T.TubeGeometry(path,32,.023,12),paint(0xaf1833,.91))
+  for(const s of [-1,1]){
+    // Round eye plate, ring and the angled metal socket on each end.
+    bar(g,brass,[s*.585,.888,0],[s*.572,.888,0],.036,16)
+    mesh(g,new T.TorusGeometry(.025,.006,7,20),brass,s*.554,.888,0)
+    const clip=part(g,s*half,low+sag,0)
+    clip.rotation.z=-s*Math.atan(half/(2*sag))
+    cyl(clip,brass,0,.025,0,.026,.022,.066)
+    for(const y of [-.005,.006,.054])cyl(clip,brass,0,y,0,.028,.028,.005)
+    mesh(clip,new T.TorusGeometry(.018,.005,7,18),brass,0,.074,0,PI/2)
+    const x=s*.137
+    for(const z of [-.017,.017])bar(g,ink,[x,height(x),z],[x,hang,z],.006)
+    mesh(g,new T.TorusGeometry(.024,.005,6,16),brass,x,height(x),0,PI/2)
+  }
+  return hang
+}
+
+// The separate Forum stair in the parlour.
 function basement(g){
   const gate=part(g,3.461,0,-13.524)
   obstacle(gate,0,.089,1.985,2.953)
@@ -199,11 +223,14 @@ function basement(g){
   }
   for(const z of [-1.241,.002,1.28])post(-.899,z)
   post(.897,-1.241)
-  rail(-.899,.019,2.523,PI/2)
+  rail(-.899,-.6195,1.243,PI/2)
   rail(-.001,-1.241,1.796,0)
+  const opening=part(gate,-.899,0,.641,-PI/2)
+  const hang=forumRope(opening)
   // Small painted county pointers in the older gallery view.
+  for(const z of [-.55,-.21])timber(gate,fumed,-.945,.864,z,.036,.198,.042)
   for(const [i,word] of ['SUSSEX','KENT'].entries()){
-    const a=part(gate,-.965,.87-i*.108,-.072+i*.13,-PI/2)
+    const a=part(gate,-.965,.92-i*.108,-.417+i*.097,-PI/2)
     timber(a,mahogany,0,0,0,.642,.096,.017)
     const t=art('sign-'+i,480,72,(c,w,h)=>{
       c.fillStyle='#6d4526';c.fillRect(0,0,w,h)
@@ -211,7 +238,7 @@ function basement(g){
     })
     label(a,t,0,0,.011,.629,.089)
   }
-  const forum=art('forum-basement',294,374,(c,w,h)=>{
+  const forum=art('forum-placard',294,374,(c,w,h)=>{
     c.fillStyle='#171615';c.fillRect(0,0,w,h)
     text(c,'THE',w/2,47,24,147,'#f3ddc5','sans-serif')
     text(c,'FORUM',w/2,101,71,w-9,'#fff2dd','sans-serif',900)
@@ -222,9 +249,10 @@ function basement(g){
     }
     text(c,'LIVE MUSIC',w/2,328,28,w-25,'#f6f2df','sans-serif')
   })
-  const sign=part(gate,-.954,.452,.652,-PI/2)
-  label(sign,forum,0,0,0,.421,.527)
-  box(sign,ink,0,0,-.012,.431,.535,.02)
+  const sign=part(opening,0,hang-.174,0)
+  box(sign,ink,0,0,0,.316,.392,.021)
+  label(sign,forum,0,0,.011,.305,.381)
+  for(const s of [-1,1])bar(sign,brass,[s*.137,.174,-.02],[s*.137,.174,.021],.009,12)
 }
 function annexe(p){
   const g=part(p,0,-.112,0)
@@ -395,6 +423,9 @@ export function pubPlan(footprints){
   rect(-27.43,-27.224,64.24,65.78)
 }
 export function pubRooms(p){
+  // The walk map shows the walls only. Both wings have continuous roofs.
+  coverRect(p,-3.9,3.9,-12,0)
+  coverRect(p,-1.48,4.74,-15.3,-12)
   resetFloor()
   const g=part(p,0,-.058,0)
   boundaries(g)

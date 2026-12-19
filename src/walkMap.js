@@ -132,12 +132,12 @@ function planSVG(entries,category){
   <g id="here" pointer-events="none"><circle fill="#d46232" stroke="#fffcf1" stroke-width=".7" r="2.58"/><path d="M-1.94-2.53L0-5.9 1.94-2.53Z" fill="#d46232" stroke="#fffcf1" stroke-width=".46"/></g>`
 }
 
-export function makePlan(camera,route,travel,{stops,tried}){
+export function makePlan(camera,route,travel,{stops,tried,canVisit}){
   const svg=$('plan')
   const entries=[...places,...stops]
   const category=entries.map((place,i)=>i>=places.length?'activity':venues.find(v=>v.place===place)?.group??'street')
   svg.innerHTML=planSVG(entries,category)
-  let walking=false
+  let walking=false,available=stops
   const pins=[...svg.querySelectorAll('.pin')],buttons=[]
   function start(i){travel(entries[i].slice(1,5),entries[i][0],walking)}
   function highlight(id){
@@ -157,7 +157,7 @@ export function makePlan(camera,route,travel,{stops,tried}){
   }
   function clear(){
     highlight(null)
-    $('map-note').textContent=!$('activities').hidden?tried.size+' of '+stops.length+' activities tried':
+    $('map-note').textContent=!$('activities').hidden?available.filter(entry=>tried.has(entry)).length+' of '+available.length+' activities tried':
       walking?'Walk to a landmark or a point on the map':'Choose a landmark or a point on the map'
   }
   pins.forEach((p,i)=>{
@@ -197,7 +197,7 @@ export function makePlan(camera,route,travel,{stops,tried}){
     $('places').classList.toggle('paired',photos&&count>=4&&count%3===1)
     for(const t of tabs)t.setAttribute('aria-pressed',String(tab===t))
     buttons.forEach((b,i)=>{
-      b.hidden=kind==='all'?category[i]==='activity':category[i]!==kind
+      b.hidden=kind==='all'?category[i]==='activity':category[i]!==kind||kind==='activity'&&!available.includes(entries[i])
       pins[i].style.display=b.hidden?'none':''
       if(photos&&!b.hidden&&!b.querySelector('img')){
         const img=document.createElement('img')
@@ -228,8 +228,11 @@ export function makePlan(camera,route,travel,{stops,tried}){
   select(false)
   return ()=>{
     const {x,z}=camera.position
+    available=stops.filter(canVisit)
     stops.forEach((entry,j)=>{
       const i=j+places.length,done=tried.has(entry)
+      buttons[i].hidden=$('activities').hidden||!available.includes(entry)
+      pins[i].style.display=buttons[i].hidden?'none':''
       buttons[i].classList.toggle('tried',done)
       pins[i].classList.toggle('tried',done)
       if(done)buttons[i].setAttribute('aria-label',entry[0]+', '+entry[5]+', tried')

@@ -209,7 +209,7 @@ export function walker(camera,route,prefs,ui,people=[]){
     // One shortlist covers all substeps, including a sprint on a long
     // frame. Ignore guests on the floor above or below a staircase.
     nearby.length=0
-    if(prefs.people)for(const q of people){
+    if(prefs.people&&!prefs.alone)for(const q of people){
       if(Math.abs(q.x-x)<1.5&&Math.abs(q.z-z)<1.5&&Math.abs(q.y-(p.y-eye))<1)nearby.push(q)
     }
     if(trail&&(side||forward))cancel()

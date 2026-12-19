@@ -14,7 +14,7 @@ const browser=await ({chromium,firefox,webkit})[engine].launch(engine==='chromiu
   {channel:'chromium',args:['--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']}:{})
 
 function listen(){
-  const probe=window.probe={events:[],voices:[],cars:[],samples:[],peak:0,total:0,n:0}
+  const probe=window.probe={events:[],voices:[],cars:[],rain:[],samples:[],peak:0,total:0,n:0}
   const sound=OscillatorNode.prototype.start
   OscillatorNode.prototype.start=function(){
     if(this.type==='custom')probe.events.push({kind:'reed',frequency:this.frequency.value})
@@ -23,6 +23,11 @@ function listen(){
   const start=AudioBufferSourceNode.prototype.start
   AudioBufferSourceNode.prototype.start=function(time,begin,length){
     const street=this.buffer?.duration>140
+    if(this.loop&&this.buffer?.numberOfChannels===2){
+      const layer={gain:this.channel.gain,ended:false}
+      probe.rain.push(layer)
+      this.addEventListener('ended',()=>{layer.ended=true})
+    }
     const kind=street?(this.loop?this.loopStart>145?'car':'voices':'street'):this.loop?'bed':this.buffer?.duration<5?'note':begin>16.4?'bird':length===.32?'pedestrian':'step'
     if(kind==='car')probe.cars.push(this.channel.gain)
     if(kind==='voices'){
@@ -43,7 +48,7 @@ function listen(){
   }
   const connect=AudioNode.prototype.connect
   AudioNode.prototype.connect=function(target){
-    if(this instanceof AudioBufferSourceNode&&this.loop&&this.buffer?.duration>140)this.channel=target
+    if(this instanceof AudioBufferSourceNode&&this.loop)this.channel=target
     if(target!==this.context.destination)return connect.apply(this,arguments)
     const ctx=probe.ctx=this.context
     const recorder=ctx.createScriptProcessor(2048,2,2)
@@ -69,7 +74,7 @@ try{
   const errors=[]
   pg.on('pageerror',e=>errors.push(e.message))
   pg.on('console',m=>{
-    if(m.type()==='error'||/(Sound|Street ambience) unavailable/.test(m.text())){console.log(m.text());errors.push(m.text())}
+    if(m.type()==='error'||/(Sound|Street ambience|Rain ambience) unavailable/.test(m.text())){console.log(m.text());errors.push(m.text())}
   })
   await pg.addInitScript(listen)
   await pg.goto(url)
@@ -170,11 +175,30 @@ try{
   const fast=await capture('sprint')
   assert(fast.steps.length>=3&&fastDistance/fast.steps.length>normalDistance/bricks.steps.length)
   await pose(68.95,2.87,2.83)
-  await pg.evaluate(()=>pantiles.setTime('overcast'))
+  assert.equal(await pg.evaluate(()=>probe.rain.length),0)
+  await pg.evaluate(()=>pantiles.setWeather('rain'))
   await move(3.2)
   const rain=await capture('wet')
   assert(rain.steps.some(n=>n>13.25)&&rain.steps.some(n=>n<6.85))
-  await pg.evaluate(()=>pantiles.setTime('day'))
+  // Reduced motion is on. The rain should still follow the openings in the
+  // passage, and switch to the quieter interior recording inside the pub.
+  await until(()=>probe.rain.length===5&&probe.rain[0].gain.value>.22&&probe.rain[1].gain.value>.025)
+  await pose(7.66,29.31,-Math.PI/2)
+  await until(()=>probe.rain[3].gain.value>.15&&probe.rain[0].gain.value<.19)
+  await wait(record?3100:250)
+  await capture('rain-tunnel')
+  await pose(10.13,41.33,-Math.PI/2)
+  await until(()=>probe.rain[0].gain.value>.22&&probe.rain[3].gain.value<.1)
+  await wait(record?3900:250)
+  await capture('rain-open')
+  await pose(-20.55,67.93)
+  await until(()=>probe.rain[4].gain.value>.085&&probe.rain[0].gain.value<.05)
+  await wait(record?3100:250)
+  await capture('rain-pub')
+  await pg.evaluate(()=>pantiles.setWeather('snow'))
+  await until(()=>probe.rain.every(r=>r.ended))
+  assert.equal(await pg.evaluate(()=>probe.rain.length),5)
+  await pg.evaluate(()=>pantiles.setWeather('clear'))
   await pose(-39.9,1,Math.PI);await move(2.93)
   const gravel=await capture('gravel')
   assert(gravel.steps.length>=2&&gravel.steps.every(n=>n>6.85&&n<10.05))

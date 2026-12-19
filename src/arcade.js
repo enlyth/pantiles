@@ -1,3 +1,4 @@
+import {coverRect} from './shelter.js'
 import * as T from 'three'
 import {box,bar,cyl,group,place,paint,pbr,mesh,PI,round,cos,sin,lerp} from './core.js'
 import {disc,upper} from './ground.js'
@@ -62,6 +63,7 @@ export function arcade(g,x1,z1,x2,z2,bays,type=0,project=false,depth=3.3){
   const angle=-Math.atan2(z2-z1,x2-x1),w=Math.hypot(x2-x1,z2-z1)
   const y=upper((x1+x2)/2),o=place(g,group(),(x1+x2)/2,y,(z1+z2)/2,angle)
   const fascia=depth+.22
+  coverRect(o,-w/2,w/2,-.34,fascia)
   box(o,trim,0,3.764,(depth-.12)/2,w,.36,depth+.56)
   box(o,0x958d7e,0,3.956,depth/2,w+.028,.045,depth+.24)
   for(const [h,d,size,c] of [[3.57,.08,.06,porcelain],[3.633,.044,.04,trim],[3.766,.012,.18,porcelain],[3.87,.054,.036,trim],[3.909,.112,.042,porcelain],[3.96,.158,.052,trim],[3.998,.186,.027,iron]]){

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sin,cos,PI,place} from './core.js'
+import {sin,cos,PI,place,box} from './core.js'
 import {upper} from './ground.js'
 import {stations,tenor,upright,spectacles,saxKeys} from './bandstand.js'
 import {batch} from './batch.js'
@@ -10,6 +10,7 @@ import {voices} from './propSound.js'
 import {bass} from './strings.js'
 import {keys,drums} from './rhythm.js'
 import {enclosure} from './venues.js'
+import {performanceOn} from './population.js'
 
 const ease=T.MathUtils.smoothstep
 const tau=PI*2
@@ -115,18 +116,39 @@ const players=await Promise.all(cast.map(async([role,where,play])=>{
   }}
 }))
 
-export function musicians(scene){
+// The drum riser and keys stay on the deck. Packed flight cases occupy
+// the two standing musicians' collision footprints between performances.
+function flightCases(g){
+  for(const name of ['bass','horn']){
+    const [x,z,yaw,w,d]=stations[name]
+    const h=name==='bass'?.81:.52
+    const crate=place(g,new T.Group(),x,0,z,yaw)
+    box(crate,0x1d1e20,0,h/2,0,w-.06,h,d-.06)
+    for(const y of [.038,h*.76,h-.022])box(crate,0x858889,0,y,0,w-.04,.032,d-.04)
+    for(const s of [-1,1])for(const t of [-1,1]){
+      box(crate,0x909492,s*(w/2-.046),h/2,t*(d/2-.046),.048,h,.048)
+      box(crate,0xc4c6c5,s*w*.28,h*.72,t*(d/2-.016),.056,.105,.021)
+    }
+  }
+}
+
+export function musicians(scene,prefs,stageLights){
   const stage=place(scene,new CastGroup(),-32.52,upper(-32.52)+.55,6.91,PI)
   stage.name='Bandstand quartet'
   const bounds=new T.Sphere(stage.position.clone().add(new T.Vector3(0,1,0)),3.55)
   const clip=new T.Matrix4(),frustum=new T.Frustum()
   const play=score=>{for(const p of players)p.update(score)}
   stage.add(...players.map(p=>p.station))
+  const cases=instrument(scene,flightCases,'Bandstand flight cases')
+  cases.position.copy(stage.position)
+  cases.rotation.copy(stage.rotation)
+  cases.visible=false
   const [x,z]=stations.horn
   liveAction({
     map:['Request a sax solo',-31.54,2.65,-PI/2,.06,'Bandstand'],
     point:stage.localToWorld(new T.Vector3(x,1.24,z)),radius:.65,reach:5,
-    label:'Request a sax solo',
+    enabled:()=>!prefs.alone,
+    label:()=>performanceOn(prefs)?'Request a sax solo':'Call the band for an encore',
     use({notice,play}){
       requestSolo()
       notice('Two bars for the tenor')
@@ -148,11 +170,14 @@ export function musicians(scene){
     const {x,z}=camera.position
     const distance=bounds.center.distanceTo(camera.position)
     const visible=distance<54*range&&frustum.intersectsSphere(bounds)&&enclosure(x,z)<.48
-    const active=visible&&!reduced&&!window.pantilesCapture
+    const playing=performanceOn(prefs)
+    stageLights(playing)
+    stage.visible=visible&&playing
+    cases.visible=visible&&!stage.visible
+    const active=stage.visible&&!reduced&&!window.pantilesCapture
     tick.near=active&&distance<28
-    stage.visible=visible
-    if(active||!frozen&&visible)play(bandScore())
-    frozen=visible&&!active
+    if(active||!frozen&&stage.visible)play(bandScore())
+    frozen=stage.visible&&!active
     return active
   }
   return tick

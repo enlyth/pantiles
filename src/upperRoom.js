@@ -20,8 +20,9 @@ export function trackRooms(world){
     }
   }
 }
-export function updateRooms(dt,camera,time,reduced){
-  const evening=time==='night'||time==='dusk'
+export function updateRooms(dt,camera,time,reduced,hour){
+  const asleep=hour>=.5&&hour<5.5
+  const evening=!asleep&&(time==='night'||time==='dusk')
   if(evening&&!reduced)elapsed+=dt
   roomClock.value=evening?(reduced?0:elapsed):-1
   // The enclosed return stair has no view of the street. At dusk the

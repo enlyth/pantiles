@@ -63,15 +63,34 @@ button{-webkit-tap-highlight-color:transparent}
 #cancel{border-radius:50%;width:36px;height:36px;margin-left:5px;background:#fff2}
 #cancel:hover{background:#fff4}
 #notice{top:28px;padding:12px 17px;font-size:13px;pointer-events:none}
-#skies{right:28px;top:81px;min-width:197px;max-height:calc(100dvh - 89px);overflow-y:auto;padding:9px;border-radius:19px}
+#skies{right:28px;top:81px;width:min(338px,100vw - 26px);max-height:calc(100dvh - 89px);overflow-y:auto;padding:9px;border-radius:19px}
 #skies small{display:block;font-size:9px;margin:8px 9px 10px}
-#skies button{padding:9px 11px;justify-content:flex-start;width:100%;border-radius:12px;gap:12px}
+.sky-options{display:grid;grid-template-columns:1.08fr 1fr;column-gap:6px}
+#skies button{padding:9px;min-height:44px;justify-content:flex-start;width:100%;border-radius:12px;gap:8px;font-size:13px}
+#skies button svg{width:22px;color:#d3e4ec}
+#skies [data-weather=clear] svg{color:#ffdf95}
 #skies button:hover{background:#ffffff14}
 #skies button[aria-pressed=true]{background:#ffffff21}
 #skies button[aria-pressed=true]:after{content:'✓';margin-left:auto;color:#f7dc9d}
-#skies i{width:24px;height:24px;border-radius:50%;background:linear-gradient(150deg,#7dc1df 15%,#d8e6e8 62%,#fff6d8);border:1px solid #fff4}
+#skies .alone{display:flex;align-items:center;gap:12px;margin-top:5px;padding:9px 11px 3px;min-height:47px;border-top:1px solid #fff3;cursor:pointer}
+#skies .alone svg{width:24px;color:#f2dba8}
+#alone{appearance:none;cursor:pointer;flex:none;margin:0 0 0 auto;width:36px;height:22px;border-radius:12px;background:#ffffff36;box-shadow:inset 0 0 0 1px #fff4;outline-offset:3px}
+#alone:before{content:"";display:block;width:16px;height:16px;border-radius:50%;margin:3px;background:white}
+#alone:checked{background:#8cf2c3}
+#alone:checked:before{transform:translateX(14px);background:var(--ink)}
+#skies i{flex:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(150deg,#7dc1df 15%,#d8e6e8 62%,#fff6d8);border:1px solid #fff4}
+#skies :is([data-time=live],[data-weather=live]) i{display:grid;place-items:center;background:#74e4b429;border-color:#93dfc25e}
+#skies :is([data-time=live],[data-weather=live]) i:before,#live-badge:before,#light.live:before{content:"";background:#8cf2c3;width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px #5bedae80}
+#local-time{display:block;font-variant-numeric:tabular-nums;font-size:12px;margin:15px 10px 0;color:#d4e4df}
+#weather-source{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:8px 10px 12px;font-size:12px;color:#d4e4df}
+#weather-source a{color:inherit;white-space:nowrap;text-underline-offset:3px}
+@media(max-width:355px){#skies button{padding:8px 6px;gap:5px;font-size:12px}}
+#light.live{position:relative}
+#light.live:before{position:absolute;top:1px;right:1px;border:1px solid #20352b}
+#brand:has(#live-badge:not([hidden])) small{display:none}
+#live-badge{display:flex;gap:6px;align-items:center;font:600 11px/1 Arial,sans-serif;letter-spacing:.04em;margin:6px 0 0 2px;font-variant-numeric:tabular-nums}
+#live-badge:before{width:6px;height:6px}
 #skies [data-time=afternoon] i{background:linear-gradient(165deg,#94a8c1,#eba16a 65%,#ffe996)}
-#skies [data-time=overcast] i{background:linear-gradient(158deg,#6c8594,#dce0dd 50%,#abb9c0 62%,#748692)}
 #skies [data-time=night] i{background:radial-gradient(circle at 71% 27%,#fff9dd 0 11%,#cbe1ff55 13%,transparent 39%),linear-gradient(#0b1125,#1f3457 62%,#74533e)}
 #light .moon,[data-time=night] #light .sun{display:none}
 [data-time=night] #light .moon{display:block;color:#e1edff}
@@ -144,6 +163,8 @@ a{color:inherit}
 #preferences input[type=checkbox]{width:16px;height:16px}
 #preferences select{display:block;width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid #233b2a33;border-radius:8px;padding:8px;margin:7px 0 17px}
 #preferences .check{margin-top:13px;cursor:pointer}
+#preferences .check:has(:disabled){opacity:.5;cursor:default}
+#alone-note{display:block;margin:5px 0 0 23px;color:#5e6962;text-transform:none;letter-spacing:normal;font-size:12px}
 #defaults{font-size:12px;margin-top:18px;text-decoration:underline;text-underline-offset:3px;color:#776442;padding:0}
 #reset{padding:12px 17px;border-radius:40px;margin-top:18px}
 #stick,.touch,#hint .touch{display:none}
@@ -260,6 +281,7 @@ a{color:inherit}
 }
 @media(pointer:coarse) and (max-width:372px){
  #brand{font-size:20px;left:9px}
+ #live-badge{font-size:10px;gap:3px}
  #brand small{font-size:6px;letter-spacing:.16em}
 }
 @media(pointer:coarse) and (max-width:351px){

@@ -9,6 +9,8 @@ import {cafeCustomers} from './cafeCustomers.js'
 import {diningGuests} from './diningGuests.js'
 import {counterGuests} from './counterGuests.js'
 import {pedestrians} from './pedestrians.js'
+import {venueAt} from './venues.js'
+import {countGuests} from './population.js'
 
 // Start downloads alongside the town and sky. Bind each rig to its final
 // seat or route only after the furniture and navigation are ready.
@@ -48,7 +50,7 @@ function terrace(parent,addPerson,[table,...chairs],pair){
     return pose
   })
   const bounds=new T.Sphere(root.position.clone().add(new T.Vector3(0,.76,0)),1.36)
-  return {root,animate,bounds,outside:true}
+  return {root,animate,bounds,outside:true,slot:'terrace'+(2*pair)}
 }
 
 export function townLife(scene,route,addPerson,onStep,cat){
@@ -64,10 +66,26 @@ export function townLife(scene,route,addPerson,onStep,cat){
   const walkers=pedestrians(parent,route,addPerson,onStep,cat)
   // Seat origins are fixed in their table's local space. Keep live references
   // to walkers even when the camera faces away and their rigs are culled.
-  const seats=tables.flatMap(({root})=>root.children.map(seat=>seat.getWorldPosition(new T.Vector3())))
-  tick.bodies=[...walkers.positions,...seats]
+  for(const table of tables){
+    table.seats=table.root.children.map(seat=>seat.getWorldPosition(new T.Vector3()))
+    // Some counter groups are anchored at a doorway. Locate the room
+    // from an actual occupied stool rather than the group origin.
+    const {x,z}=table.seats[0]
+    table.venue=table.outside?table.slot:venueAt(x,z,0)
+  }
+  // The visitor keeps this array for the whole walk, including across
+  // switches between local time and the fully populated manual presets.
+  tick.bodies=[]
+  tick.setLivePopulation=(hour,weekday)=>{
+    walkers.setLivePopulation(hour,weekday)
+    countGuests(hour,weekday,tables)
+    tick.bodies.length=0
+    tick.bodies.push(...walkers.positions)
+    for(const table of tables)if(table.present)tick.bodies.push(...table.seats)
+  }
+  tick.setLivePopulation(null)
   function tick(dt,camera,time,prefs,range){
-    parent.visible=prefs.people&&!window.pantilesCapture
+    parent.visible=prefs.people&&!prefs.alone&&!window.pantilesCapture
     const dining=parent.visible&&seatedGuests(dt,camera,time,prefs.reduce,range)
     const walking=parent.visible&&walkers(dt,camera,time,prefs.reduce,range)
     tick.near=parent.visible&&(seatedGuests.near||walkers.near)

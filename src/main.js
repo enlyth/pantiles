@@ -1,4 +1,4 @@
-import {prepare,renderer,camera,draw,needsRedraw,resize,setTime as changeTime,getTime,getZoom,setZoom,adapt} from './render.js'
+import {prepare,renderer,camera,draw,needsRedraw,resize,setTime as changeTime,getTime,getZoom,setZoom,adapt,stageLights} from './render.js'
 import {belowReturn} from './pubFloor.js'
 import {ground} from './ground.js'
 import {updateSpring} from './furniture.js'
@@ -18,12 +18,17 @@ import {times,hearthLight} from './daylight.js'
 import {tickHearth,hearthTime} from './pubFire.js'
 import {PI} from './core.js'
 import {mobile} from './mobile.js'
+import {liveMode,validTime,validWeather} from './liveMode.js'
+import {manualTimes,weatherPresets} from './live.js'
+import {precipitation} from './precipitation.js'
 
 const $=id=>document.getElementById(id)
 const scene=$('scene'),panel=$('panel'),skies=$('skies')
 const hideHint=()=>$('hint').classList.add('gone')
 let walk,pointer,refreshMap,prefs,sound,flocks,breeze,tabby,vehicles,band,people,actions
-let dirty=true,suspended=false,noticeTimer,requested=document.body.dataset.time,lastDistance=-1
+const live=liveMode()
+let outdoors,showers,revision=0
+let dirty=true,suspended=false,noticeTimer,requested=live.selected,lastDistance=-1
 const refresh=()=>{dirty=true}
 function notice(text,duration=1750){
   $('notice').textContent=text;$('notice').hidden=false
@@ -60,25 +65,65 @@ function toggleSkies(on){
   skies.hidden=!on
   $('light').setAttribute('aria-expanded',String(on))
 }
-async function setTime(mode){
-  if(!Object.hasOwn(times,mode))return getTime()
-  requested=mode
-  $('light').classList.add('busy')
+function displayTime(){
+  const {time,weather}=live.selected
+  for(const b of skies.querySelectorAll('button')){
+    b.setAttribute('aria-pressed',String(b.dataset.time===time||b.dataset.weather===weather))
+  }
+  document.body.dataset.time=getTime()
+  document.body.dataset.weather=weather
+  const light=time==='live'?'Live · '+$('local-time').textContent:times[time].title
+  const sky=weather==='live'?'Live · '+$('conditions').textContent:weatherPresets[weather].label
+  $('light').title=light+' · '+sky+' (L)'
+  refresh()
+}
+async function setEnvironment(choice){
+  const id=++revision,now=Date.now()
+  requested=choice
+  const next=live.sample(now,choice)
+  if(next.phase!==getTime())$('light').classList.add('busy')
   try{
-    const actual=await changeTime(mode)
-    if(requested===mode){
-      for(const b of skies.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.time===actual))
-      $('light').title=times[actual].title+' · Change light (L)'
-      document.body.dataset.time=actual
-      refresh()
+    await changeTime(next.phase,next)
+    if(id!==revision)return
+    outdoors=next
+    live.select(choice)
+    live.schedule(now,people)
+    displayTime()
+    // The first report may have arrived while the HDR was loading.
+    if(choice.weather==='live'&&live.weather!==next.weather)return setEnvironment(choice)
+  }catch(error){
+    if(id===revision){
+      requested=live.selected
+      live.select(requested)
     }
-    return actual
-  }finally{if(requested===mode)$('light').classList.remove('busy')}
+    throw error
+  }finally{if(id===revision)$('light').classList.remove('busy')}
+}
+async function setTime(time){
+  if(validTime(time))await setEnvironment({...requested,time})
+  return live.selected.time
+}
+async function setWeather(weather){
+  if(validWeather(weather))await setEnvironment({...requested,weather})
+  return live.selected.weather
+}
+function syncTime(){
+  const now=Date.now()
+  if(live.enabled&&requested===live.selected){
+    setEnvironment(requested).catch(()=>{
+      live.schedule(now,people)
+      notice('Could not refresh the sky')
+      refresh()
+    })
+  }else{
+    live.clocks(now)
+    refresh()
+  }
 }
 function chooseTime(mode){
   hideHint();toggleSkies(false);scene.focus()
   setTime(mode).then(actual=>{
-    if(actual===mode&&requested===mode)notice(times[mode].title)
+    if(actual===mode&&requested.time===mode)notice(times[mode].title)
   }).catch(e=>{console.error(e);notice('Could not load the sky')})
 }
 function show(which){
@@ -155,7 +200,11 @@ function controls(){
   $('reset').onclick=()=>travel(home)
   $('cancel').onclick=()=>{walk.cancel();scene.focus()}
   $('light').onclick=()=>toggleSkies(skies.hidden)
-  for(const b of skies.querySelectorAll('button'))b.onclick=()=>chooseTime(b.dataset.time)
+  for(const b of skies.querySelectorAll('button'))b.onclick=()=>{
+    hideHint()
+    const task=b.dataset.time?setTime(b.dataset.time):setWeather(b.dataset.weather)
+    task.catch(e=>{console.error(e);notice('Could not load the sky')})
+  }
   addEventListener('pointerdown',e=>{
     if(!skies.hidden&&!skies.contains(e.target)&&!$('light').contains(e.target))toggleSkies(false)
   },true)
@@ -182,13 +231,12 @@ function controls(){
     if(!e.repeat){
       if(code==='KeyU'){toggleSkies(false);document.body.classList.toggle('quiet');scene.focus()}
       if(code==='KeyL'){
-        const choices=Object.keys(times)
-        chooseTime(choices[(choices.indexOf(requested)+1)%choices.length])
+        chooseTime(manualTimes[(manualTimes.indexOf(requested.time)+1)%manualTimes.length])
       }
       if(code==='KeyE'){ui.interact();pointer.aim()}
       if(code==='KeyR'){camera.rotation.x=.055;setZoom(1);ui.interact();refresh()}
     }
-    if(code==='Space'&&e.target.tagName!=='BUTTON'){
+    if(code==='Space'&&!/^(BUTTON|INPUT)$/.test(e.target.tagName)){
       e.preventDefault()
       if(!e.repeat){if(pointer.captured())pointer.leave();else pointer.capture()}
     }
@@ -231,32 +279,34 @@ function tick(t){
   const span=(t-last)*.001
   last=t
   if(document.hidden||suspended)return
-  if(panel.open){lastAnimation=t;sound(0,getTime());return}
+  if(panel.open){lastAnimation=t;sound(0,outdoors);return}
   const active=walk.step(Math.min(.083,span))
   if(actions.tick(Math.min(.1,span)))dirty=true
   const time=getTime()
-  sound(walk.head.footfall,time)
+  sound(walk.head.footfall,outdoors)
   adapt(span,active||dirty)
   const {x,z}=camera.position
   const nearFire=x> -39&&x< -12&&z>59&&z<75&&!belowReturn(x,z)
   // Keep nearby movement on the display clock even with a stationary eye.
   const idle=!active&&!dirty
-  const near=flocks.near||tabby.near||vehicles.near||band.near||people?.near
+  const raining=outdoors?.weather?.fall&&!prefs.reduce
+  const near=raining||flocks.near||tabby.near||vehicles.near||band.near||people?.near
   if(idle&&(prefs.reduce||!near&&t-lastAnimation<65))return
   const dt=Math.min(.1,(t-lastAnimation)*.001)
   lastAnimation=t
-  const catVisible=tabby(dt,camera,time,prefs.reduce,people?.positions)
+  const catVisible=tabby(dt,camera,time,prefs.reduce,prefs.alone?null:people?.positions)
   // Scale detail distances with the lens. Zooming in must bring back
   // distant actors even when the high-frame-rate preset is selected.
   const castRange=prefs.quality==='fast'||prefs.quality==='turbo'?Math.max(1,getZoom()):Infinity
   const residents=people?.(dt,camera,time,prefs,castRange)
   const birds=flocks(dt,camera,time,prefs.reduce,tabby.position,people?.positions)
-  const leaves=breeze(dt,camera,time,prefs.reduce)
-  const rooms=updateRooms(dt,camera,time,prefs.reduce)
+  const leaves=breeze(dt,camera,time,prefs.reduce,outdoors?.weather?.wind)
+  const falling=showers(dt,camera,outdoors,prefs.reduce)
+  const rooms=updateRooms(dt,camera,time,prefs.reduce||prefs.alone,outdoors?.hour)
   const cars=vehicles(dt,camera,time,prefs.reduce)
   const playing=band(camera,prefs.reduce,castRange)
   // Clear the last moving object before parking a quiet view.
-  if(!idle||birds||catVisible||leaves||rooms||cars||playing||residents)settled=0
+  if(!idle||birds||catVisible||leaves||falling||rooms||cars||playing||residents)settled=0
   else if(settled<6)settled++
   else if(!nearFire&&!needsRedraw())return
   if(!prefs.reduce){
@@ -287,27 +337,35 @@ async function start(){
   camera.position.set(home[0],ground(home[0],home[1])+1.63,home[1])
   camera.rotation.set(home[3],home[2]-PI/2,0,'YXZ')
   const models=!window.pantilesCapture&&loadResidents().catch(e=>console.warn('Could not load the residents',e))
-  const route=await prepare(loading,requested,async(town,paths)=>{
+  outdoors=live.sample(Date.now(),requested)
+  const route=await prepare(loading,outdoors.phase,async(town,paths)=>{
+    live.clocks(Date.now(),town)
+    showers=precipitation(town)
     breeze=wind(town)
     tabby=cat(town,paths)
     vehicles=traffic(town)
-    band=musicians(town)
+    band=musicians(town,prefs,stageLights)
     flocks=pigeons(town,paths,(x,z)=>sound.flutter?.(x,z))
     const addPerson=await models
     if(addPerson)people=townLife(town,paths,addPerson,sound.passingStep,tabby.position)
-  })
+    live.schedule(Date.now(),people)
+  },outdoors)
   walk=walker(camera,route,prefs,ui,people?.bodies)
   actions=interactions(camera,prefs,sound,ui,walk)
   pointer=gestures(walk,prefs,ui)
   refreshMap=makePlan(camera,route,travel,actions)
   controls()
+  displayTime()
+  live.start(syncTime)
   walk.view(...home)
   // Desktop prewarms the entire cast. On phones let tick cull the people
   // and animals before the first draw, just as it does on subsequent frames.
   if(!mobile)draw(true,true)
   tick(performance.now())
   loading('Ready to explore',100,'Looking into The Pantiles from Nevill Street')
-  window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime,
+  window.pantiles={view:walk.view,renderer,camera,draw,slide:route.slide,ground,route,places,walkTo:walk.walkTo,travel,setTime,getTime:()=>live.selected.time,
+    setWeather,getWeather:()=>live.selected.weather,
+    get live(){return live.enabled?outdoors:null},
     get motion(){return {...walk.head.motion}},get captured(){return pointer.captured()},get walking(){return walk.walking},get remaining(){return walk.remaining}}
   const overlay=$('loading')
   requestAnimationFrame(()=>overlay.style.opacity=0)

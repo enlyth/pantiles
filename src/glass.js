@@ -160,8 +160,7 @@ int district(vec3 p){
   vec4 ids=texelFetch(reflectionBoxes,ivec2(3,column),0);
   return int(ids[int(dot(step(heights,vec3(p.y)),vec3(1.)))]);
 }
-vec3 streetReflection(vec3 p,vec3 n,float roughness){
-  int id=district(p);
+vec3 probeReflection(int id,vec3 p,vec3 n,float roughness){
   // Intersect the reflected ray with the opposite row. Re-project from
   // the capture position so nearby reflections slide across the glass.
   vec3 center=texelFetch(reflectionBoxes,ivec2(0,id),0).xyz;
@@ -181,5 +180,25 @@ vec3 streetReflection(vec3 p,vec3 n,float roughness){
   // A fourth-root transfer curve retains the HDR highlights in an ordinary WebP.
   vec3 c=textureLod(streetViews,vec3(uv,float(id)),clamp(roughness*10.8-.69,.05,7.5)).rgb;
   return c*c*c*c*16.;
+}
+vec3 streetReflection(vec3 p,vec3 n,float roughness){
+  return probeReflection(district(p),p,n,roughness);
+}
+// Wet paving runs continuously across probe boundaries. Interpolate the
+// captures on a shared world grid, still tracing rays at the actual pixel.
+vec3 pavingReflection(vec3 p,vec3 n,float roughness){
+  const float spacing=3.;
+  vec2 cell=p.xz/spacing;
+  vec2 f=smoothstep(0.,1.,fract(cell));
+  vec3 base=p;
+  base.xz=floor(cell)*spacing;
+  vec3 dx=vec3(spacing,0.,0.),dz=dx.zyx;
+  int a=district(base),b=district(base+dx),c=district(base+dz),d=district(base+dx+dz);
+  vec3 A=probeReflection(a,p,n,roughness);
+  if(a==b&&a==c&&a==d)return A;
+  vec3 B=b==a?A:probeReflection(b,p,n,roughness);
+  vec3 C=c==a?A:c==b?B:probeReflection(c,p,n,roughness);
+  vec3 D=d==a?A:d==b?B:d==c?C:probeReflection(d,p,n,roughness);
+  return mix(mix(A,B,f.x),mix(C,D,f.x),f.y);
 }
 `

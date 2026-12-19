@@ -3,7 +3,7 @@ import {mobile,smallScene} from './mobile.js'
 import {clamp,hypot} from './core.js'
 
 const $=id=>document.getElementById(id)
-const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:defaultQuality,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false,people:true}
+const defaults={speed:100,sensitivity:100,bob:100,volume:65,music:40,quality:defaultQuality,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,invert:false,people:true,alone:false}
 export function preferences(refresh){
   const prefs={...defaults}
   try{
@@ -21,13 +21,19 @@ export function preferences(refresh){
     resize(prefs.quality)
     $('quality-note').hidden=mobile||smallScene===(prefs.quality==='low')
   }
+  function dependencies(){
+    $('bob').disabled=prefs.reduce
+    $('people').disabled=prefs.alone
+    $('people').checked=prefs.people&&!prefs.alone
+    $('alone-note').hidden=!prefs.alone
+  }
   function sync(){
     for(const [id,value] of Object.entries(prefs)){
       if(typeof value==='boolean')$(id).checked=value
       else $(id).value=value
       if(typeof value==='number')$(id+'-val').value=value+'%'
     }
-    $('bob').disabled=prefs.reduce
+    dependencies()
     updateQuality();refresh()
   }
   function save(){
@@ -44,7 +50,7 @@ export function preferences(refresh){
         prefs[id]=el.value
         updateQuality()
       }
-      $('bob').disabled=prefs.reduce
+      dependencies()
       save();refresh()
     }
   }

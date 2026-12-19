@@ -1,6 +1,7 @@
 // Coach & Horses Passage, viewed from the Lower Walk. The two covered walks
 // are separate undercrofts, joined by a short, crooked open-air alley.
 import * as T from 'three'
+import {cover} from './shelter.js'
 import {place,group,box,mesh,bar,cyl,paint,pbr,buffers,PI,cos,sin,lerp,random} from './core.js'
 import {ground,disc,hit} from './ground.js'
 import {railing,planter} from './furniture.js'
@@ -118,7 +119,7 @@ function firstTunnel(g){
   }
   pipe(right,.207,.269,4.097)
   pipe(left,left.len-.088,.244,4.076)
-  slabRoof(g,render,[[5.31,23.502],[9.33,23.425],[9.826,33.605],[5.627,33.831]],4.071,.164)
+  slabRoof(g,render,cover(g,[[5.31,23.502],[9.33,23.425],[9.826,33.605],[5.627,33.831]]),4.071,.164)
   channel(g,9.322,23.952,9.81,33.14,.439)
   channel(g,5.65,33.71,5.355,23.973,.39)
   pubBoard(g,9.013,24.974,PI+.81)
@@ -179,7 +180,7 @@ function courtBetween(g){
   elevation(south,wallTile,3.66,9.885,openings)
   cornice(south,9.855)
   elevation(wallFrame(g,7,50.7,10.9,49.5),render,3.667,5.09)
-  slabRoof(g,render,[[6.61,48.1],[12.51,47.83],[10.99,49.81],[6.99,51.02]],3.654,.165)
+  slabRoof(g,render,cover(g,[[6.61,48.1],[12.51,47.83],[10.99,49.81],[6.99,51.02]]),3.654,.165)
   // Screened returns facing Frant Road.
   const outer=wallFrame(g,23.4,47.3,24,33.2)
   elevation(outer,honey,-.7,9.85,[[3.1,4.4,1.08,1.6],[9.36,4.4,1.18,1.69]])
@@ -240,7 +241,7 @@ function secondTunnel(g){
       for(const k of a)box(side,0x705245,k,y,.013,side===left?3.928:k<5?4.894:1.5,.066,.058)
     }
   }
-  slabRoof(g,render,[[6.972,50.175],[10.956,49.37],[10.214,62],[6.47,61.498]],3.665,.14)
+  slabRoof(g,render,cover(g,[[6.972,50.175],[10.956,49.37],[10.214,62],[6.47,61.498]]),3.665,.14)
   for(let i=0;i<4;i++)downlight(g,8.954-i*.18,3.664,51.265+2.756*i)
   channel(g,10.905,49.593,10.685,53.27,.376)
   channel(g,10.568,56.379,10.239,61.79,.375)

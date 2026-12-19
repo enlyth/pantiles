@@ -170,7 +170,7 @@ export function tablePairs(parent,addPerson,pairs){
         .applyMatrix4(station.matrixWorld))
       return pose
     })
-    pairs.push({root,animate,bounds,sussexBar:role==='sussex'||role==='regular'})
+    pairs.push({root,animate,bounds,slot:role+start,sussexBar:role==='sussex'||role==='regular'})
   }
 }
 
@@ -193,7 +193,7 @@ export function customers(parent,addPerson,pairs=[]){
       pose(0)
       animate.push(pose)
     }
-    pairs.push({root,animate,bounds:new T.Sphere(root.position.clone().add(new T.Vector3(0,.78,0)),1.31)})
+    pairs.push({root,animate,slot:cafe?'coffee0':'pub0',bounds:new T.Sphere(root.position.clone().add(new T.Vector3(0,.78,0)),1.31)})
   }
   const sight=movingVisibility()
   let elapsed=0
@@ -206,7 +206,8 @@ export function customers(parent,addPerson,pairs=[]){
     const canSee=sight(camera)
     tick.near=false
     let active=false
-    for(const {root,animate,bounds,outside,sussexBar} of pairs){
+    for(const {root,animate,bounds,outside,sussexBar,present} of pairs){
+      if(!present){root.visible=false;continue}
       const distance=bounds.distanceToPoint(camera.position)
       const pub=root===sussex||sussexBar
       // Include the reflected view from inside the pub.

@@ -3,6 +3,7 @@ import {ground} from './ground.js'
 import {movingVisibility} from './visibility.js'
 import {CastGroup} from './performer.js'
 import {walkerPose,stepPhase} from './walkerPose.js'
+import {onWalk} from './population.js'
 
 const {min,max,abs,hypot,sin,cos,atan2,exp}=Math
 const {clamp,lerp,smoothstep}=T.MathUtils
@@ -218,9 +219,19 @@ function walker(parent,route,addPerson,stops,i,onStep){
 
 export function pedestrians(parent,route,addPerson,onStep,cat){
   const walkers=rounds.map((stops,i)=>walker(parent,route,addPerson,stops,i,onStep))
-  const positions=walkers.map(w=>w.p)
-  const visitor=new T.Vector3(),people=[visitor,...positions]
-  if(cat)people.push(cat)
+  const positions=[],out=[]
+  const visitor=new T.Vector3(),people=[visitor]
+  tick.setLivePopulation=(hour,weekday)=>{
+    positions.length=out.length=0
+    people.length=1
+    for(const [i,w] of walkers.entries()){
+      if(!onWalk(i,hour,weekday)){w.station.visible=false;continue}
+      out.push(w)
+      positions.push(w.p)
+      people.push(w.p)
+    }
+    if(cat)people.push(cat)
+  }
   const motion={u:0,v:0,speed:0}
   const sight=movingVisibility(),bounds=new T.Box3()
   function tick(dt,camera,time,reduced,range=Infinity){
@@ -232,12 +243,12 @@ export function pedestrians(parent,route,addPerson,onStep,cat){
     // Only skin and animate visible people, including through the arcade.
     if(!reduced&&dt>0){
       const steps=Math.ceil(dt/.05)
-      for(let j=0;j<steps;j++)for(const w of walkers)w.step(dt/steps,people,motion)
+      for(let j=0;j<steps;j++)for(const w of out)w.step(dt/steps,people,motion)
     }
     const canSee=sight(camera)
     tick.near=false
     let active=false
-    for(const w of walkers){
+    for(const w of out){
       const {x,y,z}=w.p
       bounds.min.set(x-.63,y-.13,z-.63)
       bounds.max.set(x+.63,y+2.08,z+.63)

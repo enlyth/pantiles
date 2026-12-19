@@ -1,5 +1,6 @@
 // Shared construction of the two Upper Walk bars. Each room has its own
 // measured frontage and obstacles. Positive z points back out to the street.
+import {coverRect} from './shelter.js'
 import * as T from 'three'
 import {box,bar,cyl,mesh,paint,textureFile,clamp,PI,sin,cos} from './core.js'
 import {upper,hit} from './ground.js'
@@ -52,6 +53,7 @@ function boards(room){
 }
 export function premises(parent,X,Z,width,depth,level,yaw,point,wine=false){
   const g=part(parent,X,level,Z,yaw),shades=[]
+  coverRect(g,-width/2,width/2,-depth,0)
   const solid=(x,z,w,d,r=0)=>{
     hit(...point(x,z),w,d,yaw+r,false)
     shades.push({x,z,c:cos(r),s:sin(r),w:w/2,d:d/2})
