@@ -218,14 +218,15 @@ function canvasPanels(g){
   run(-82.214,.387,1.843,-.041,[0,0,1,0,1])
   run(-71.72,.153,1.843,-.041,[1])
   run(-58,.04,1.71,-.039,Array(6).fill(2))
-  // The last tub and the menu on the short return close the gap beside
-  // the end column. A second pair of tables is set on the far side.
-  for(const [X,Z,n] of [[-84.789,-5.957,42],[-84.303,-5.802,173]]){
+  // Line the tubs up along the return. The board needs room beyond the
+  // corner for its feet to swing clear of the wall and screen.
+  for(const [X,Z,n] of [[-84.789,-5.957,42],[-84.789,-5.28,173]]){
     place(g,planter({seed:n}),X,ground(X,Z)-.021,Z).scale.setScalar(.768)
     disc(X,Z,.294)
   }
-  place(g,menu({seed:71}),-84.622,ground(-84.622,-5.374),-5.374,.49)
-  disc(-84.622,-5.374,.405)
+  const x=-84.53,z=-4.16
+  place(g,menu({seed:71}),x,ground(x,z),z,.49)
+  disc(x,z,.405)
   for(const [z,n] of [[-1.996,14],[-4.628,21]]){
     const t=place(g,cafe({seed:n,umbrella:n===14,color:0x2b3838,dark:true}),-86.423,upper(-86.423),z,n*.107)
     t.scale.setScalar(.893)

@@ -47,7 +47,11 @@ async function inspect(){
     return max(d(a.c,-a.s),d(a.s,a.c),d(b.c,-b.s),d(b.s,b.c))
   }
   const round=n=>+n.toFixed(3)
-  for(const o of root.children){
+  // The reversible La Casa menu is nested under the Grey Lady frontage.
+  // Its collision disc includes the sweep of the feet as the board turns.
+  const menu=root.getObjectByName('Linden Park Road at the Grey Lady').getObjectByName('Chalkboard')
+  menu.userData.footprint=.405
+  for(const o of [...root.children,menu]){
     const r=o.userData.footprint
     if(!r)continue
     const {x,z,y}=o.position

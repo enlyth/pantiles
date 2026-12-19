@@ -56,6 +56,22 @@ async function measure(detail){
     objects.push({o,box:new T.Box3().setFromObject(o)})
   })
   const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
+  // Look into the two exposed stone ends from the adjacent tread.
+  // A second face at the same depth flickers when the camera moves.
+  for(const [z,y] of [[.01,2.05],[.36,1.88]]){
+    ray.set(new T.Vector3(-2.95,y,z),new T.Vector3(-1,0,0))
+    ray.far=.051
+    const ends=objects.filter(({box})=>ray.ray.intersectsBox(box)).map(({o})=>o)
+    const faces=ray.intersectObjects(ends,false).filter(p=>Math.abs(p.point.x+3)<.0001)
+    if(faces.length!==1)throw Error('Expected one stair end at z='+z+', found '+faces.length)
+  }
+  // Where the arcade steps drop away from the brick slope, the retaining
+  // wall must still stop a sideways walk from either side.
+  for(const sign of [-1,1]){
+    const p={x:-3+sign*.6,z:1.25}
+    route.move(p,-sign*1.2,0)
+    if((p.x+3)*sign<.23)throw Error('Walked through the broad stair retaining wall')
+  }
   // Measure the actual vehicle opening below the closed boom. Include
   // the post, retaining walls, terrain and both shutter guides.
   const {garageRamp:{west,east,back}}=await import('/src/grades.js')
@@ -104,6 +120,9 @@ async function measure(detail){
     ['Auction House',[-41.4,69.746],[-41.4,74.49]],
     ['Broad steps west',[-10.46,7.76],[-10.46,-.919]],
     ['Broad steps east',[-5.7,7.76],[-5.7,-.912]],
+    ['Arcade join top',[-3.72,.03],[-2.28,.03]],
+    ['Arcade join middle',[-3.72,.37],[-2.28,.37]],
+    ['Arcade join foot',[-3.72,.74],[-2.28,.74]],
     ['Lower flight',[-9,7.76],[-9,4.89]],
     ['Upper flight',[-9,4.89],[-9,2.95]],
     ['Brick slope',[-9,2.95],[-9,.61]],

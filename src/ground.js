@@ -32,6 +32,9 @@ const lane=(x,z)=>lerp(profile(x,laneFront),profile(x,laneBack),ramp(z,2,21))
 export const lower=(x,z)=>grade(x,z,lerp(lane(x,z),.11,ramp(z,2,6.7)*ramp(x,3,-3)))
 export const lindenHead=(x,z)=>lerp(lerp(upper(x),linden(z),ramp(z,-.4,1.15)),lower(x,z),ramp(z,5.6,10.5))
 const edge=-.4
+// The fourth arcade riser is the first large drop beside the brick slope.
+const arcadeDrop=edge+4*.36
+const arcadeLevel=(x,z)=>lerp(upper(x),lower(x,1.4),ramp(z,edge+.2,1.6))
 // The raised walk turns the corner at Flat House Passage. At the mitre
 // the two runs of steps meet at equal offsets from the upper landing.
 const bathEnd=82.79,turn=.2975,bathEdge=x=>-4.02+turn*(x-71)
@@ -109,8 +112,11 @@ export function ground(x,z){
   if(dx<=3.9&&dz<=2.65&&dx+dz<=5.55)return upper(-32.52)+.55
   if(x<-12&&z<terraceEdge(x)&&x>=-91)return upper(x)
   if(x>=-12&&x<=71&&z<edge)return upper(x)
+  // Blend the two walking grades over one stride across the low step ends.
+  if(abs(x+3)<.23&&z<arcadeDrop)
+    return lerp(broadLevel(x,z,upper),arcadeLevel(x,z),ramp(x,-3.23,-2.77))
   if(x>=-12&&x<-3&&z<=broadToe)return broadLevel(x,z,upper)
-  if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.6)return lerp(upper(x),lower(x,1.4),ramp(z,edge+.2,1.6))
+  if((x>=-3&&x<=4||x>=21&&x<=28||x>=37&&x<=44||x>=59&&x<=71)&&z<=1.6)return arcadeLevel(x,z)
   if(x>=bathEnd&&x<89.7&&z<=-3.1)return woodsGrade(x,z)
   if(x>71&&x<bathEnd&&z<1.6){
     const t=min(Math.hypot(x-71,max(0,z-edge)),(z-bathEdge(x))/lineScale)
@@ -369,8 +375,10 @@ export function terrain(){
   fence(R+.135,10.35,broadCorner-.075,10.35,true,.74)
   fence(broadCorner-.075,10.35,-12.15,broadToe-.06,true,.74)
   hit(-12.15,(broadToe+edge)/2,.3,broadToe-edge)
-  hit(-3,(broadToe+edge)/2,.1,broadToe-edge)
-  wall(-3,edge,-3,broadToe,broadHeight)
+  hit(-3,(broadToe+arcadeDrop)/2,.1,broadToe-arcadeDrop)
+  // The solid treads already expose stone ends. Only the brick slope
+  // needs a wall here, otherwise its face competes with those ends.
+  wall(-3,approach.foot,-3,upperRun.head,broadHeight)
   const treadMat=pavement(pbr('stone_pavers',0xffffff,.42),'stone_pavers',.71)
   treadMat.color.setRGB(1.75,1.94,2.06)
   const broadStone=pavement(pbr('stone_pavers',0xffffff,.27),'stone_pavers',.71)
