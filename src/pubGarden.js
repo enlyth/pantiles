@@ -23,6 +23,7 @@ function timber(m,o){
 const ash=0x93bcf1,cedar=0xffbe86,pine=0xffe7c6,stained=0x4c545d
 export function picnicTable(g,x,z,seed,{y=-.38,angle=seed*.008,againstWall=false,style=0}={}){
   const p=place(g,group(),x,y,z,angle)
+  if(againstWall)p.name='Sussex Arms planter table'
   const rear=style>0
   if(rear){
     // Level furniture on uneven setts. Each end follows the underlying grade.
@@ -30,21 +31,28 @@ export function picnicTable(g,x,z,seed,{y=-.38,angle=seed*.008,againstWall=false
     p.rotation.x=-Math.atan(ground(x+.5*sin(angle),z+.5*cos(angle))-ground(x-.5*sin(angle),z-.5*cos(angle)))
     p.rotation.z=Math.atan(ground(x+.5*cos(angle),z-.5*sin(angle))-ground(x-.5*cos(angle),z+.5*sin(angle)))
   }
-  // The rear seat under the planter replaces one side of the first set.
+  // The planter has its own seat. End both rails under the narrower top
+  // and use upright legs on that side to leave the bench clear.
+  function crossRail(y,z,w,h,half,s){
+    const end=againstWall?.225:half
+    plank(p,(end-half)/2,y,z,w,h,half+end,s,PI/2)
+  }
   for(const side of [-1,1]){
     const t=side*.512
     for(const k of [-1,1]){
-      const leg=plank(p,k*.321,.363,t,.094,.085,.829,seed+side*3+k)
-      leg.rotation.order='ZXY';leg.rotation.x=-PI/2;leg.rotation.z=k*.46
-      cyl(p,zinc,k*.327,.384,t+side*.084,.017,.017,.105,9).rotation.x=PI/2
-      cyl(p,iron,k*.327,.384,t+side*.139,.009,.009,.013,6).rotation.x=PI/2
+      const upright=againstWall&&k>0,bolt=upright?.14:k*.327
+      const leg=plank(p,upright?.14:k*.321,.363,t,.094,.085,upright?.744:.829,seed+side*3+k)
+      leg.rotation.order='ZXY';leg.rotation.x=-PI/2;leg.rotation.z=upright?0:k*.46
+      cyl(p,zinc,bolt,.384,t+side*.084,.017,.017,.105,9).rotation.x=PI/2
+      cyl(p,iron,bolt,.384,t+side*.139,.009,.009,.013,6).rotation.x=PI/2
       if(!(againstWall&&side>0))plank(p,k*.061+side*.582,.456,0,.116,.054,1.467,seed+k+side*7)
     }
-    plank(p,0,.378,t+side*.089,.084,.101,1.374,seed+1,PI/2)
-    plank(p,0,.68,t-side*.085,.079,.089,.746,seed+4,PI/2)
+    crossRail(.378,t+side*.089,.084,.101,.687,seed+1)
+    crossRail(.68,t-side*.085,.079,.089,.373,seed+4)
   }
   plank(p,0,.394,0,.083,.084,1.131,seed+2)
-  for(let j=0;j<6;j++){
+  const boards=againstWall?5:6
+  for(let j=0;j<boards;j++){
     plank(p,(j-2.5)*.128,.747,0,.123,.055,1.509,seed+j)
     for(const s of [-1,1])cyl(p,lead,(j-2.5)*.128,.775,s*.427,.005,.005,.003,6)
   }
@@ -55,7 +63,9 @@ export function picnicTable(g,x,z,seed,{y=-.38,angle=seed*.008,againstWall=false
   }
   if(style===1||style===2)drinks(p,seed,style)
   else if(style!==4)flowers(p,seed)
-  hit(x,z,1.44,1.56,p.rotation.y)
+  // Keep the aisle-side edge fixed when trimming the planter side.
+  const inset=againstWall?.225:0
+  hit(x-inset*cos(angle),z+inset*sin(angle),1.44-2*inset,1.56,angle)
   return p
 }
 function flowers(p,seed){
@@ -88,7 +98,8 @@ const coaster=artwork(144,144,(c,w,h)=>{
 })
 function drinks(p,seed,style){
   for(const d of [-1,1]){
-    const q=place(p,group(),d*.214,.78,d*.251+.217*cos(seed*d),seed*.044+d*.815)
+    const x=style===2&&d>0?.13:d*.214
+    const q=place(p,group(),x,.78,d*.251+.217*cos(seed*d),seed*.044+d*.815)
     box(q,0x9c8061,0,0,0,.112,.004,.112)
     plate(q,coaster,0,.0025,0,.112,.112).rotation.x=-PI/2
     if(style===2&&d===-1)continue
@@ -155,6 +166,7 @@ function trough(g,x,z,length,a,seat,seed){
   }
   box(q,0x292219,0,top-.041,0,length-.099,.049,width-.071)
   if(seat){
+    q.name='Sussex Arms planter bench'
     // A timber banquette runs along the outside of the box, below the sash.
     const lip=width*.5
     for(let j=0;j<4;j++)slat(0,.457,lip+.069+.104*j,.099,.039,length+.021,27+j,PI/2)
@@ -332,7 +344,7 @@ export function pubGarden(g){
   lowBench(g)
   // Keep an 80 cm aisle at x = −36 between the two rows. A walker
   // arriving from the garden steps can turn directly between the tables.
-  for(const [x,z,angle,seed,style] of [[-34.657,63.946,1.531,97,3],[-34.904,66.979,.022,119,2],
+  for(const [x,z,angle,seed,style] of [[-34.657,63.946,1.531,97,3],[-34.92,66.908,0,119,2],
     [-37.092,64.066,-.017,41,4],[-37.154,66.482,.031,33,1]]){
     picnicTable(g,x,z,seed,{y:ground(x,z),angle,againstWall:style===2,style})
   }

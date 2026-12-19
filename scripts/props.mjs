@@ -47,6 +47,13 @@ async function inspect(){
     return max(d(a.c,-a.s),d(a.s,a.c),d(b.c,-b.s),d(b.s,b.c))
   }
   const round=n=>+n.toFixed(3)
+  // The picnic table shares the planter seat. Check the actual timbers,
+  // including the ends of the cross rails below the table.
+  const table=root.getObjectByName('Sussex Arms planter table')
+  const bench=root.getObjectByName('Sussex Arms planter bench')
+  const tableEdge=new T.Box3().setFromObject(table,true).max.x
+  const seatEdge=new T.Box3().setFromObject(bench,true).min.x
+  if(tableEdge>=seatEdge)issues.push({one:table.name,two:bench.name,overlap:round(tableEdge-seatEdge)})
   // The reversible La Casa menu is nested under the Grey Lady frontage.
   // Its collision disc includes the sweep of the feet as the board turns.
   const menu=root.getObjectByName('Linden Park Road at the Grey Lady').getObjectByName('Chalkboard')
