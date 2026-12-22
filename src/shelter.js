@@ -22,7 +22,7 @@ export function coverRect(parent,l,r,b,f){
 export function buildShelter(footprints){
   const canvas=document.createElement('canvas')
   const w=canvas.width=width*scale,h=canvas.height=depth*scale
-  const ctx=canvas.getContext('2d')
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
   ctx.setTransform(scale,0,0,scale,-left*scale,-back*scale)
   ctx.lineWidth=.24 // Seal sub-pixel gaps where adjoining roof panels meet.
   ctx.lineJoin='round'

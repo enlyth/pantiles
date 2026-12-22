@@ -1,11 +1,9 @@
 import * as T from 'three'
+import {loadBytes} from './assets.js'
 
 // Static meshes packed by scripts/mint.mjs. Dimensions are in metres.
 export async function loadShape(path,[length,height,width]){
-  const res=await fetch(T.DefaultLoadingManager.resolveURL('./'+path+'.bin'))
-  if(!res.ok)throw Error('Missing mesh '+path)
-  const stream=res.body.pipeThrough(new DecompressionStream('gzip'))
-  const bytes=await new Response(stream).arrayBuffer()
+  const bytes=await loadBytes('./'+path+'.bin')
   const [count,n]=new Uint32Array(bytes,0,2)
   const position=new Uint16Array(bytes,8,3*count)
   const uv=new Uint16Array(bytes,8+6*count,2*count)

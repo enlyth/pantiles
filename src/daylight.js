@@ -6,6 +6,8 @@ import {street,atlasSize,mobileAtlasSize} from './lightVolumes.js'
 import {smallLighting,mobile} from './mobile.js'
 import {liveLight} from './liveLight.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import {loadBytes} from './assets.js'
+import {decodeSky} from './skyCodec.js'
 import {pavingUniforms,surfaceShader} from './paving.js'
 import {reflectionUniforms,loadGlass,reflectShader} from './glass.js'
 import {beamUniforms,beamDeclarations,beamShader} from './headlights.js'
@@ -32,9 +34,14 @@ export const times={
 }
 const presets=Object.keys(times)
 const skies=new Map()
+async function readSky(path){
+  const url=URL.createObjectURL(new Blob([decodeSky(await loadBytes(path))]))
+  try{return await new HDRLoader().loadAsync(url)}
+  finally{URL.revokeObjectURL(url)}
+}
 function loadSky(time){
   if(!skies.has(time)){
-    skies.set(time,new HDRLoader().loadAsync(times[time].texture).then(t=>{
+    skies.set(time,readSky(times[time].texture).then(t=>{
       t.wrapS=T.RepeatWrapping
       t.mapping=T.UVMapping
       return t

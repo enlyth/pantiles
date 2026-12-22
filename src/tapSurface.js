@@ -33,10 +33,10 @@ function surface(blocks){
   const n=512,r=random(blocks?404:19),gap=blocks?1.85:1.45
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=n
-  const c=canvas.getContext('2d')
+  const c=canvas.getContext('2d',{willReadFrequently:true})
   const h=document.createElement('canvas')
   h.width=h.height=n
-  const d=h.getContext('2d')
+  const d=h.getContext('2d',{willReadFrequently:true})
   c.fillStyle=blocks?'#bbbdbc':'#c1ad94';c.fillRect(0,0,n,n)
   d.fillStyle='#191919';d.fillRect(0,0,n,n)
   const w=blocks?128:64

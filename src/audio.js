@@ -85,7 +85,7 @@ function reflections(ctx,to){
 // Decode once at the recording rate, independently of the device's
 // output rate. The portable build resolves the same URL to an embedded blob.
 async function recording(decoder,name){
-  const file=await fetch(DefaultLoadingManager.resolveURL('./sounds/'+name+'.mp3'))
+  const file=await fetch(DefaultLoadingManager.resolveURL('./sounds/'+name+'.mp3'),{priority:'low'})
   if(!file.ok)throw Error('Sound bank unavailable')
   return decoder.decodeAudioData(await file.arrayBuffer())
 }

@@ -3,6 +3,7 @@ import LightWorker from './lightWorker.js?worker&inline'
 import {fields,tiles} from './lightData.js'
 import {rooms} from './lightVolumes.js'
 import {smallLighting} from './mobile.js'
+import './assets.js'
 
 // Resolve against the page, including the portable file's blob table.
 // The worker itself may be running from a blob with no relative URLs.
@@ -32,7 +33,18 @@ async function background(request,signal){
   }
 }
 
-export async function loadFields(){
+// Unpack in the background while the page is still loading its meshes.
+let early
+export function prefetchFields(){
+  if('DecompressionStream' in window)early=requestFields()
+  early?.catch(()=>{})
+}
+export function loadFields(){
+  const request=early
+  early=undefined
+  return request?.catch(requestFields)??requestFields()
+}
+async function requestFields(){
   const urls={irradiance:resolve('irradiance.bin')}
   if(smallLighting)urls.atlas=resolve('rooms.bin',true)
   else for(const name of Object.keys(rooms))urls[name]=resolve(name+'.bin')

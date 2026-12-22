@@ -145,7 +145,7 @@ const crumb=artwork(512,72,(c,w,h)=>{
     a[4*j]=t*k;a[4*j+1]=t*k*.967;a[4*j+2]=t*k*.873;a[4*j+3]=255
   }
   c.putImageData(p,0,0)
-})
+},true)
 crumb.roughness=.792
 const baked=(()=>{
   const geom=new T.CylinderGeometry(.138,.139,.041,43,4)

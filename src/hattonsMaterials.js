@@ -87,6 +87,6 @@ export const stone=artwork(512,512,(c,w,h)=>{
     for(let k=0;k<3;k++)a[i*4+k]+=t
   }
   c.putImageData(pixels,0,0)
-})
+},true)
 stone.map.wrapS=stone.map.wrapT=T.RepeatWrapping
 stone.roughness=.354

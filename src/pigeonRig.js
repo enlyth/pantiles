@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {loadBytes} from './assets.js'
 import {PI,clamp,cos,lerp,ramp,sin,textureFile} from './core.js'
 import {ground} from './ground.js'
 
@@ -10,9 +11,7 @@ const sides=[-1,1]
 // Weights refer to the bind pose of the pinned mesh in scripts/pigeon.mjs.
 // The throat bends from the breast, with a separate rigid skull and bill.
 async function load(){
-  const response=await fetch(T.DefaultLoadingManager.resolveURL('./birds/pigeon.bin'))
-  if(!response.ok)throw Error('Could not load the pigeon mesh')
-  const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const bytes=await loadBytes('./birds/pigeon.bin')
   const [count,n]=new Uint32Array(bytes,0,2)
   const p=Float32Array.from(new Int16Array(bytes,8,3*count),v=>v*.00001)
   const weights=[],joints=[],colors=[]

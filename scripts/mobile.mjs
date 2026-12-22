@@ -1,15 +1,32 @@
 import {readFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {gzipSync,gunzipSync} from 'node:zlib'
+import {gzip,gunzipSync} from 'node:zlib'
+import {promisify} from 'node:util'
 import sharp from 'sharp'
 import {packModel} from './packModel.mjs'
 import {residents} from '../src/cast.js'
-import {rooms,mobileAtlasSize,length,placeVolume} from '../src/lightVolumes.js'
+import {rooms,street,mobileAtlasSize,length,placeVolume} from '../src/lightVolumes.js'
 import {decodeVolume,encodeVolume} from '../src/lightCodec.js'
+import {encodeSky} from '../src/skyCodec.js'
+
+const compress=promisify(gzip)
+// Repack files for transfer without changing a sample. The loaders accept
+// both forms, so development and the portable page use public/ directly.
+export async function packAsset(name,file,level=9){
+  const [,grid]=name.match(/^lighting\/(\w+)\.bin$/)??[]
+  if(grid==='irradiance'||Object.hasOwn(rooms,grid??'')){
+    const size=(rooms[grid]??street).size
+    const data=decodeVolume(gunzipSync(file),length(size)*(rooms[grid]?2:1))
+    return compress(encodeVolume(data,size),{level})
+  }
+  if(name.endsWith('.hdr'))return compress(encodeSky(file),{level})
+  if(/^(mobile\/)?band\/.*\.bin$/.test(name))return compress(file,{level})
+  return file
+}
 
 // Average each 2x2x2 block within its own room and slab. The phone can
 // decompress the finished atlas without ever holding the full-size grids.
-export function mobileAtlas(){
+export async function mobileAtlas(level=9){
   const atlas=new Uint8Array(2*length(mobileAtlasSize))
   for(const [name,room] of Object.entries(rooms)){
     const half=n=>n/2
@@ -30,14 +47,14 @@ export function mobileAtlas(){
     }
     placeVolume(atlas,result,{size,slot},mobileAtlasSize)
   }
-  return gzipSync(encodeVolume(atlas))
+  return compress(encodeVolume(atlas,mobileAtlasSize),{level})
 }
 
 // Serve only known inputs in development. Emit the same assets into dist
 // for static hosting, keeping generated copies out of the portable file.
 export function siteAssets(hostedBuild){
   const urls={}
-  const files=new Map([['mobile/lighting/rooms.bin',mobileAtlas]])
+  const files=new Map([['mobile/lighting/rooms.bin',()=>mobileAtlas()]])
   const paths=readdirSync('public',{recursive:true,withFileTypes:true})
     .filter(entry=>entry.isFile())
     .map(entry=>(entry.parentPath+'/'+entry.name).replaceAll('\\','/').slice('public/'.length))
@@ -73,14 +90,16 @@ export function siteAssets(hostedBuild){
         let fileName=name
         if(/\.(webp|jpg|bin|hdr|mp3|png)$/.test(name)){
           const hash=createHash('sha256').update(source).digest('hex').slice(0,16)
-          // Cloudflare caches .bin by default. HDRLoader reads the bytes directly.
+          // Cloudflare caches .bin by default. The packed sky is no longer an HDR.
           fileName='assets/'+name.replace(/\.hdr$/,'.hdr.bin').replace(/(\.\w+)$/,'-'+hash+'$1')
           urls['./'+name]='./'+fileName
         }
         this.emitFile({type:'asset',fileName,source})
       }
-      for(const name of paths)emit(name,readFileSync('public/'+name))
-      for(const [name,make] of files)emit(name,await make())
+      await Promise.all([
+        ...paths.map(async name=>emit(name,await packAsset(name,readFileSync('public/'+name)))),
+        ...Array.from(files,async([name,make])=>emit(name,name.endsWith('/rooms.bin')?await make():await packAsset(name,await make())))
+      ])
     },
     configureServer(server){
       server.middlewares.use(async(req,res,next)=>{

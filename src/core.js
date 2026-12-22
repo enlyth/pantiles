@@ -1,28 +1,7 @@
 import * as T from 'three'
 import {loadTexture} from './images.js'
 import {mobileAssets} from './mobile.js'
-import assetUrls from 'virtual:site-assets'
-// Only the portable build supplies an in-memory asset table.
-if(window.pantilesAssets){
-  T.DefaultLoadingManager.setURLModifier(url=>{
-    const entry=window.pantilesAssets[url]
-    if(!entry)return url
-    if(typeof entry==='string')return entry
-    const [type,id]=entry,source=document.getElementById(id)
-    if(!source)throw Error('Offline asset missing '+url)
-    let bytes
-    if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(source.textContent)
-    else{
-      const raw=atob(source.textContent)
-      bytes=new Uint8Array(raw.length)
-      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-    }
-    source.remove()
-    return window.pantilesAssets[url]=URL.createObjectURL(new Blob([bytes],{type}))
-  })
-}else{
-  T.DefaultLoadingManager.setURLModifier(url=>assetUrls[url]??url)
-}
+import './assets.js'
 export const {PI,cos,sin,abs,max,min,round,hypot}=Math
 export const clamp=(x,a=0,b=1)=>max(a,min(x,b))
 export const lerp=(a,b,t)=>a+(b-a)*t

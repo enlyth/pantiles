@@ -3,24 +3,24 @@ import {decodeVolume} from './lightCodec.js'
 import {rooms,street,atlasSize,mobileAtlasSize,placeVolume,length} from './lightVolumes.js'
 
 export async function fields(urls){
-  async function read(name,bytes){
+  async function read(name,bytes,size){
     const response=await fetch(urls[name])
     if(!response.ok)throw Error('Missing lighting grid '+name)
     const source=response.body||(await response.blob()).stream()
     const stream=source.pipeThrough(new DecompressionStream('gzip'))
-    return decodeVolume(new Uint8Array(await new Response(stream).arrayBuffer()),bytes)
+    return decodeVolume(new Uint8Array(await new Response(stream).arrayBuffer()),bytes,size)
   }
   if(urls.atlas){
     const [outside,atlas]=await Promise.all([
-      read('irradiance',length(street.size)),read('atlas',2*length(mobileAtlasSize))
+      read('irradiance',length(street.size),street.size),read('atlas',2*length(mobileAtlasSize),mobileAtlasSize)
     ])
     return {outside,atlas}
   }
   const atlas=new Uint8Array(2*length(atlasSize))
   const [outside]=await Promise.all([
-    read('irradiance',length(street.size)),
+    read('irradiance',length(street.size),street.size),
     ...Object.entries(rooms).map(async([name,r])=>{
-      const data=await read(name,2*length(r.size))
+      const data=await read(name,2*length(r.size),r.size)
       placeVolume(atlas,data,r)
     })
   ])

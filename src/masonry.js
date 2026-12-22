@@ -27,8 +27,8 @@ export const plate=(g,mat,x,y,z,w,h)=> {
   o.scale.set(w,h,1)
   return o
 }
-export function artwork(width,height,draw){
-  const canvas=artCanvas(width,height)
+export function artwork(width,height,draw,readBack){
+  const canvas=artCanvas(width,height,readBack)
   draw(canvas.getContext('2d'),width,height)
   const tex=new T.CanvasTexture(canvas)
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8

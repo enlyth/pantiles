@@ -1,12 +1,13 @@
 import {FileLoader,ImageLoader,Texture} from 'three'
+import {economical,savedQuality} from './mobile.js'
 
 const images=new ImageLoader()
 const files=new FileLoader().setResponseType('blob')
 const originals=new WeakMap()
-let predecode
-export function enablePredecode(enabled){
-  predecode=enabled&&typeof createImageBitmap==='function'
-}
+// Some materials request images at module scope, so settle this before
+// they load. A module waiting for a mesh can hold up prepare() for longer.
+const predecode=typeof window!=='undefined'&&!window.pantilesCapture&&
+  typeof createImageBitmap==='function'&&!economical(savedQuality())
 
 // Resampling the flipped upload instead of the source gives different
 // results on foliage and brickwork in Performance mode.
@@ -19,16 +20,10 @@ export function loadTexture(url){
     texture.needsUpdate=true
   }
   const fallback=()=>images.load(url,ready)
-  // Some materials are created at module scope, before the user's
-  // graphics preference is known. Start those requests in the same turn.
-  if(predecode===undefined)queueMicrotask(start)
-  else start()
+  if(!predecode)fallback()
+  else files.load(url,decode,undefined,fallback)
   return texture
 
-  function start(){
-    if(!predecode)fallback()
-    else files.load(url,decode,undefined,fallback)
-  }
   async function decode(blob){
     const local=URL.createObjectURL(blob)
     try{

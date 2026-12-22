@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {loadBytes} from './assets.js'
 import {clamp,PI,ramp,sin,cos,textureFile} from './core.js'
 
 const coat=textureFile('cat/tabby.webp')
@@ -10,9 +11,7 @@ const stride=.316
 const cycle=PI*2
 
 async function tabby(){
-  const response=await fetch(T.DefaultLoadingManager.resolveURL('./cat/tabby.bin'))
-  if(!response.ok)throw Error('Missing tabby mesh')
-  const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const bytes=await loadBytes('./cat/tabby.bin')
   const [count,n]=new Uint32Array(bytes,0,2)
   const p=Float32Array.from(new Int16Array(bytes,8,3*count),v=>v*.00002)
   const g=new T.BufferGeometry()

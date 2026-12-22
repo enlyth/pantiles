@@ -1,7 +1,6 @@
 import * as T from 'three'
-import {mobile,mobileAssets} from './mobile.js'
+import {mobile,mobileAssets,compactScreen as compact,economical} from './mobile.js'
 import {graphicsBudget} from './textures.js'
-import {enablePredecode} from './images.js'
 import {pavingUniforms} from './paving.js'
 import {daylight} from './daylight.js'
 import {batch} from './batch.js'
@@ -39,7 +38,6 @@ function createRenderer(){
 export const renderer=createRenderer()
 export const camera=new T.PerspectiveCamera(64,1,.113,310),scene=new T.Scene()
 camera.rotation.order='YXZ'
-const compact=matchMedia('(max-width:800px), (pointer:coarse)').matches
 const fast=()=>quality==='fast'||quality==='turbo'
 const composite=renderer.extensions.has('EXT_color_buffer_float') ? finish(renderer,camera,fast) : scene=>renderer.render(scene,camera)
 renderer.shadowMap.enabled=true
@@ -47,7 +45,7 @@ renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
 let staticScene,lighting,filterScene,reflect,budget
-const economy=()=>mobile||quality==='low'||quality==='auto'&&(compact||navigator.deviceMemory<=4)
+const economy=()=>economical(quality)
 export async function setTime(time,live){
   await lighting.set(time,live)
   if(lighting.current===time)draw()
@@ -95,7 +93,6 @@ async function buildScene(ready){
   return route
 }
 export async function prepare(ready,initial='day',populate,live){
-  enablePredecode(!economy()&&!window.pantilesCapture)
   // Percentages weight completed work, not elapsed time or network bytes.
   // Lighting downloads run concurrently with geometry and image decoding.
   const pending=new Set(['sky','indirect light','window reflections'])

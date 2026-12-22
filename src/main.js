@@ -1,3 +1,4 @@
+import './preload.js'
 import {prepare,renderer,camera,draw,needsRedraw,resize,setTime as changeTime,getTime,getZoom,setZoom,adapt,stageLights} from './render.js'
 import {belowReturn} from './pubFloor.js'
 import {ground} from './ground.js'
@@ -344,7 +345,7 @@ async function start(){
     breeze=wind(town)
     tabby=cat(town,paths)
     vehicles=traffic(town)
-    band=musicians(town,prefs,stageLights)
+    band=await musicians(town,prefs,stageLights)
     flocks=pigeons(town,paths,(x,z)=>sound.flutter?.(x,z))
     const addPerson=await models
     if(addPerson)people=townLife(town,paths,addPerson,sound.passingStep,tabby.position)

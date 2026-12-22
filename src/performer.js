@@ -4,6 +4,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {clamp,sin} from './core.js'
 import {residents} from './cast.js'
 import {mobileAssets} from './mobile.js'
+import {loadBytes} from './assets.js'
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const vec=a=>new T.Vector3().fromArray(a)
@@ -35,10 +36,8 @@ export async function performer(station,file){
 }
 
 export async function loadModel(file){
-  const url=T.DefaultLoadingManager.resolveURL((mobileAssets?'./mobile/band/':'./band/')+file+'.bin')
-  const response=await fetch(url)
-  if(!response.ok)throw Error('Missing performer '+file)
-  const {scene}=await loader.parseAsync(await response.arrayBuffer(),'')
+  const data=await loadBytes((mobileAssets?'./mobile/band/':'./band/')+file+'.bin')
+  const {scene}=await loader.parseAsync(data,'')
   return scene
 }
 

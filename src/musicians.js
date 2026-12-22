@@ -101,7 +101,8 @@ function sax(player,station){
 }
 
 const cast=[['horn','horn',sax],['bass','bass',bass],['drums','kit',drums],['keys','keys',keys]]
-const players=await Promise.all(cast.map(async([role,where,play])=>{
+// Leave the rigs loading while the town is built.
+const loading=Promise.all(cast.map(async([role,where,play])=>{
   const [x,z,yaw]=stations[where]
   const station=new T.Group()
   station.name='Bandstand '+role
@@ -132,7 +133,10 @@ function flightCases(g){
   }
 }
 
-export function musicians(scene,prefs,stageLights){
+loading.catch(()=>{}) // Reported by the call below.
+
+export async function musicians(scene,prefs,stageLights){
+  const players=await loading
   const stage=place(scene,new CastGroup(),-32.52,upper(-32.52)+.55,6.91,PI)
   stage.name='Bandstand quartet'
   const bounds=new T.Sphere(stage.position.clone().add(new T.Vector3(0,1,0)),3.55)

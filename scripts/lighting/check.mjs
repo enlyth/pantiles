@@ -4,11 +4,13 @@ import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {decodeVolume,encodeVolume} from '../../src/lightCodec.js'
+import {decodeSky} from '../../src/skyCodec.js'
 import {rooms,street,atlasSize,mobileAtlasSize,length,placeVolume} from '../../src/lightVolumes.js'
 import {roomZones} from '../../src/roomZones.js'
 import {probeGrid,columnFloats} from '../../src/probeGrid.js'
 import {bake} from './districts.mjs'
-import {mobileAtlas} from '../mobile.mjs'
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import {mobileAtlas,packAsset} from '../mobile.mjs'
 function read(name){
   const compressed=readFileSync('public/lighting/'+name+'.bin')
   const size=name==='irradiance'?length(street.size):2*length(rooms[name].size)
@@ -21,6 +23,12 @@ assert.throws(()=>decodeVolume(diff,source.length+8))
 const damaged=diff.slice()
 damaged[3]++
 assert.throws(()=>decodeVolume(damaged,source.length))
+// The spatial predictor, including grids one sample wide, tall or deep.
+for(const size of [[3,1,1],[1,3,1],[1,1,3],[3,2,2],[5,4,3],[1,4,3]]){
+  const grid=Uint8Array.from({length:length(size)},(_,i)=>Math.imul(i+7,2654435761)>>>24)
+  assert.deepEqual(decodeVolume(encodeVolume(grid,size),grid.length,size),grid)
+  assert.throws(()=>decodeVolume(encodeVolume(grid,size),grid.length))
+}
 assert.equal(read('irradiance').length,length(street.size))
 const atlas=new Uint8Array(2*length(atlasSize))
 const [W,H,D]=atlasSize
@@ -47,7 +55,7 @@ console.log('Light grids checked for '+fields.length+' areas. Interior atlas '+[
 
 // Verify both slabs against the original atlas at corners and interior
 // samples, including the shared faces where the adjacent room changes.
-const small=decodeVolume(gunzipSync(mobileAtlas()),2*length(mobileAtlasSize))
+const small=decodeVolume(gunzipSync(await mobileAtlas(1)),2*length(mobileAtlasSize),mobileAtlasSize)
 const [mw,mh,md]=mobileAtlasSize
 const samples=n=>[0,Math.floor(n/4),n/2-1]
 for(const [name,{slot:[u,v,t],size:[w,h,d]}] of fields){
@@ -64,6 +72,21 @@ for(const [name,{slot:[u,v,t],size:[w,h,d]}] of fields){
   }
 }
 console.log('Mobile lighting checked at '+[mw,mh,2*md].join(' × ')+'.')
+
+// The hosted build repacks the grids and skies. Every sample must survive.
+await Promise.all(['irradiance',...Object.keys(rooms)].map(async name=>{
+  const file=readFileSync('public/lighting/'+name+'.bin'),data=read(name)
+  const packed=await packAsset('lighting/'+name+'.bin',file,1)
+  const {size}=rooms[name]??street
+  assert.equal(data.compare(decodeVolume(gunzipSync(packed),data.length,size)),0,name+' changed in the build')
+}))
+await Promise.all(['textures/sky','lighting/afternoon','lighting/dusk','lighting/night','lighting/overcast'].map(async name=>{
+  const file=readFileSync('public/'+name+'.hdr'),loader=new HDRLoader()
+  const before=loader.parse(file),after=loader.parse(decodeSky(gunzipSync(await packAsset(name+'.hdr',file,1))))
+  assert.deepEqual([after.width,after.height],[before.width,before.height],name)
+  assert.equal(Buffer.compare(Buffer.from(before.data.buffer),Buffer.from(after.data.buffer)),0,name+' changed in the build')
+}))
+console.log('Packed light grids and skies match their sources.')
 
 // Verify the packaged map, including the vertically stacked Sussex rooms,
 // the upstairs jazz stage, and an indoor/outdoor transition in the arcade.
