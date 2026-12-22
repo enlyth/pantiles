@@ -45,6 +45,8 @@ function office(g,x,z,X,Z,wins,doors,groundWindows=[],opts={}){
   const zf=opts.z??.337
   elevation(q,wallTile,s,h,windows,{z:zf,scale:3.965,weather:.12})
   masonry(q,render,w*.5,s+.005,zf*.5,w,.081,zf+.083)
+  // The tiled storeys project from the wall. Close both ends of the overhang.
+  if(zf>.15)for(const x of [.012,w-.012])masonry(q,wallTile,x,(s+h)/2,zf*.5-.003,.022,h-s,zf-.006)
   scallops(q,w,s-.028,zf+.011)
   scallops(q,w,s+3.091,zf+.011)
   box(q,ivory,w/2,h-.071,zf+.011,w+.183,.114,.384)

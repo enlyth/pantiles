@@ -41,11 +41,36 @@ export async function loadModel(file){
   return scene
 }
 
+// Three draws two-sided hair as its back faces and then its front, changing
+// the material and looking its shader up again both times. Two meshes with
+// fixed sides submit the same two passes in the same order.
+const sides=new WeakMap()
+function splitSides(back){
+  const m=back.material
+  if(!sides.has(m)){
+    const halves=[T.BackSide,T.FrontSide].map(side=>{
+      const half=m.clone()
+      half.side=side
+      return half
+    })
+    sides.set(m,halves)
+  }
+  const front=back.clone(false)
+  ;[back.material,front.material]=sides.get(m)
+  // Share expressions and the sorting sphere, so both stay at one depth.
+  front.morphTargetInfluences=back.morphTargetInfluences
+  front.computeBoundingSphere=()=>{
+    if(!back.boundingSphere)back.computeBoundingSphere()
+    front.boundingSphere=back.boundingSphere
+  }
+  back.parent.add(front)
+}
+
 export function rig(station,file,scene){
   const bandSeed={horn:1.6,drums:4.8,keys:2.1,bass:3.6}[file]
   scene.name=(bandSeed?'Musician ':'Resident ')+file
   scene.updateMatrixWorld(true)
-  const bones={},faces=[]
+  const bones={},faces=[],hair=[]
   scene.traverse(o=>{
     if(o.isMesh){
       o.frustumCulled=false
@@ -59,6 +84,8 @@ export function rig(station,file,scene){
         for(const [name,index] of Object.entries(o.morphTargetDictionary))shapes[name.slice(6)]=index
         faces.push({shapes,weights:o.morphTargetInfluences})
       }
+      const m=o.material
+      if(m.transparent&&m.side===T.DoubleSide&&!m.forceSinglePass)hair.push(o)
     }
     if(!o.isBone)return
     const key=o.name.replace(/^Bip01[ _]/,'').replaceAll('_',' ')
@@ -66,6 +93,7 @@ export function rig(station,file,scene){
     const q=o.getWorldQuaternion(new T.Quaternion()),p=o.getWorldPosition(new T.Vector3())
     bones[key]={o,parent,q,p,rest:q.clone(),local:o.quaternion.clone()}
   })
+  hair.forEach(splitSides)
   station.add(scene)
   const hip=bones.Pelvis.p.y,ankle=bones['L Foot'].p.y
   // Solve in the instrument's local space. The station, stage and world

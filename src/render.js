@@ -14,6 +14,7 @@ import {prepareTrees,treeStage} from './trees.js'
 import {context,loadTerraces} from './context.js'
 import {worldSteps} from './world.js'
 import {navigation} from './ground.js'
+import {submission} from './submission.js'
 
 function createRenderer(){
   // The HDR target already does multisampling, so a second multisampled
@@ -44,6 +45,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=1.02
+const arrange=submission(renderer,scene)
 let staticScene,lighting,filterScene,reflect,budget
 const economy=()=>economical(quality)
 export async function setTime(time,live){
@@ -265,6 +267,7 @@ export function draw(occlusion=true,temporal=false){
     filterScene.reveal()
     lighting.renderShadows()
   }
+  arrange()
   const mirror=reflect(camera,economy())
   // Always submit current geometry. A previous frame cannot supply
   // the surfaces newly revealed behind railings, columns or pedestrians.

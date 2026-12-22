@@ -127,8 +127,42 @@ function slice(source,{start,count}){
   return g
 }
 
+// Plain paint, timber and metal often differ only in roughness and metalness.
+// Carry those two values on the vertices so that one draw covers them all.
+// Leave out anything lit, tagged or patched, as its material can change later.
+const varied=['uuid','name','version','roughness','metalness','userData','_listeners']
+function finishKey(m){
+  if(m.onBeforeCompile!==T.Material.prototype.onBeforeCompile||m.roughnessMap||m.metalnessMap||
+    m.emissiveMap||m.emissive.getHex()||Object.values(m.userData).some(v=>v!==undefined))return m
+  return Object.keys(m).filter(k=>!varied.includes(k)).sort().map(k=>{
+    const v=m[k]
+    return k+':'+(v?.isTexture?v.uuid:v?.toArray?v.toArray():JSON.stringify(v))
+  }).join('|')
+}
+function sharedFinish(source){
+  const m=source.clone()
+  m.customProgramCacheKey=()=>'vertex-finish'
+  m.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec2 finish;\nflat varying vec2 vFinish;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n  vFinish=finish;')
+    shader.fragmentShader='flat varying vec2 vFinish;\n'+shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;')
+      .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
+  }
+  return m
+}
+function withFinish(g,{roughness,metalness}){
+  const n=g.attributes.position.count,finish=new Float32Array(n*2)
+  for(let i=0;i<n;i++){finish[2*i]=roughness;finish[2*i+1]=metalness}
+  const copy=new T.BufferGeometry()
+  for(const [key,attribute] of Object.entries(g.attributes))copy.setAttribute(key,attribute)
+  copy.setAttribute('finish',new T.BufferAttribute(finish,2))
+  copy.setIndex(g.index)
+  return copy
+}
+
 export function groupSurfaces(world,items){
-  const groups=new Map(),replaced=new Set()
+  const groups=new Map(),keys=new Map(),replaced=new Set()
   const flush=groupInstances(world,items,replaced)
   const depth=new T.MeshDepthMaterial()
   depth.onBeforeCompile=shader=>{shader.vertexShader='#undef USE_BATCHING\n'+shader.vertexShader}
@@ -138,11 +172,15 @@ export function groupSurfaces(world,items){
     // Keep alpha-tested leaves and the rain mask in their separate
     // draws. Both depend on pixel derivatives at subpixel boundaries.
     if(m.alphaTest||m.userData.paving)continue
-    if(!groups.has(m))groups.set(m,[])
-    groups.get(m).push(part)
+    if(!keys.has(m))keys.set(m,finishKey(m))
+    const key=keys.get(m)
+    if(!groups.has(key))groups.set(key,[])
+    groups.get(key).push(part)
   }
-  for(const [material,parts] of groups){
+  for(const parts of groups.values()){
     if(parts.length<2)continue
+    const mixed=parts.some(({o})=>o.material!==parts[0].o.material)
+    const material=mixed?sharedFinish(parts[0].o.material):parts[0].o.material
     let n=0,nv=0,ni=0
     for(const {o,children} of parts){
       nv+=o.geometry.attributes.position.count
@@ -173,7 +211,8 @@ export function groupSurfaces(world,items){
       const {o,children}=part
       const blocks=children||[part]
       for(const block of blocks){
-        const g=children?slice(o.geometry,block):o.geometry
+        let g=children?slice(o.geometry,block):o.geometry
+        if(mixed)g=withFinish(g,o.material)
         block.id=mesh.addInstance(mesh.addGeometry(g))
         block.count=g.index.count
         block.drawn=true
